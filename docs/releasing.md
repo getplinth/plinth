@@ -25,7 +25,7 @@ tag when the release is built; the values in `Chart.yaml` in the repository are 
    - builds the container image for `linux/amd64` and `linux/arm64` and pushes it to `ghcr.io/<owner>/plinth` with the version
      tag, with an SBOM and build provenance;
    - packages the Helm chart with the version and pushes it as an OCI artifact to `ghcr.io/<owner>/charts`;
-   - builds the `plinth` binary (with the web interface) for Linux and macOS on amd64 and arm64, with a `checksums.txt`;
+   - builds the `plinth` binary (with the web interface) for Linux and macOS on amd64 and arm64, with a `checksums.txt` and its signature bundle;
    - **signs** the image and the chart keylessly with [cosign](https://docs.sigstore.dev/cosign/overview/) (the signature names
      this workflow and the tag as the signer);
    - creates the GitHub release with the changelog section for the version and the binaries attached.
@@ -37,8 +37,13 @@ tag when the release is built; the values in `Chart.yaml` in the repository are 
 cosign verify ghcr.io/getplinth/plinth:0.1.0 \
   --certificate-identity-regexp '^https://github.com/getplinth/plinth/\.github/workflows/release\.yml@refs/tags/v' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
+cosign verify-blob checksums.txt --bundle checksums.txt.sigstore.json \
+  --certificate-identity-regexp '^https://github.com/getplinth/plinth/\.github/workflows/release\.yml@refs/tags/v' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com
 sha256sum --check checksums.txt
 ```
+
+Use cosign 3 or later.
 
 The release workflow has not run yet, so expect to fix a step on the first tag. Version tags cannot be moved or deleted, and a
 published release cannot be changed, so fix the problem and release the next patch. Only if nothing at all was published for
