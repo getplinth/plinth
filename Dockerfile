@@ -18,14 +18,14 @@ RUN CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X github.com/getplinth/pli
 
 # Development identity provider (no passwords!) for tests on throwaway clusters.
 # Not part of the default image: build it with `docker build --target devidp`.
-FROM alpine:3.21 AS devidp
+FROM alpine:3.25 AS devidp
 RUN adduser -D -u 10001 devidp
 COPY --from=build /devidp /devidp
 USER devidp
 ENTRYPOINT ["/devidp"]
 
 # git is required by drivers that populate repositories from a template.
-FROM alpine:3.21
+FROM alpine:3.25
 ARG VERSION=dev
 LABEL org.opencontainers.image.title="Plinth" \
       org.opencontainers.image.description="Self-service project onboarding: repository, registry project, namespace and database on request" \
