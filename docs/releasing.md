@@ -40,8 +40,10 @@ cosign verify ghcr.io/getplinth/plinth:0.1.0 \
 sha256sum --check checksums.txt
 ```
 
-The release workflow has not run yet, so expect to fix a step on the first tag. Move or delete a tag only if nothing was
-published for it; a published version is never reused: release the next patch instead.
+The release workflow has not run yet, so expect to fix a step on the first tag. Version tags cannot be moved or deleted, and a
+published release cannot be changed, so fix the problem and release the next patch. Only if nothing at all was published for
+a tag, you may disable the `protect-release-tags` ruleset, delete the tag, and enable the ruleset again. A published version
+is never reused.
 
 ## Security fixes
 
@@ -55,19 +57,21 @@ These are configured on `getplinth/plinth` (Settings), and are written down here
 - **Public**, in the `getplinth` organisation, licence detected as Apache-2.0, with a description and topics.
 - **Private vulnerability reporting**, **secret scanning with push protection**, and **Dependabot** alerts and security updates are on.
   [SECURITY.md](../SECURITY.md) depends on the first.
-- **Ruleset "protect main"** on the default branch: no deletion, no force-push, changes only through a pull request with one approval and
-  resolved review threads, and the checks `go`, `web`, `helm`, `integration`, `repo` and `dco` must pass. Repository admins can bypass it, so
-  the owner can push fixes directly; use that sparingly, and prefer a pull request so CI runs first.
+- **Ruleset "protect main"** on the default branch: no deletion, no force-push, changes only through a pull request with resolved review
+  threads, and the checks `go`, `web`, `helm`, `integration`, `repo` and `dco` must pass. No approval is required, because a sole
+  maintainer cannot approve their own pull request. Nobody can bypass the ruleset, admins included.
+- **Ruleset "protect-release-tags"**: `v*` tags cannot be moved or deleted, with no bypass.
+- **Immutable releases** are on: the tag and the files of a published release cannot be changed.
 - **Merging**: squash only, the branch is deleted after merge, and the squash keeps the commit messages (so sign-offs survive).
 - **Pull requests from outside contributors** do not run workflows until a maintainer approves the run. Workflows get a read-only token by default.
 - **Discussions** are on (the issue templates link to them) and the labels `driver`, `dependencies` and `security` exist next to GitHub's defaults.
 
 ## Still to do by hand
 
-- [ ] Install the **Renovate** app on the `getplinth` organisation for this repository (its configuration is [renovate.json](../renovate.json)).
 - [ ] After the first release, make the **packages** on `ghcr.io` (the image and the chart) public so they can be pulled without signing in.
 - [ ] Put a real address or channel for **code of conduct** reports in [CODE_OF_CONDUCT.md](../CODE_OF_CONDUCT.md); today it uses private reporting.
-- [ ] Add a second maintainer when there is one, and then require review from code owners in the ruleset.
+- [ ] Add a second maintainer when there is one, and then require an approval and review from code owners in the ruleset.
 
 The author name and e-mail address on the commits became public with the repository. Rewriting the history now would not remove copies that
-others have already fetched, so only do it if you must, and expect a force-push to need the admin bypass.
+others have already fetched, so only do it if you must, and expect to disable the "protect main" ruleset
+for the force-push.
