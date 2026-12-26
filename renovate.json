@@ -66,6 +66,30 @@
         "major"
       ],
       "groupName": null
+    },
+    {
+      "description": "Except packages that only install together: React's major updates",
+      "matchPackageNames": [
+        "react",
+        "react-dom",
+        "@types/react",
+        "@types/react-dom"
+      ],
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "groupName": "react major"
+    },
+    {
+      "description": "Vitest and its DOM matchers",
+      "matchPackageNames": [
+        "vitest",
+        "@testing-library/jest-dom"
+      ],
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "groupName": "vitest major"
     }
   ],
   "vulnerabilityAlerts": {
