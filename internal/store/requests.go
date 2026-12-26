@@ -311,6 +311,19 @@ func (s *Store) Save(ctx context.Context, requestID, worker string, st *orchestr
 	return nil
 }
 
+// Renew extends the lease while a step is still running, and returns
+// ErrLeaseLost when this worker no longer owns the running request.
+func (s *Store) Renew(ctx context.Context, id, worker string) error {
+	tag, err := s.pool.Exec(ctx, `UPDATE requests SET claimed_at = now() WHERE id = $1 AND status = 'running' AND claimed_by = $2`, id, worker)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() == 0 {
+		return ErrLeaseLost
+	}
+	return nil
+}
+
 // Release puts a request this worker is running back in the queue (used on
 // shutdown, so another worker continues from the saved state immediately
 // instead of waiting for the lease to expire).

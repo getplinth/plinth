@@ -49,9 +49,10 @@ type fakeWorld struct {
 	failNS     map[string]bool     // namespace -> EnsureNamespace fails
 	namespaces map[string][]string // cluster -> namespaces
 	issued     map[string]int
+	hold       map[string]func(context.Context) error // namespace -> runs inside EnsureNamespace
 }
 
-var world = &fakeWorld{calls: map[string]int{}, failNS: map[string]bool{}, namespaces: map[string][]string{}, issued: map[string]int{}}
+var world = &fakeWorld{calls: map[string]int{}, failNS: map[string]bool{}, namespaces: map[string][]string{}, issued: map[string]int{}, hold: map[string]func(context.Context) error{}}
 
 func (w *fakeWorld) count(key string) int { w.mu.Lock(); defer w.mu.Unlock(); return w.calls[key] }
 func (w *fakeWorld) bump(key string)      { w.mu.Lock(); defer w.mu.Unlock(); w.calls[key]++ }
@@ -104,7 +105,15 @@ func (r fReg) DeleteRepository(context.Context, provider.RegistrySpec) error { r
 
 type fCluster struct{ base }
 
-func (c fCluster) EnsureNamespace(_ context.Context, s provider.NamespaceSpec) (provider.Outputs, error) {
+func (c fCluster) EnsureNamespace(ctx context.Context, s provider.NamespaceSpec) (provider.Outputs, error) {
+	world.mu.Lock()
+	hold := world.hold[s.Name]
+	world.mu.Unlock()
+	if hold != nil {
+		if err := hold(ctx); err != nil {
+			return nil, err
+		}
+	}
 	world.mu.Lock()
 	defer world.mu.Unlock()
 	if world.failNS[s.Name] {

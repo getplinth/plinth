@@ -139,7 +139,7 @@ stateDiagram-v2
   abandoned --> [*]
 ```
 
-A worker claims a request with a lease (`FOR UPDATE SKIP LOCKED`) and refreshes it each time it saves progress. If the worker dies the lease expires and another worker resumes from the saved state. A worker that loses its lease stops without recording an outcome. On shutdown, running requests are handed back at once.
+A worker claims a request with a lease (`FOR UPDATE SKIP LOCKED`) and renews it for as long as it is working on the request, however long a step takes. If the worker dies the lease expires and another worker resumes from the saved state. A worker that loses its lease cancels the step in progress and stops without recording an outcome. On shutdown, running requests are handed back at once.
 
 ### Names and releasing them
 
