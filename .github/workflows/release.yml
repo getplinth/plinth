@@ -30,7 +30,7 @@ jobs:
             exit 1
           fi
           awk -v v="$VERSION" '$0 ~ "^## \\[" v "\\]" {on=1; next} /^## \[/ {on=0} on' CHANGELOG.md > release-notes.md
-      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
         with:
           # The latest 1.26 patch release: go.mod only names the minimum, and the first patch releases have known
           # vulnerabilities in the standard library (net/http, crypto/tls, crypto/x509 ...).
