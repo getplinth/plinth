@@ -25,13 +25,22 @@ import (
 func hashOf(token string) []byte { return store.HashToken(token) }
 
 // secret returns a fresh password that passes the policy, so no password is written into the tests.
+// A purely random one can by chance spell a short account name ("boSS"), which the policy refuses,
+// so a dash follows every second character: no name of three letters or more without a dash fits.
 func secret(t *testing.T) string {
 	t.Helper()
 	p, err := auth.GeneratePassword()
 	if err != nil {
 		t.Fatal(err)
 	}
-	return p
+	var b strings.Builder
+	for i, r := range p {
+		if i > 0 && i%2 == 0 {
+			b.WriteByte('-')
+		}
+		b.WriteRune(r)
+	}
+	return b.String()
 }
 
 // authEnv serves the same database with the sign-in features switched on. The
