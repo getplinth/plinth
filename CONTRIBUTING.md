@@ -92,7 +92,7 @@ itself under a name. Read an existing one first (`internal/provider/gitea` is a 
   the change is needed and how you checked it.
 - Keep a pull request to one logical change, and fill in the template. Reviews are about the change, with the aim of
   getting it merged; we may ask for tests or documentation.
-- Maintainers merge when CI is green and a maintainer has approved. Pull requests are squash-merged, and the sign-offs are kept.
+- Maintainers merge when CI is green; a pull request from anyone else also needs a maintainer's review. Pull requests are squash-merged, and the sign-offs are kept.
 - By contributing you license your work under the [Apache License 2.0](LICENSE), the same as the rest of the project.
 
 ### Using AI tools

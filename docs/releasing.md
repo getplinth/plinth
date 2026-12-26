@@ -40,27 +40,38 @@ cosign verify ghcr.io/getplinth/plinth:0.1.0 \
 sha256sum --check checksums.txt
 ```
 
-The release workflow has not run yet, so expect to fix a step on the first tag. Move or delete a tag only if nothing was
-published for it; a published version is never reused: release the next patch instead.
+The release workflow has not run yet, so expect to fix a step on the first tag. Version tags cannot be moved or deleted, and a
+published release cannot be changed, so fix the problem and release the next patch. Only if nothing at all was published for
+a tag, you may disable the `protect-release-tags` ruleset, delete the tag, and enable the ruleset again. A published version
+is never reused.
 
 ## Security fixes
 
 A fix for a reported vulnerability is developed in the private advisory's temporary fork, released as a patch version, and then
 published together with the advisory. See [SECURITY.md](../SECURITY.md).
 
-## Once, before the repository becomes public
+## Repository settings
 
-- [ ] The **licence** is Apache-2.0 ([LICENSE](../LICENSE), [NOTICE](../NOTICE)) and `make licenses` passes.
-- [ ] The repository lives in the `getplinth` organisation (transfer it, so the Go module path, the chart and the image names match),
-      with a description, topics and a social preview.
-- [ ] **Private vulnerability reporting** is on (Settings, Code security), so [SECURITY.md](../SECURITY.md) works. Also on: secret
-      scanning with push protection, Dependabot alerts, and the dependency graph.
-- [ ] **Branch protection** on `main`: pull requests with an approval, the `ci` jobs and the DCO check required, no force pushes.
-- [ ] **Discussions** are on (the issue templates link to them) and the labels `bug`, `enhancement`, `driver`, `dependencies`,
-      `security`, `good first issue` and `help wanted` exist.
-- [ ] **Packages** (`ghcr.io`) are allowed to be public for the organisation, so the image and chart can be pulled without sign-in.
-- [ ] The Renovate app is installed on the repository (its configuration is [renovate.json](../renovate.json)).
-- [ ] The **code of conduct contact** in [CODE_OF_CONDUCT.md](../CODE_OF_CONDUCT.md) is a real address or channel you read.
-- [ ] You are entitled to publish the code: it belongs to you or you have your employer's permission, and no commit contains
-      anything that is not yours to publish (the history was scanned for secrets; see also your employer's policy).
-- [ ] The author name and e-mail address on the commits are the ones you want to be public (rewrite the history first if not).
+These are configured on `getplinth/plinth` (Settings), and are written down here so they can be checked and restored:
+
+- **Public**, in the `getplinth` organisation, licence detected as Apache-2.0, with a description and topics.
+- **Private vulnerability reporting**, **secret scanning with push protection**, and **Dependabot** alerts and security updates are on.
+  [SECURITY.md](../SECURITY.md) depends on the first.
+- **Ruleset "protect main"** on the default branch: no deletion, no force-push, changes only through a pull request with resolved review
+  threads, and the checks `go`, `web`, `helm`, `integration`, `repo` and `dco` must pass. No approval is required, because a sole
+  maintainer cannot approve their own pull request. Nobody can bypass the ruleset, admins included.
+- **Ruleset "protect-release-tags"**: `v*` tags cannot be moved or deleted, with no bypass.
+- **Immutable releases** are on: the tag and the files of a published release cannot be changed.
+- **Merging**: squash only, the branch is deleted after merge, and the squash keeps the commit messages (so sign-offs survive).
+- **Pull requests from outside contributors** do not run workflows until a maintainer approves the run. Workflows get a read-only token by default.
+- **Discussions** are on (the issue templates link to them) and the labels `driver`, `dependencies` and `security` exist next to GitHub's defaults.
+
+## Still to do by hand
+
+- [ ] After the first release, make the **packages** on `ghcr.io` (the image and the chart) public so they can be pulled without signing in.
+- [ ] Put a real address or channel for **code of conduct** reports in [CODE_OF_CONDUCT.md](../CODE_OF_CONDUCT.md); today it uses private reporting.
+- [ ] Add a second maintainer when there is one, and then require an approval and review from code owners in the ruleset.
+
+The author name and e-mail address on the commits became public with the repository. Rewriting the history now would not remove copies that
+others have already fetched, so only do it if you must, and expect to disable the "protect main" ruleset
+for the force-push.
