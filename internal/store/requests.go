@@ -278,15 +278,30 @@ func (s *Store) ClaimNext(ctx context.Context, worker string, lease time.Duratio
 	return s.GetRequest(ctx, id)
 }
 
-// Save implements orchestrator.Saver. It also refreshes the lease, and fails
-// when the request is no longer running (the lease was lost to another
-// worker), which stops this worker from continuing.
-func (s *Store) Save(ctx context.Context, requestID string, st *orchestrator.State) error {
+// Saver returns the orchestrator.Saver for the worker that claimed a request.
+func (s *Store) Saver(worker string) orchestrator.Saver {
+	return workerSaver{s, worker}
+}
+
+type workerSaver struct {
+	store  *Store
+	worker string
+}
+
+func (w workerSaver) Save(ctx context.Context, requestID string, st *orchestrator.State) error {
+	return w.store.Save(ctx, requestID, w.worker, st)
+}
+
+// Save records the progress of a run. It also refreshes the lease, and returns
+// ErrLeaseLost when this worker no longer owns a running request, which stops
+// it from continuing.
+func (s *Store) Save(ctx context.Context, requestID, worker string, st *orchestrator.State) error {
 	b, err := json.Marshal(st)
 	if err != nil {
 		return err
 	}
-	tag, err := s.pool.Exec(ctx, `UPDATE requests SET state = $2, claimed_at = now(), updated_at = now() WHERE id = $1 AND status = 'running'`, requestID, b)
+	tag, err := s.pool.Exec(ctx, `UPDATE requests SET state = $3, claimed_at = now(), updated_at = now()
+		WHERE id = $1 AND status = 'running' AND claimed_by = $2`, requestID, worker, b)
 	if err != nil {
 		return err
 	}
@@ -305,35 +320,32 @@ func (s *Store) Release(ctx context.Context, id, worker string) error {
 	return err
 }
 
-// Finish records the outcome of a run.
-func (s *Store) Finish(ctx context.Context, id string, runErr error) error {
-	status, msg := StatusSucceeded, ""
+// Finish records the outcome of a run. Only the worker that owns the running
+// request may do so; anyone else gets ErrLeaseLost and nothing changes. That
+// includes a repeated Finish, so an outcome is never notified twice.
+func (s *Store) Finish(ctx context.Context, id, worker string, runErr error) error {
+	status, msg, event := StatusSucceeded, "", EventSucceeded
 	if runErr != nil {
-		status, msg = StatusFailed, runErr.Error()
+		status, msg, event = StatusFailed, runErr.Error(), EventFailed
 	}
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {
 		return err
 	}
 	defer tx.Rollback(ctx)
-	var before string
-	if err := tx.QueryRow(ctx, `SELECT status FROM requests WHERE id = $1 FOR UPDATE`, id).Scan(&before); err != nil {
+	tag, err := tx.Exec(ctx, `UPDATE requests SET status = $3, error = $4, claimed_by = NULL, updated_at = now()
+		WHERE id = $1 AND status = 'running' AND claimed_by = $2`, id, worker, status, msg)
+	if err != nil {
 		return mapErr(err)
 	}
-	if _, err := tx.Exec(ctx, `UPDATE requests SET status = $2, error = $3, claimed_by = NULL, updated_at = now() WHERE id = $1`, id, status, msg); err != nil {
-		return err
+	if tag.RowsAffected() == 0 {
+		return ErrLeaseLost
 	}
 	if err := audit(ctx, tx, "system", "request."+status, id, nil); err != nil {
 		return err
 	}
-	if before != status { // a repeated Finish must not notify twice
-		event := EventSucceeded
-		if status == StatusFailed {
-			event = EventFailed
-		}
-		if err := s.notifyRequest(ctx, tx, event, id); err != nil {
-			return err
-		}
+	if err := s.notifyRequest(ctx, tx, event, id); err != nil {
+		return err
 	}
 	return tx.Commit(ctx)
 }
