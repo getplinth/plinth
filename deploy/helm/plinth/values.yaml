@@ -218,4 +218,4 @@ extraEnv: []
 
 # Used by `helm test`.
 tests:
-  image: busybox:1.37
+  image: busybox:1.38
