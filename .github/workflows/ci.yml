@@ -11,12 +11,12 @@ jobs:
   repo:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
         with:
           # The latest 1.26 patch release: go.mod only names the minimum, and the first patch releases have known
           # vulnerabilities in the standard library (net/http, crypto/tls, crypto/x509 ...).
-          go-version: "1.26"
+          go-version: "1.27"
           check-latest: true
       - run: go mod download
       - run: make licenses
@@ -26,7 +26,7 @@ jobs:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
       - run: scripts/check-dco.sh "$BASE" "$HEAD"
@@ -36,8 +36,8 @@ jobs:
   web:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
           cache: npm
@@ -47,38 +47,38 @@ jobs:
   helm:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
         with:
           # The latest 1.26 patch release: go.mod only names the minimum, and the first patch releases have known
           # vulnerabilities in the standard library (net/http, crypto/tls, crypto/x509 ...).
-          go-version: "1.26"
+          go-version: "1.27"
           check-latest: true
-      - uses: azure/setup-helm@v4
+      - uses: azure/setup-helm@1a275c3b69536ee54be43f2070a358922e12c8d4 # v4
         with:
-          version: v3.16.4
+          version: v3.22.2
       - run: make helm-test
   go:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
         with:
           # The latest 1.26 patch release: go.mod only names the minimum, and the first patch releases have known
           # vulnerabilities in the standard library (net/http, crypto/tls, crypto/x509 ...).
-          go-version: "1.26"
+          go-version: "1.27"
           check-latest: true
       - run: make lint
       - run: go test -race ./...
   integration:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
         with:
           # The latest 1.26 patch release: go.mod only names the minimum, and the first patch releases have known
           # vulnerabilities in the standard library (net/http, crypto/tls, crypto/x509 ...).
-          go-version: "1.26"
+          go-version: "1.27"
           check-latest: true
       # Uses kind when present on the runner image; the script falls back to k3d.
       - run: make itest
