@@ -1965,6 +1965,9 @@ func TestQuotaTiers(t *testing.T) {
 		e.expect(404, admin, "DELETE", "/api/v1/quota-tiers/nope", nil)
 
 		// platinum is named by the request above: while it is unfinished it stays.
+		// The statuses are set by hand, so stop the worker first: it may still be
+		// running that request, and would overwrite them when it finishes.
+		e.pauseWorker()
 		e.exec(`UPDATE requests SET status = 'failed' WHERE payload @> '{"tenant":"tier-team"}'`)
 		code, _, raw := e.call(admin, "DELETE", "/api/v1/quota-tiers/platinum", nil)
 		if code != 409 || !strings.Contains(raw, "1 unfinished request") {
