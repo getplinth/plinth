@@ -5,7 +5,7 @@ RUN npm ci
 COPY web/ ./
 RUN npm run build
 
-FROM golang:1.26 AS build
+FROM golang:1.27 AS build
 # The release version, shown by GET /api/v1/version (the release workflow passes the tag).
 ARG VERSION=dev
 WORKDIR /src
