@@ -719,7 +719,7 @@ func TestApplication(t *testing.T) {
 		}
 		// Another worker finishes it in the meantime.
 		e.exec(`UPDATE requests SET status = 'succeeded' WHERE id = $1`, id)
-		err = e.st.Save(context.Background(), id, orchestrator.NewState())
+		err = e.st.Save(context.Background(), id, "slow-worker", orchestrator.NewState())
 		if err == nil || err != store.ErrLeaseLost {
 			t.Fatalf("saving after losing the lease must fail with ErrLeaseLost, got %v", err)
 		}

@@ -115,7 +115,7 @@ func (w *Worker) process(ctx context.Context, workerID string, rec store.Request
 			runErr = err
 			return
 		}
-		runErr = onboarding.Execute(runCtx, rec.ID, bp, rec.Payload, &rec.State, w.Store, w.Options)
+		runErr = onboarding.Execute(runCtx, rec.ID, bp, rec.Payload, &rec.State, w.Store.Saver(workerID), w.Options)
 	}()
 
 	switch {
@@ -132,7 +132,12 @@ func (w *Worker) process(ctx context.Context, workerID string, rec store.Request
 	default:
 		fin, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
-		if err := w.Store.Finish(fin, rec.ID, runErr); err != nil {
+		err := w.Store.Finish(fin, rec.ID, workerID, runErr)
+		if errors.Is(err, store.ErrLeaseLost) {
+			log.Warn("lease lost, outcome not recorded")
+			return
+		}
+		if err != nil {
 			log.Error("recording the outcome failed", "err", err)
 			return
 		}
