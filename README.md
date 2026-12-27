@@ -67,15 +67,23 @@ database appear, read the e-mail Plinth sends, invite a colleague, approve a req
 
 ## Install on Kubernetes
 
+No image is published until the first release, so build one and push it to a registry your cluster can pull from:
+
+```bash
+IMAGE=registry.example.com/platform/plinth   # your registry and repository
+docker build -t "$IMAGE:dev" . && docker push "$IMAGE:dev"
+```
+
 ```bash
 helm install plinth deploy/helm/plinth --namespace platform \
+  --set image.repository="$IMAGE" --set image.tag=dev \
   --set database.existingSecret=plinth-database \
   --set masterKey.existingSecret=plinth-master-key
 ```
 
 You bring a PostgreSQL database and two Secrets; the chart creates the first administrator and prints how to sign in. No identity
-provider is needed to start. See [docs/deploy.md](docs/deploy.md). Versioned images and charts are published to `ghcr.io` with each
-release ([docs/releasing.md](docs/releasing.md)); until the first release, build the image yourself with `docker build -t plinth .`.
+provider is needed to start. [docs/deploy.md](docs/deploy.md) covers creating the two Secrets. Versioned images and charts
+will be published to `ghcr.io` with each release ([docs/releasing.md](docs/releasing.md)).
 
 ## Concepts
 
