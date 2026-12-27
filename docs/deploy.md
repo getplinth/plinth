@@ -19,8 +19,19 @@ The chart does **not** run a database. Use a managed PostgreSQL or an operator, 
 
 ## Before you install
 
-1. **A PostgreSQL database** and a user that owns it. Plinth creates its tables at start.
-2. **Two Secrets** in the namespace you install into:
+1. **An image in a registry your cluster can pull from.** No release is published yet, so build it from this repository:
+
+```bash
+IMAGE=registry.example.com/platform/plinth   # your registry and repository
+TAG=$(git rev-parse --short HEAD)
+docker build -t "$IMAGE:$TAG" --build-arg VERSION="$TAG" .   # add --platform to match your nodes if they differ
+docker push "$IMAGE:$TAG"
+```
+
+If the registry is private, create a pull Secret in the namespace and add `--set 'imagePullSecrets[0].name=<secret>'` to the install.
+
+2. **A PostgreSQL database** and a user that owns it. Plinth creates its tables at start.
+3. **Two Secrets** in the namespace you install into:
 
 ```bash
 kubectl create namespace platform
@@ -28,7 +39,7 @@ kubectl create namespace platform
 # 32 random bytes that encrypt the integration settings. Keep a copy somewhere safe:
 # without it, stored integrations cannot be read.
 kubectl -n platform create secret generic plinth-master-key \
-  --from-literal=master-key="$(docker run --rm ghcr.io/getplinth/plinth:0.1.0 genkey)"
+  --from-literal=master-key="$(docker run --rm "$IMAGE:$TAG" genkey)"
 
 kubectl -n platform create secret generic plinth-database \
   --from-literal=database-url='postgres://plinth:PASSWORD@db.example.com:5432/plinth?sslmode=verify-full'
@@ -38,6 +49,7 @@ kubectl -n platform create secret generic plinth-database \
 
 ```bash
 helm install plinth deploy/helm/plinth --namespace platform \
+  --set image.repository="$IMAGE" --set image.tag="$TAG" \
   --set database.existingSecret=plinth-database \
   --set masterKey.existingSecret=plinth-master-key \
   --set ingress.enabled=true --set ingress.className=nginx \
@@ -63,8 +75,10 @@ If a required value is missing the chart stops with a sentence that says what to
 
 ## Upgrade, roll back, remove
 
+Build and push a new image as above, then:
+
 ```bash
-helm upgrade plinth deploy/helm/plinth --namespace platform --reuse-values --set image.tag=0.2.0
+helm upgrade plinth deploy/helm/plinth --namespace platform --reuse-values --set image.tag="$TAG"
 helm rollback plinth 1 --namespace platform
 helm uninstall plinth --namespace platform      # keeps your Secrets and the database
 ```
