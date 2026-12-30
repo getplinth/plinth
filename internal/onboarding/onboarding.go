@@ -38,6 +38,7 @@ import (
 const (
 	VarHost             = "HOST"
 	VarPort             = "PORT"
+	VarRegistryImage    = "REGISTRY_IMAGE"
 	VarRegistryUser     = "REGISTRY_USER"
 	VarRegistryPassword = "REGISTRY_PASSWORD"
 	DockerConfigKey     = ".dockerconfigjson"
@@ -264,7 +265,11 @@ func projectSteps(bp Blueprint, tenant string, group provider.GroupSpec, p reque
 		add(regStep, func(ctx context.Context, st *orchestrator.State) error {
 			out, err := bp.Registry.EnsureRepository(ctx, provider.RegistrySpec{Repo: repoName})
 			record(st, regStep, out)
-			return err
+			if err != nil || out["image_prefix"] == "" {
+				return err
+			}
+			// Where this project's pipeline pushes: <REGISTRY_IMAGE>/<image>.
+			return bp.Git.SetVariable(ctx, repo, provider.VariableSpec{Key: VarRegistryImage, Value: out["image_prefix"]})
 		})
 	}
 
