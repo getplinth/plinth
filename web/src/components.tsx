@@ -3,6 +3,8 @@ import type { RequestRecord } from './types'
 import { Alert, AlertDescription, AlertTitle } from '@/ui/alert'
 import { Badge } from '@/ui/badge'
 import { Button } from '@/ui/button'
+import { Card, CardContent, CardHeader, CardTitle } from '@/ui/card'
+import { Checkbox } from '@/ui/checkbox'
 import { Label } from '@/ui/label'
 import { sentence } from './lib/format'
 import { buildSections, progress, statusLabel } from './lib/steps'
@@ -99,7 +101,7 @@ export function Field({
 }) {
   return (
     <div className="mb-3.5 grid content-start gap-1.5">
-      <Label htmlFor={id}>
+      <Label htmlFor={id} className="block leading-snug">
         {label} {optional && <span className="font-normal text-muted-foreground">(optional)</span>}
       </Label>
       {children}
@@ -168,7 +170,7 @@ export function Courses({ rec }: { rec: RequestRecord }) {
               <li className="course" data-status={st.status} key={st.key}>
                 <div className="what">
                   <strong>{st.label}</strong>
-                  {st.env && <span className="chip env">{st.env}</span>}
+                  {st.env && <Badge variant="outline" className="font-mono lowercase">{st.env}</Badge>}
                   {st.attempts > 1 && <span className="muted">tried {st.attempts} times</span>}
                 </div>
                 <div className="state">{statusLabel[st.status]}</div>
@@ -183,5 +185,30 @@ export function Courses({ rec }: { rec: RequestRecord }) {
         </section>
       ))}
     </div>
+  )
+}
+
+/** A checkbox with a title and, optionally, a line that explains it. */
+export function CheckRow({ id, checked, onChange, title, children }: { id: string; checked: boolean; onChange: (checked: boolean) => void; title: string; children?: ReactNode }) {
+  return (
+    <div className="mb-3.5 flex items-start gap-2.5">
+      <Checkbox id={id} checked={checked} onCheckedChange={(v) => onChange(v === true)} />
+      <Label htmlFor={id} className="flex-col items-start gap-1 leading-snug">
+        {title}
+        {children && <span className="font-normal text-muted-foreground">{children}</span>}
+      </Label>
+    </div>
+  )
+}
+
+/** What a page shows when there is nothing to list. */
+export function Empty({ title, children }: { title: string; children?: ReactNode }) {
+  return (
+    <Card className="mb-4 items-center text-center">
+      <CardHeader className="w-full">
+        <CardTitle role="heading" aria-level={2}>{title}</CardTitle>
+      </CardHeader>
+      {children && <CardContent className="grid justify-items-center gap-3 text-muted-foreground">{children}</CardContent>}
+    </Card>
   )
 }

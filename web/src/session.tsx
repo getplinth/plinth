@@ -5,6 +5,7 @@ import { finishLogin, getToken, startLogin } from './auth'
 import { Mark } from './components'
 import { ChangePasswordPage } from './pages/ChangePassword'
 import type { Me } from './types'
+import { Button } from '@/ui/button'
 
 const SessionContext = createContext<Me | null>(null)
 
@@ -17,7 +18,7 @@ export function useMe(): Me {
 
 function Waiting({ text }: { text: string }) {
   return (
-    <div className="login-wait">
+    <div className="mx-auto mt-[18vh] max-w-md px-4 text-center [&>svg]:mx-auto [&>svg]:mb-3.5">
       <Mark size={44} />
       <h1>Plinth</h1>
       <p className="muted" role="status">{text}</p>
@@ -27,11 +28,11 @@ function Waiting({ text }: { text: string }) {
 
 function Problem({ message }: { message: string }) {
   return (
-    <div className="login-wait">
+    <div className="mx-auto mt-[18vh] max-w-md px-4 text-center [&>svg]:mx-auto [&>svg]:mb-3.5">
       <Mark size={44} />
       <h1>Can't sign in</h1>
       <p>{message}</p>
-      <button className="btn primary" onClick={() => (window.location.href = '/')}>Try again</button>
+      <Button onClick={() => (window.location.href = '/')}>Try again</Button>
     </div>
   )
 }

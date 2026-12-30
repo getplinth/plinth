@@ -4,6 +4,11 @@ import { Banner, ConfirmButton, ErrorBanner, Field } from '../components'
 import { useAction, useLoad } from '../hooks'
 import { sentence } from '../lib/format'
 import type { QuotaTier, Resources } from '../types'
+import { Button } from '@/ui/button'
+import { Card, CardContent, CardHeader, CardTitle } from '@/ui/card'
+import { Input } from '@/ui/input'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/ui/table'
+import { stacked, sub } from '../table-styles'
 
 const blank = (): QuotaTier => ({
   pods: 10,
@@ -14,12 +19,12 @@ const blank = (): QuotaTier => ({
 
 function Pair({ id, label, hint, value, onChange }: { id: string; label: string; hint?: string; value: Resources; onChange: (r: Resources) => void }) {
   return (
-    <div className="row">
+    <div className="grid gap-x-3.5 sm:grid-cols-[repeat(auto-fit,minmax(210px,1fr))]">
       <Field id={`${id}-cpu`} label={`${label}: CPU`} hint={hint}>
-        <input id={`${id}-cpu`} type="text" autoComplete="off" value={value.cpu} placeholder="500m" onChange={(e) => onChange({ ...value, cpu: e.target.value })} />
+        <Input id={`${id}-cpu`} type="text" autoComplete="off" value={value.cpu} placeholder="500m" onChange={(e) => onChange({ ...value, cpu: e.target.value })} />
       </Field>
       <Field id={`${id}-mem`} label={`${label}: memory`}>
-        <input id={`${id}-mem`} type="text" autoComplete="off" value={value.memory} placeholder="512Mi" onChange={(e) => onChange({ ...value, memory: e.target.value })} />
+        <Input id={`${id}-mem`} type="text" autoComplete="off" value={value.memory} placeholder="512Mi" onChange={(e) => onChange({ ...value, memory: e.target.value })} />
       </Field>
     </div>
   )
@@ -43,32 +48,38 @@ function Editor({ name: existing, initial, onDone, onCancel }: { name?: string; 
     if (!nameProblem) await save.run()
   }
   return (
-    <form className="panel" onSubmit={submit} noValidate>
-      <h2>{existing ? `Edit ${existing}` : 'New quota tier'}</h2>
-      <p className="hint" style={{ marginBottom: 12 }}>
+    <form className="mb-4" onSubmit={submit} noValidate>
+    <Card>
+    <CardHeader>
+      <CardTitle role="heading" aria-level={2}>{existing ? `Edit ${existing}` : 'New quota tier'}</CardTitle>
+    </CardHeader>
+    <CardContent>
+      <p className="mb-3 text-sm text-muted-foreground">
         A tier applies to projects requested from now on. Namespaces that already exist keep what they have until a request for them runs again.
       </p>
       <ErrorBanner message={save.error} details={save.details} />
-      <div className="row">
+      <div className="grid gap-x-3.5 sm:grid-cols-[repeat(auto-fit,minmax(210px,1fr))]">
         <Field id="tier-name" label="Name" error={tried ? nameProblem : undefined} hint={existing ? 'A tier cannot be renamed.' : 'What developers choose as the size of a project.'}>
-          <input id="tier-name" type="text" autoComplete="off" value={name} disabled={!!existing} onChange={(e) => setName(e.target.value)} placeholder="platinum" />
+          <Input id="tier-name" type="text" autoComplete="off" value={name} disabled={!!existing} onChange={(e) => setName(e.target.value)} placeholder="platinum" />
         </Field>
         <Field id="tier-pods" label="Pods" hint="Most pods in a namespace.">
-          <input id="tier-pods" type="number" min={1} value={t.pods} onChange={(e) => setT({ ...t, pods: e.target.value === '' ? 0 : Number(e.target.value) })} />
+          <Input id="tier-pods" type="number" min={1} value={t.pods} onChange={(e) => setT({ ...t, pods: e.target.value === '' ? 0 : Number(e.target.value) })} />
         </Field>
       </div>
-      <h3>Whole namespace</h3>
+      <h3 className="mb-2 text-sm font-semibold">Whole namespace</h3>
       <Pair id="tier-req" label="Requests" hint="Quantities such as 500m, 2 or 512Mi." value={t.requests} onChange={(requests) => setT({ ...t, requests })} />
       <Pair id="tier-lim" label="Limits" value={t.limits} onChange={(limits) => setT({ ...t, limits })} />
-      <h3>Each container</h3>
+      <h3 className="mb-2 text-sm font-semibold">Each container</h3>
       <Pair id="tier-min" label="Smallest allowed" value={lr.min} onChange={(min) => setT({ ...t, limitRange: { ...lr, min } })} />
       <Pair id="tier-max" label="Largest allowed" value={lr.max} onChange={(max) => setT({ ...t, limitRange: { ...lr, max } })} />
       <Pair id="tier-dreq" label="Default request" value={lr.defaultRequest} onChange={(defaultRequest) => setT({ ...t, limitRange: { ...lr, defaultRequest } })} />
       <Pair id="tier-def" label="Default limit" value={lr.default} onChange={(d) => setT({ ...t, limitRange: { ...lr, default: d } })} />
-      <div className="actions">
-        <button className="btn primary" disabled={save.busy}>{save.busy ? 'Saving…' : 'Save tier'}</button>
-        <button type="button" className="btn" onClick={onCancel}>Cancel</button>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button disabled={save.busy}>{save.busy ? 'Saving…' : 'Save tier'}</Button>
+        <Button type="button" variant="outline" onClick={onCancel}>Cancel</Button>
       </div>
+      </CardContent>
+      </Card>
     </form>
   )
 }
@@ -80,18 +91,18 @@ function Row({ name, t, onEdit, onChanged }: { name: string; t: QuotaTier; onEdi
   }, [name, onChanged])
   const del = useAction(delFn)
   return (
-    <tr>
-      <td data-label="Tier"><span className="title">{name}</span>{name === 'bronze' && <div className="sub">default</div>}</td>
-      <td data-label="Pods">{t.pods}</td>
-      <td data-label="Requests">{t.requests.cpu} CPU, {t.requests.memory}</td>
-      <td data-label="Limits">{t.limits.cpu} CPU, {t.limits.memory}</td>
-      <td data-label="Per container">up to {t.limitRange.max.cpu} CPU, {t.limitRange.max.memory}</td>
-      <td data-label="Actions">
-        <button className="btn sm" onClick={onEdit}>Edit</button>{' '}
+    <TableRow className={stacked.row}>
+      <TableCell className={stacked.cell} data-label="Tier"><span className="font-semibold">{name}</span>{name === 'bronze' && <div className={sub}>default</div>}</TableCell>
+      <TableCell className={stacked.cell} data-label="Pods">{t.pods}</TableCell>
+      <TableCell className={stacked.cell} data-label="Requests">{t.requests.cpu} CPU, {t.requests.memory}</TableCell>
+      <TableCell className={stacked.cell} data-label="Limits">{t.limits.cpu} CPU, {t.limits.memory}</TableCell>
+      <TableCell className={stacked.cell} data-label="Per container">up to {t.limitRange.max.cpu} CPU, {t.limitRange.max.memory}</TableCell>
+      <TableCell className={stacked.cell} data-label="Actions">
+        <Button variant="outline" size="sm" onClick={onEdit}>Edit</Button>{' '}
         {name !== 'bronze' && <ConfirmButton label="Delete" confirmLabel="Confirm delete" disabled={del.busy} onConfirm={() => void del.run()} />}
-        {del.error && <p className="field-error" role="alert" style={{ marginTop: 6 }}>{sentence(del.error)}</p>}
-      </td>
-    </tr>
+        {del.error && <p className="mt-1.5 mb-0 text-sm font-medium text-destructive" role="alert">{sentence(del.error)}</p>}
+      </TableCell>
+    </TableRow>
   )
 }
 
@@ -110,7 +121,7 @@ export function TiersPage() {
           <h1>Quota tiers</h1>
           <p className="sub">The sizes developers choose for a project: how much a namespace may use, and what each container gets by default.</p>
         </div>
-        {!editing && <button className="btn primary" onClick={() => setEditing('new')}>New tier</button>}
+        {!editing && <Button onClick={() => setEditing('new')}>New tier</Button>}
       </div>
       {tiers.error && <Banner title="Could not load the tiers.">{' '}{tiers.error}</Banner>}
       {editing && (
@@ -123,16 +134,16 @@ export function TiersPage() {
         />
       )}
       {tiers.data && (
-        <div className="panel flush">
-          <table className="table">
-            <thead>
-              <tr><th scope="col">Tier</th><th scope="col">Pods</th><th scope="col">Requests</th><th scope="col">Limits</th><th scope="col">Per container</th><th scope="col">Actions</th></tr>
-            </thead>
-            <tbody>
+        <Card className={stacked.card}>
+          <Table className={stacked.table}>
+            <TableHeader className={stacked.header}>
+              <TableRow className={stacked.row}><TableHead scope="col" className={stacked.head}>Tier</TableHead><TableHead scope="col" className={stacked.head}>Pods</TableHead><TableHead scope="col" className={stacked.head}>Requests</TableHead><TableHead scope="col" className={stacked.head}>Limits</TableHead><TableHead scope="col" className={stacked.head}>Per container</TableHead><TableHead scope="col" className={stacked.head}>Actions</TableHead></TableRow>
+            </TableHeader>
+            <TableBody className={stacked.body}>
               {names.map((n) => <Row key={n} name={n} t={tiers.data![n]!} onEdit={() => setEditing(n)} onChanged={tiers.reload} />)}
-            </tbody>
-          </table>
-        </div>
+            </TableBody>
+          </Table>
+        </Card>
       )}
     </>
   )

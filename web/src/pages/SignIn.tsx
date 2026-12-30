@@ -1,9 +1,17 @@
 import { useCallback, useState, type FormEvent } from 'react'
 import { api } from '../api'
-import { Banner, ConfirmButton, ErrorBanner, Field } from '../components'
+import { Banner, CheckRow, ConfirmButton, Empty, ErrorBanner, Field } from '../components'
 import { useAction, useLoad } from '../hooks'
 import { sentence } from '../lib/format'
 import type { AuthSettings, OidcProvider } from '../types'
+import { Badge } from '@/ui/badge'
+import { Button } from '@/ui/button'
+import { Card, CardContent, CardHeader, CardTitle } from '@/ui/card'
+import { Input } from '@/ui/input'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/ui/table'
+import { Checkbox } from '@/ui/checkbox'
+import { Label } from '@/ui/label'
+import { stacked, sub } from '../table-styles'
 
 const blank = (): OidcProvider => ({
   id: '', name: '', display_name: '', issuer: '', client_id: '', scopes: 'openid profile email groups', groups_claim: 'groups',
@@ -42,58 +50,57 @@ function Editor({ existing, onDone, onCancel }: { existing?: OidcProvider; onDon
   }
 
   return (
-    <form className="panel" onSubmit={submit} noValidate>
-      <h2>{existing ? `Edit ${existing.display_name}` : 'Add an identity provider'}</h2>
-      <p className="hint" style={{ marginBottom: 12 }}>
+    <form className="mb-4" onSubmit={submit} noValidate>
+    <Card>
+    <CardHeader>
+      <CardTitle role="heading" aria-level={2}>{existing ? `Edit ${existing.display_name}` : 'Add an identity provider'}</CardTitle>
+    </CardHeader>
+    <CardContent>
+      <p className="mb-3 text-sm text-muted-foreground">
         Any OpenID Connect provider works (Keycloak, Microsoft Entra ID, Okta, Auth0, Google Workspace and others). At the provider, register Plinth as a
         <b> public client</b> (a single-page app using the authorization code flow with PKCE) with the redirect address <code>{callback}</code>. Plinth contacts the issuer when you save.
       </p>
       <ErrorBanner message={save.error} details={save.details} />
-      <div className="row">
+      <div className="grid gap-x-3.5 sm:grid-cols-[repeat(auto-fit,minmax(210px,1fr))]">
         <Field id="p-name" label="Short name" error={tried && !existing ? problems.name : undefined} hint={existing ? 'A name cannot be changed.' : 'Used internally, for example company-sso.'}>
-          <input id="p-name" type="text" autoComplete="off" value={f.name} disabled={!!existing} onChange={(e) => set('name', e.target.value)} />
+          <Input id="p-name" type="text" autoComplete="off" value={f.name} disabled={!!existing} onChange={(e) => set('name', e.target.value)} />
         </Field>
         <Field id="p-display" label="Shown on the sign-in page" error={tried ? problems.display : undefined}>
-          <input id="p-display" type="text" autoComplete="off" value={f.display_name} onChange={(e) => set('display_name', e.target.value)} placeholder="Company SSO" />
+          <Input id="p-display" type="text" autoComplete="off" value={f.display_name} onChange={(e) => set('display_name', e.target.value)} placeholder="Company SSO" />
         </Field>
       </div>
-      <div className="row">
+      <div className="grid gap-x-3.5 sm:grid-cols-[repeat(auto-fit,minmax(210px,1fr))]">
         <Field id="p-issuer" label="Issuer address" error={tried ? problems.issuer : undefined} hint="Must use https. Plinth looks for /.well-known/openid-configuration below it.">
-          <input id="p-issuer" type="text" autoComplete="off" spellCheck={false} value={f.issuer} onChange={(e) => set('issuer', e.target.value)} placeholder="https://login.example.com/realms/plinth" />
+          <Input id="p-issuer" type="text" autoComplete="off" spellCheck={false} value={f.issuer} onChange={(e) => set('issuer', e.target.value)} placeholder="https://login.example.com/realms/plinth" />
         </Field>
         <Field id="p-client" label="Client id" error={tried ? problems.client : undefined}>
-          <input id="p-client" type="text" autoComplete="off" spellCheck={false} value={f.client_id} onChange={(e) => set('client_id', e.target.value)} />
+          <Input id="p-client" type="text" autoComplete="off" spellCheck={false} value={f.client_id} onChange={(e) => set('client_id', e.target.value)} />
         </Field>
       </div>
-      <div className="row">
+      <div className="grid gap-x-3.5 sm:grid-cols-[repeat(auto-fit,minmax(210px,1fr))]">
         <Field id="p-admin" label="Administrator group" optional hint="Members of this group are administrators. Others are ordinary users.">
-          <input id="p-admin" type="text" autoComplete="off" value={f.admin_group} onChange={(e) => set('admin_group', e.target.value)} placeholder="plinth-admins" />
+          <Input id="p-admin" type="text" autoComplete="off" value={f.admin_group} onChange={(e) => set('admin_group', e.target.value)} placeholder="plinth-admins" />
         </Field>
         <Field id="p-engineer" label="Engineer group" optional hint="Members of this group are platform engineers. Administrators stay administrators.">
-          <input id="p-engineer" type="text" autoComplete="off" value={f.engineer_group} onChange={(e) => set('engineer_group', e.target.value)} placeholder="platform-engineers" />
+          <Input id="p-engineer" type="text" autoComplete="off" value={f.engineer_group} onChange={(e) => set('engineer_group', e.target.value)} placeholder="platform-engineers" />
         </Field>
         <Field id="p-groups" label="Groups claim" hint="The token claim that lists a person's groups.">
-          <input id="p-groups" type="text" autoComplete="off" value={f.groups_claim} onChange={(e) => set('groups_claim', e.target.value)} />
+          <Input id="p-groups" type="text" autoComplete="off" value={f.groups_claim} onChange={(e) => set('groups_claim', e.target.value)} />
         </Field>
         <Field id="p-scopes" label="Scopes" hint="Separated by spaces. Must include openid.">
-          <input id="p-scopes" type="text" autoComplete="off" value={f.scopes} onChange={(e) => set('scopes', e.target.value)} />
+          <Input id="p-scopes" type="text" autoComplete="off" value={f.scopes} onChange={(e) => set('scopes', e.target.value)} />
         </Field>
       </div>
-      <div className="check">
-        <input id="p-trust" type="checkbox" checked={f.trust_unverified_email} onChange={(e) => set('trust_unverified_email', e.target.checked)} />
-        <label htmlFor="p-trust">
-          <strong>Trust e-mail addresses this provider did not verify</strong>
-          <p className="hint">Only if people cannot choose an address they do not own (a company directory). Team invitations are claimed by e-mail address.</p>
-        </label>
+      <CheckRow id="p-trust" checked={f.trust_unverified_email} onChange={(on) => set('trust_unverified_email', on)} title="Trust e-mail addresses this provider did not verify">
+        Only if people cannot choose an address they do not own (a company directory). Team invitations are claimed by e-mail address.
+      </CheckRow>
+      <CheckRow id="p-enabled" checked={f.enabled} onChange={(on) => set('enabled', on)} title="Offer it on the sign-in page" />
+      <div className="flex flex-wrap items-center gap-2">
+        <Button disabled={save.busy}>{save.busy ? 'Checking the provider…' : 'Save provider'}</Button>
+        <Button type="button" variant="outline" onClick={onCancel}>Cancel</Button>
       </div>
-      <div className="check">
-        <input id="p-enabled" type="checkbox" checked={f.enabled} onChange={(e) => set('enabled', e.target.checked)} />
-        <label htmlFor="p-enabled"><strong>Offer it on the sign-in page</strong></label>
-      </div>
-      <div className="actions">
-        <button className="btn primary" disabled={save.busy}>{save.busy ? 'Checking the provider…' : 'Save provider'}</button>
-        <button type="button" className="btn" onClick={onCancel}>Cancel</button>
-      </div>
+      </CardContent>
+      </Card>
     </form>
   )
 }
@@ -105,28 +112,28 @@ function ProviderRow({ p, onEdit, onChanged }: { p: OidcProvider; onEdit: () => 
   }, [p.id, onChanged])
   const del = useAction(delFn)
   return (
-    <tr>
-      <td data-label="Provider">
-        <span className="title">{p.display_name}</span>
-        <div className="sub mono">{p.issuer}</div>
-      </td>
-      <td data-label="Client id" className="mono">{p.client_id}</td>
-      <td data-label="Administrators">{p.admin_group ? <span className="mono">{p.admin_group}</span> : <span className="muted">nobody</span>}</td>
-      <td data-label="Engineers">{p.engineer_group ? <span className="mono">{p.engineer_group}</span> : <span className="muted">nobody</span>}</td>
-      <td data-label="Status">
-        {p.enabled ? <span className="chip accent">offered</span> : <span className="chip">off</span>}
-        {p.read_only && <div className="sub">set in the environment</div>}
-      </td>
-      <td data-label="Actions">
+    <TableRow className={stacked.row}>
+      <TableCell className={stacked.cell} data-label="Provider">
+        <span className="font-semibold">{p.display_name}</span>
+        <div className={`${sub} font-mono break-all`}>{p.issuer}</div>
+      </TableCell>
+      <TableCell className={`${stacked.cell} font-mono break-all`} data-label="Client id">{p.client_id}</TableCell>
+      <TableCell className={stacked.cell} data-label="Administrators">{p.admin_group ? <span className="mono">{p.admin_group}</span> : <span className="muted">nobody</span>}</TableCell>
+      <TableCell className={stacked.cell} data-label="Engineers">{p.engineer_group ? <span className="mono">{p.engineer_group}</span> : <span className="muted">nobody</span>}</TableCell>
+      <TableCell className={stacked.cell} data-label="Status">
+        {p.enabled ? <Badge variant="secondary">offered</Badge> : <Badge variant="outline">off</Badge>}
+        {p.read_only && <div className={sub}>set in the environment</div>}
+      </TableCell>
+      <TableCell className={stacked.cell} data-label="Actions">
         {!p.read_only && (
-          <div className="actions">
-            <button className="btn sm" onClick={onEdit}>Edit</button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button variant="outline" size="sm" onClick={onEdit}>Edit</Button>
             <ConfirmButton label="Delete" confirmLabel="Confirm delete" disabled={del.busy} onConfirm={() => void del.run()} />
           </div>
         )}
-        {del.error && <p className="field-error" role="alert" style={{ marginTop: 6 }}>{sentence(del.error)}</p>}
-      </td>
-    </tr>
+        {del.error && <p className="mt-1.5 mb-0 text-sm font-medium text-destructive" role="alert">{sentence(del.error)}</p>}
+      </TableCell>
+    </TableRow>
   )
 }
 
@@ -156,45 +163,45 @@ export function SignInPage() {
           <h1>Sign-in</h1>
           <p className="sub">How people prove who they are: a password kept by Plinth, an identity provider such as your company's single sign-on, or both.</p>
         </div>
-        {!editing && <button className="btn primary" onClick={() => setEditing('new')}>Add a provider</button>}
+        {!editing && <Button onClick={() => setEditing('new')}>Add a provider</Button>}
       </div>
 
-      <div className="panel">
-        <div className="switch-row">
+      <Card className="mb-4">
+        <CardContent>
+        <div className="flex items-start justify-between gap-3.5">
           <div>
             <h2>Password sign-in</h2>
-            <p className="hint">People with an account under <b>Users</b> sign in with a username and password. Turn it off once an identity provider works and an administrator has signed in with it.</p>
-            {settings.data?.forced && <p className="hint">It is kept on by <code>PLINTH_FORCE_LOCAL_LOGIN</code> whatever you choose here.</p>}
+            <p className="text-sm text-muted-foreground">People with an account under <b>Users</b> sign in with a username and password. Turn it off once an identity provider works and an administrator has signed in with it.</p>
+            {settings.data?.forced && <p className="text-sm text-muted-foreground">It is kept on by <code>PLINTH_FORCE_LOCAL_LOGIN</code> whatever you choose here.</p>}
           </div>
-          <div className="check" style={{ margin: 0 }}>
-            <input id="local-on" type="checkbox" role="switch" checked={local} disabled={toggle.busy || !settings.data} onChange={(e) => void toggle.run(e.target.checked)} />
-            <label htmlFor="local-on"><strong>{local ? 'On' : 'Off'}</strong></label>
+          <div className="flex items-center gap-2">
+            <Checkbox id="local-on" role="switch" checked={local} disabled={toggle.busy || !settings.data} onCheckedChange={(v) => void toggle.run(v === true)} />
+            <Label htmlFor="local-on">{local ? 'On' : 'Off'}</Label>
           </div>
         </div>
-        {toggle.error && <p className="field-error" role="alert" style={{ marginTop: 6 }}>{sentence(toggle.error)}</p>}
-      </div>
+        {toggle.error && <p className="mt-1.5 mb-0 text-sm font-medium text-destructive" role="alert">{sentence(toggle.error)}</p>}
+        </CardContent>
+      </Card>
 
       {providers.error && <Banner title="Could not load the providers.">{' '}{providers.error}</Banner>}
       {editing && (
         <Editor key={editing} existing={editing === 'new' ? undefined : list.find((p) => p.id === editing)} onDone={done} onCancel={() => setEditing(null)} />
       )}
       {providers.data && list.length === 0 && !editing && (
-        <div className="panel empty">
-          <h2>No identity provider yet</h2>
-          <p>Everyone signs in with a password. Add your company's single sign-on so people can use their usual account.</p>
-        </div>
+        <Empty title="No identity provider yet">
+          <p>Everyone signs in with a password. Add your company's single sign-on so people can use their usual account.</p></Empty>
       )}
       {list.length > 0 && (
-        <div className="panel flush">
-          <table className="table">
-            <thead>
-              <tr><th scope="col">Provider</th><th scope="col">Client id</th><th scope="col">Administrators</th><th scope="col">Status</th><th scope="col">Actions</th></tr>
-            </thead>
-            <tbody>
+        <Card className={stacked.card}>
+          <Table className={stacked.table}>
+            <TableHeader className={stacked.header}>
+              <TableRow className={stacked.row}><TableHead scope="col" className={stacked.head}>Provider</TableHead><TableHead scope="col" className={stacked.head}>Client id</TableHead><TableHead scope="col" className={stacked.head}>Administrators</TableHead><TableHead scope="col" className={stacked.head}>Status</TableHead><TableHead scope="col" className={stacked.head}>Actions</TableHead></TableRow>
+            </TableHeader>
+            <TableBody className={stacked.body}>
               {list.map((p) => <ProviderRow key={p.id} p={p} onEdit={() => setEditing(p.id)} onChanged={providers.reload} />)}
-            </tbody>
-          </table>
-        </div>
+            </TableBody>
+          </Table>
+        </Card>
       )}
     </>
   )

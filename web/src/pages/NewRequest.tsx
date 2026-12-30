@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { api } from '../api'
-import { Banner, ErrorBanner, Field, describe } from '../components'
+import { Banner, CheckRow, ErrorBanner, Field, describe } from '../components'
 import { useAction, useLoad } from '../hooks'
 import { useMe } from '../session'
 import { databaseTitle } from '../lib/drivers'
@@ -10,27 +10,12 @@ import { namespaceOf, normalize } from '../lib/naming'
 import type { BlueprintSummary, QuotaTier, RequestRecord, Team } from '../types'
 import { Button } from '@/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/ui/card'
-import { Checkbox } from '@/ui/checkbox'
 import { Input } from '@/ui/input'
-import { Label } from '@/ui/label'
 import { NativeSelect, NativeSelectOption } from '@/ui/native-select'
 
 const tierSummary = (t: QuotaTier) => `${t.pods} pods, ${t.requests.cpu} CPU, ${t.requests.memory} memory`
 
 const pair = 'grid gap-x-3.5 sm:grid-cols-2'
-
-/** A checkbox with a title and a line that explains it. */
-function CheckRow({ id, checked, onChange, title, children }: { id: string; checked: boolean; onChange: (checked: boolean) => void; title: string; children: ReactNode }) {
-  return (
-    <div className="mb-3.5 flex items-start gap-2.5">
-      <Checkbox id={id} checked={checked} onCheckedChange={(v) => onChange(v === true)} />
-      <Label htmlFor={id} className="flex-col items-start gap-1 leading-snug">
-        {title}
-        <span className="font-normal text-muted-foreground">{children}</span>
-      </Label>
-    </div>
-  )
-}
 
 export function NewRequestPage() {
   const navigate = useNavigate()
