@@ -69,13 +69,12 @@ These are configured on `getplinth/plinth` (Settings), and are written down here
 - **Immutable releases** are on: the tag and the files of a published release cannot be changed.
 - **Merging**: squash only, the branch is deleted after merge, and the squash keeps the commit messages.
 - **Pull requests from outside contributors** do not run workflows until a maintainer approves the run. Workflows get a read-only token by default.
-- **Discussions** are on (the issue templates link to them) and the labels `driver`, `dependencies` and `security` exist next to GitHub's defaults.
+- **Discussions** are on, and the labels `driver`, `dependencies` and `security` exist next to GitHub's defaults.
 
 ## Still to do by hand
 
 - [ ] After the first release, make the **packages** on `ghcr.io` (the image and the chart) public so they can be pulled without signing in.
-- [ ] Put a real address or channel for **code of conduct** reports in [CODE_OF_CONDUCT.md](../CODE_OF_CONDUCT.md); today it uses private reporting.
-- [ ] Add a second maintainer when there is one, and then require an approval and review from code owners in the ruleset.
+- [ ] Add a second maintainer when there is one, and then require an approval in the ruleset.
 
 The author name and e-mail address on the commits became public with the repository. Rewriting the history now would not remove copies that
 others have already fetched, so only do it if you must, and expect to disable the "protect main" ruleset

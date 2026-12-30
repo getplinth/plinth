@@ -126,15 +126,14 @@ internal/crypto/        envelope encryption and master key rotation
 web/                    the React interface (embedded in the binary)
 deploy/helm/plinth/     the Helm chart
 docs/                   documentation (diagrams are Mermaid)
-scripts/                integration and end-to-end tests, the local stack, repository checks
+scripts/                integration and end-to-end tests, the local stack
 ```
 
-## Contributing, community, security
+## Contributing and security
 
-Contributions are welcome: read [CONTRIBUTING.md](CONTRIBUTING.md) (commits are signed off under the
-[DCO](DCO)), and the [Code of Conduct](CODE_OF_CONDUCT.md). Ask questions in
-[Discussions](https://github.com/getplinth/plinth/discussions). How decisions are made is in [GOVERNANCE.md](GOVERNANCE.md).
-Report vulnerabilities **privately**, as described in [SECURITY.md](SECURITY.md).
+To set up and test a change, read [CONTRIBUTING.md](CONTRIBUTING.md). Ask questions in
+[Discussions](https://github.com/getplinth/plinth/discussions). Report vulnerabilities **privately**, as described in
+[SECURITY.md](SECURITY.md).
 
 ## Licence
 
