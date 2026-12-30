@@ -51,6 +51,12 @@ export const driverFields: Record<string, Field[]> = {
     caCert,
     adopt,
   ],
+  gitlab: [
+    { key: 'base_url', label: 'URL', placeholder: 'https://gitlab.example.com', required: true },
+    { key: 'token', label: 'Access token', secret: true, required: true, help: 'Needs the api scope and the Owner role on the parent group.' },
+    caCert,
+    adopt,
+  ],
   harbor: [
     { key: 'base_url', label: 'URL', placeholder: 'https://harbor.example.com', required: true },
     { key: 'username', label: 'Username', required: true, help: 'A dedicated account, for example "plinth". Projects it creates are the ones Plinth manages.' },
@@ -82,6 +88,7 @@ export const kindOrder: IntegrationKind[] = ['gitsource', 'registry', 'cluster',
 
 const driverNames: Record<string, string> = {
   gitea: 'Gitea',
+  gitlab: 'GitLab',
   harbor: 'Harbor',
   kubernetes: 'Kubernetes',
   postgres: 'PostgreSQL',

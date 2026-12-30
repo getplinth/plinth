@@ -44,7 +44,7 @@ Plinth turns that into a request that anyone on the team can make and that alway
 
 | | Supported today | Wanted (see the [roadmap](docs/roadmap.md)) |
 |---|---|---|
-| Git host | [Gitea](docs/drivers/gitea.md) | GitHub, GitLab, Bitbucket |
+| Git host | [Gitea](docs/drivers/gitea.md), [GitLab](docs/drivers/gitlab.md) (not yet tested on a real server) | GitHub, Bitbucket |
 | Registry | [Harbor](docs/drivers/harbor.md) | Azure Container Registry, ECR, Artifact Registry |
 | Cluster | [Kubernetes](docs/drivers/kubernetes.md) (any distribution) | |
 | Database | [PostgreSQL](docs/drivers/postgres.md) | MySQL / MariaDB |
@@ -88,7 +88,7 @@ will be published to `ghcr.io` with each release ([docs/releasing.md](docs/relea
 ## Concepts
 
 - **Integration**: a configured external system, such as a Gitea instance or a cluster.
-- **Driver**: the code behind an integration (`gitea`, `harbor`, `kubernetes`, `postgres`).
+- **Driver**: the code behind an integration (`gitea`, `gitlab`, `harbor`, `kubernetes`, `postgres`).
 - **Blueprint**: a combination of integrations with defaults, which developers pick by name. It can require approval.
 - **Request**: a developer's order for one team and its projects; it expands into idempotent, resumable steps.
 - **Team**: who may request under a name. Owners manage the people; members request together and see each other's requests.
@@ -117,7 +117,7 @@ cmd/plinth/             the server
 cmd/plinth-demo/        the demo (simulated systems), cmd/devidp: a development identity provider for tests
 internal/api/           REST API
 internal/auth/          passwords, sessions, OpenID Connect verification across providers
-internal/provider/      the driver interfaces and their implementations (gitea, harbor, kubernetes, postgres)
+internal/provider/      the driver interfaces and their implementations (gitea, gitlab, harbor, kubernetes, postgres)
 internal/onboarding/    what a request expands into
 internal/orchestrator/  the step runner: retry, resume, redaction of credentials
 internal/store/         PostgreSQL access and migrations

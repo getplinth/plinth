@@ -33,6 +33,7 @@ import (
 
 	// Drivers register themselves in init().
 	_ "github.com/getplinth/plinth/internal/provider/gitea"
+	_ "github.com/getplinth/plinth/internal/provider/gitlab"
 	_ "github.com/getplinth/plinth/internal/provider/harbor"
 	_ "github.com/getplinth/plinth/internal/provider/kubernetes"
 	_ "github.com/getplinth/plinth/internal/provider/postgres"
