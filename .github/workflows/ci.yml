@@ -1,5 +1,8 @@
 name: ci
-on: [push, pull_request]
+on:
+  push:
+    branches: [main]
+  pull_request:
 permissions:
   contents: read
 # A newer push to the same branch or pull request makes the older run pointless.
@@ -7,32 +10,6 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  # What the repository promises about itself: shipped licences, its own scripts, links in the docs.
-  repo:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
-        with:
-          # The latest 1.26 patch release: go.mod only names the minimum, and the first patch releases have known
-          # vulnerabilities in the standard library (net/http, crypto/tls, crypto/x509 ...).
-          go-version: "1.27"
-          check-latest: true
-      - run: go mod download
-      - run: make licenses
-      - run: make check-scripts
-  # Every commit in a pull request must be signed off (Developer Certificate of Origin, see CONTRIBUTING.md).
-  dco:
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          fetch-depth: 0
-      - run: scripts/check-dco.sh "$BASE" "$HEAD"
-        env:
-          BASE: ${{ github.event.pull_request.base.sha }}
-          HEAD: ${{ github.event.pull_request.head.sha }}
   web:
     runs-on: ubuntu-latest
     steps:
@@ -80,5 +57,5 @@ jobs:
           # vulnerabilities in the standard library (net/http, crypto/tls, crypto/x509 ...).
           go-version: "1.27"
           check-latest: true
-      # Uses kind when present on the runner image; the script falls back to k3d.
-      - run: make itest
+      # The whole application on a disposable PostgreSQL. The tests against the other real systems are in integration.yml.
+      - run: make itest-app

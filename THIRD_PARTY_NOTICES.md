@@ -1,8 +1,8 @@
 # Third-party notices
 
 Plinth is licensed under the Apache License 2.0 ([LICENSE](LICENSE), [NOTICE](NOTICE)). It includes and
-depends on the software below. `make licenses` re-checks the licences of every dependency, and CI fails if a
-copyleft licence (GPL, AGPL, LGPL) appears among the dependencies that ship in the product.
+depends on the software below. The security workflow rejects a pull request that adds a copyleft (GPL, AGPL, LGPL)
+dependency.
 
 ## Bundled in the web interface (and so in the binary and the container image)
 
@@ -23,7 +23,7 @@ cover the rest of Plinth, which stays under Apache-2.0.
 
 Go modules under Apache-2.0 (the Kubernetes client libraries and their dependencies, go-oidc, and others), BSD-3-Clause
 (`golang.org/x/...`, the Go standard library's licence, protobuf, uuid), MIT (pgx, testify, ...) and ISC. Each module's
-own licence applies; `go list -m all` lists them and `make licenses` summarises them.
+own licence applies; `go list -m all` lists them.
 
 ## Build and test tools
 
