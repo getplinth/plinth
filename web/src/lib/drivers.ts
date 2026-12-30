@@ -57,6 +57,15 @@ export const driverFields: Record<string, Field[]> = {
     caCert,
     adopt,
   ],
+  acr: [
+    { key: 'tenant_id', label: 'Tenant ID', required: true },
+    { key: 'client_id', label: 'App (client) ID', required: true },
+    { key: 'client_secret', label: 'App secret', secret: true, required: true, help: 'It expires in Azure; enter the new one here when it does.' },
+    { key: 'subscription_id', label: 'Subscription ID', required: true },
+    { key: 'resource_group', label: 'Resource group', required: true },
+    { key: 'registry_name', label: 'Registry name', placeholder: 'myregistry', required: true, help: 'Without ".azurecr.io".' },
+    adopt,
+  ],
   harbor: [
     { key: 'base_url', label: 'URL', placeholder: 'https://harbor.example.com', required: true },
     { key: 'username', label: 'Username', required: true, help: 'A dedicated account, for example "plinth". Projects it creates are the ones Plinth manages.' },
@@ -87,6 +96,7 @@ export const kindLabel: Record<IntegrationKind, string> = {
 export const kindOrder: IntegrationKind[] = ['gitsource', 'registry', 'cluster', 'database']
 
 const driverNames: Record<string, string> = {
+  acr: 'Azure Container Registry',
   gitea: 'Gitea',
   gitlab: 'GitLab',
   harbor: 'Harbor',

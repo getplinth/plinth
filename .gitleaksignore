@@ -68,3 +68,7 @@ scripts/stack.sh:generic-connection-string-credentials:247
 
 # SECURITY.md: a sentence that lists kinds of secrets ("...session tokens, passwords..."); no secret in it.
 SECURITY.md:generic-password-rule:36
+
+# ACR driver unit test: values generated at run time (rand.Text); no literal secret.
+internal/provider/acr/driver_test.go:generic-password-rule:23
+internal/provider/acr/driver_test.go:generic-password-rule:24
