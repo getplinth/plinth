@@ -110,7 +110,8 @@ func projectPath(repo provider.RepoSpec) (string, error) {
 }
 
 type groupInfo struct {
-	ID int `json:"id"`
+	ID          int    `json:"id"`
+	Description string `json:"description"`
 }
 
 func (d *Driver) group(ctx context.Context, full string) (groupInfo, error) {
@@ -119,21 +120,34 @@ func (d *Driver) group(ctx context.Context, full string) (groupInfo, error) {
 	return g, err
 }
 
-// EnsureGroup creates the team's group if it is missing. The parent group is
-// never created: an administrator makes it once.
+// checkOwn refuses a group Plinth did not make, so that nobody can add projects
+// to someone else's group by typing its name.
+func checkOwn(full string, g groupInfo) error {
+	if strings.Contains(g.Description, managedTopic) {
+		return nil
+	}
+	return fmt.Errorf("gitlab: group %q already exists and was not made by Plinth (to let Plinth use it, add %s to its description in GitLab, then retry)", full, managedTopic)
+}
+
+// EnsureGroup creates the team's group if it is missing, marked as made by
+// Plinth. An existing group is used only if it carries that mark. The parent
+// group is never created: an administrator makes it once.
 func (d *Driver) EnsureGroup(ctx context.Context, spec provider.GroupSpec) (provider.Outputs, error) {
 	full, err := groupPath(spec)
 	if err != nil {
 		return nil, err
 	}
-	_, err = d.group(ctx, full)
+	existing, err := d.group(ctx, full)
 	switch {
 	case err == nil:
+		if err := checkOwn(full, existing); err != nil {
+			return nil, err
+		}
 		return provider.Outputs{"name": full, "created": "false"}, nil
 	case !isStatus(err, 404):
 		return nil, err
 	}
-	body := map[string]any{"name": spec.Name, "path": spec.Name, "visibility": "private"}
+	body := map[string]any{"name": spec.Name, "path": spec.Name, "visibility": "private", "description": managedTopic}
 	if parent := strings.Trim(spec.Parent, "/"); parent != "" {
 		p, err := d.group(ctx, parent)
 		if err != nil {
@@ -142,7 +156,10 @@ func (d *Driver) EnsureGroup(ctx context.Context, spec provider.GroupSpec) (prov
 		body["parent_id"] = p.ID
 	}
 	if err := d.c.do(ctx, "POST", "/groups", body, nil); err != nil {
-		if _, again := d.group(ctx, full); again == nil { // created concurrently
+		if now, again := d.group(ctx, full); again == nil { // created concurrently
+			if err := checkOwn(full, now); err != nil {
+				return nil, err
+			}
 			return provider.Outputs{"name": full, "created": "false"}, nil
 		}
 		return nil, fmt.Errorf("gitlab: create group %q (gitlab.com needs a parent group): %w", full, err)

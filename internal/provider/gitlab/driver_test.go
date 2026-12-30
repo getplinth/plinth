@@ -28,19 +28,21 @@ type variable struct {
 }
 
 type fake struct {
-	t        *testing.T
-	url      string
-	gitRoot  string
-	groups   map[string]int
-	projects map[string]*projectInfo
-	branches map[string]bool
-	vars     map[string]variable // "key@scope"
-	deleted  int
-	nextID   int
+	t       *testing.T
+	url     string
+	gitRoot string
+	groups  map[string]int
+	// descriptions of groups, by path.
+	descriptions map[string]string
+	projects     map[string]*projectInfo
+	branches     map[string]bool
+	vars         map[string]variable // "key@scope"
+	deleted      int
+	nextID       int
 }
 
 func newFake(t *testing.T) (*fake, *Driver) {
-	f := &fake{t: t, gitRoot: t.TempDir(), groups: map[string]int{"tenants": 1},
+	f := &fake{t: t, gitRoot: t.TempDir(), groups: map[string]int{"tenants": 1}, descriptions: map[string]string{},
 		projects: map[string]*projectInfo{}, branches: map[string]bool{}, vars: map[string]variable{}, nextID: 1}
 	srv := httptest.NewServer(f)
 	t.Cleanup(srv.Close)
@@ -121,7 +123,7 @@ func (f *fake) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		send(200, map[string]string{"username": "plinth"})
 	case seg[0] == "groups" && r.Method == "GET":
 		if id, ok := f.groups[unescape(seg[1])]; ok {
-			send(200, groupInfo{ID: id})
+			send(200, groupInfo{ID: id, Description: f.descriptions[unescape(seg[1])]})
 			return
 		}
 		notFound()
@@ -135,6 +137,7 @@ func (f *fake) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		f.nextID++
 		f.groups[path] = f.nextID
+		f.descriptions[path] = str("description")
 		send(201, groupInfo{ID: f.nextID})
 	case seg[0] == "projects" && len(seg) == 1:
 		var group string
@@ -239,6 +242,21 @@ func TestEnsureGroupCreatesASubgroupOnce(t *testing.T) {
 	}
 	if _, err := d.EnsureGroup(ctx, provider.GroupSpec{Name: "../x", Parent: "tenants"}); err == nil {
 		t.Error("bad name should be rejected")
+	}
+}
+
+func TestEnsureGroupRefusesAGroupItDidNotMake(t *testing.T) {
+	f, d := newFake(t)
+	ctx := context.Background()
+	f.groups["tenants/shop"] = 7
+	f.descriptions["tenants/shop"] = "Shop team"
+	if _, err := d.EnsureGroup(ctx, team); err == nil || !strings.Contains(err.Error(), "not made by Plinth") {
+		t.Fatalf("unmarked group: %v", err)
+	}
+	f.descriptions["tenants/shop"] = "Shop team, " + managedTopic
+	out, err := d.EnsureGroup(ctx, team)
+	if err != nil || out["created"] != "false" {
+		t.Fatalf("marked group: (%v, %v)", out, err)
 	}
 }
 
