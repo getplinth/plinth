@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { api } from '../api'
 import { Banner, ErrorBanner, Field, describe } from '../components'
 import { useAction, useLoad } from '../hooks'
+import { useMe } from '../session'
 import { databaseTitle } from '../lib/drivers'
 import { emptyProject, hasErrors, toPayload, validate, type FormErrors, type NewRequestForm, type ProjectForm } from '../lib/form'
 import { namespaceOf, normalize } from '../lib/naming'
@@ -12,6 +13,7 @@ const tierSummary = (t: QuotaTier) => `${t.pods} pods, ${t.requests.cpu} CPU, ${
 
 export function NewRequestPage() {
   const navigate = useNavigate()
+  const me = useMe()
   const blueprints = useLoad((signal) => api<BlueprintSummary[]>('/blueprints?view=summary', { signal }), [])
   const teams = useLoad((signal) => api<Team[]>('/tenants', { signal }), [])
   const tiers = useLoad((signal) => api<Record<string, QuotaTier>>('/quota-tiers', { signal }), [])
@@ -51,7 +53,7 @@ export function NewRequestPage() {
     setForm((f) => ({ ...f, projects: f.projects.map((p, j) => (j === i ? { ...p, ...patch } : p)) }))
   const defaultQuota = tierNames[0] ?? 'bronze'
   const defaultDb = bp?.database_types[0] ?? ''
-  const problemCount = submitted ? errors.projects.reduce((n, p) => n + Object.keys(p).length, 0) + (errors.tenant ? 1 : 0) + (errors.blueprint ? 1 : 0) : 0
+  const problemCount = submitted ? errors.projects.reduce((n, p) => n + Object.keys(p).length, 0) + (errors.tenant ? 1 : 0) + (errors.blueprint ? 1 : 0) + (errors.developerEmail ? 1 : 0) : 0
 
   if (blueprints.loading && !blueprints.data) return <p className="muted" role="status">Loading…</p>
   if (blueprints.data && blueprints.data.length === 0) {
@@ -90,11 +92,16 @@ export function NewRequestPage() {
                 ))}
               </select>
             </Field>
-            <Field id="tenant" label="Team name" error={shown.tenant} hint={myTeam ? `You are in this team (${myTeam.role}). The project is added to it.` : 'Lowercase letters, numbers and dashes. A new name creates the team and makes you its owner.'}>
+            <Field id="tenant" label="Team name" error={shown.tenant} hint={myTeam ? `You are in this team (${myTeam.role}). The project is added to it.` : `Lowercase letters, numbers and dashes. A new name creates the team and makes ${form.developerEmail?.trim() ? 'the developer' : 'you'} its owner.`}>
               <input id="tenant" type="text" list="my-teams" autoComplete="off" value={form.tenant} onChange={(e) => setForm({ ...form, tenant: e.target.value })} placeholder="payments" {...describe('tenant', shown.tenant, 'x')} />
               <datalist id="my-teams">{teams.data?.map((t) => <option key={t.name} value={t.name} />)}</datalist>
             </Field>
           </div>
+          {me.role === 'engineer' && (
+            <Field id="developer" label="Developer's email" optional error={shown.developerEmail} hint="Who this is for. They join the team, or are invited if they have no account yet. Leave empty to request for yourself.">
+              <input id="developer" type="text" inputMode="email" autoComplete="off" value={form.developerEmail ?? ''} onChange={(e) => setForm({ ...form, developerEmail: e.target.value })} {...describe('developer', shown.developerEmail, 'x')} />
+            </Field>
+          )}
         </div>
 
         {form.projects.map((p, i) => {

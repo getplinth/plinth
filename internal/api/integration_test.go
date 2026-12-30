@@ -617,6 +617,99 @@ func TestApplication(t *testing.T) {
 		e.expect(409, e.alice(), "POST", "/api/v1/requests/"+id+"/retry", nil) // not failed any more
 	})
 
+	t.Run("a platform engineer requests on behalf of developers", func(t *testing.T) {
+		// Password accounts, past the forced first change of password.
+		account := func(name, role string) string {
+			v, _ := e.expect(201, e.admin(), "POST", "/api/v1/local-users", map[string]string{"username": name, "role": role, "email": name + "@example.test"})
+			temp := get(v, "temporary_password").(string)
+			token := e.mustLogin(name, temp).Token
+			e.expect(204, token, "POST", "/api/v1/auth/password", map[string]string{"current_password": temp, "new_password": secret(t)})
+			return token
+		}
+		eng := account("erin", "engineer")
+		dev := account("dana", "user")
+
+		submit := func(want int, token, tenant, project, developer string) any {
+			v, _ := e.expect(want, token, "POST", "/api/v1/requests",
+				fmt.Sprintf(`{"blueprint":"standard","tenant":%q,"developer_email":%q,"projects":[{"name":%q}]}`, tenant, developer, project))
+			return v
+		}
+		members := func(tenant string) string {
+			return e.rawQuery(`SELECT coalesce(string_agg(u.email || '=' || m.role, ',' ORDER BY u.email), '') FROM tenants t
+				LEFT JOIN tenant_members m ON m.tenant_id = t.id LEFT JOIN users u ON u.id = m.user_id WHERE t.name = $1`, tenant)
+		}
+		invitations := func(tenant string) string {
+			return e.rawQuery(`SELECT coalesce(string_agg(i.email || '=' || i.role, ',' ORDER BY i.email), '') FROM tenants t
+				LEFT JOIN tenant_invitations i ON i.tenant_id = t.id WHERE t.name = $1`, tenant)
+		}
+
+		// Only engineers may name someone else.
+		submit(403, dev, "obo-none", "app", "erin@example.test")
+		submit(403, e.admin(), "obo-none", "app", "dana@example.test")
+		if n := e.rawQuery(`SELECT count(*)::text FROM tenants WHERE name = 'obo-none'`); n != "0" {
+			t.Error("a refused request created a team")
+		}
+		submit(400, eng, "obo-none", "app", "not-an-address")
+
+		// A developer with an account owns the new team; the engineer does not join it.
+		v := submit(202, eng, "obo-new", "app", "Dana@Example.test")
+		id := get(v, "id").(string)
+		if get(v, "requested_by") != "erin@example.test" {
+			t.Errorf("requested_by: %v", get(v, "requested_by"))
+		}
+		if m := members("obo-new"); m != "dana@example.test=owner" {
+			t.Errorf("members: %q", m)
+		}
+		e.waitStatus(dev, id, "succeeded")
+
+		// Naming someone already in the team leaves them as they are.
+		submit(202, eng, "obo-new", "again", "dana@example.test")
+		if m := members("obo-new"); m != "dana@example.test=owner" {
+			t.Errorf("members after a second request: %q", m)
+		}
+
+		// Nobody has this address yet: invited as owner, and asking again keeps it so.
+		submit(202, eng, "obo-later", "one", "finn@example.test")
+		submit(202, eng, "obo-later", "two", "finn@example.test")
+		if m, i := members("obo-later"), invitations("obo-later"); m != "" || i != "finn@example.test=owner" {
+			t.Errorf("members %q, invitations %q", m, i)
+		}
+		account("finn", "user")
+		if m := members("obo-later"); m != "finn@example.test=owner" {
+			t.Errorf("after signing up: %q", m)
+		}
+
+		// Without a developer the engineer is the requester, as anyone would be.
+		submit(202, eng, "obo-self", "app", "")
+		if m := members("obo-self"); m != "erin@example.test=owner" {
+			t.Errorf("own team: %q", m)
+		}
+
+		// An engineer sees and retries everyone's requests, but decides and administers nothing.
+		world.mu.Lock()
+		world.failNS["team-g-app"] = true
+		world.mu.Unlock()
+		v, _ = e.expect(202, e.alice(), "POST", "/api/v1/requests", `{"blueprint":"standard","tenant":"team-g","projects":[{"name":"app"}]}`)
+		theirs := get(v, "id").(string)
+		e.waitStatus(e.alice(), theirs, "failed")
+		world.mu.Lock()
+		world.failNS["team-g-app"] = false
+		world.mu.Unlock()
+		e.expect(200, eng, "GET", "/api/v1/requests/"+theirs, nil)
+		all, raw := e.expect(200, eng, "GET", "/api/v1/requests?all=true", nil)
+		if !strings.Contains(raw, theirs) {
+			t.Errorf("engineer's list of everything: %v", all)
+		}
+		for _, action := range []string{"approve", "reject", "release"} {
+			e.expect(403, eng, "POST", "/api/v1/requests/"+theirs+"/"+action, `{"note":"because"}`)
+		}
+		e.expect(403, eng, "GET", "/api/v1/integrations", nil)
+		e.expect(403, eng, "GET", "/api/v1/local-users", nil)
+		e.expect(404, eng, "POST", "/api/v1/tenants/team-g/members", `{"email":"erin@example.test"}`)
+		e.expect(202, eng, "POST", "/api/v1/requests/"+theirs+"/retry", nil)
+		e.waitStatus(eng, theirs, "succeeded")
+	})
+
 	t.Run("request rate is limited per user", func(t *testing.T) {
 		post := func(srv *httptest.Server, token string) int {
 			req, _ := http.NewRequest("POST", srv.URL+"/api/v1/requests", strings.NewReader(`{}`))

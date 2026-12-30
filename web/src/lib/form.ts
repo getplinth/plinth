@@ -16,6 +16,8 @@ export interface ProjectForm {
 export interface NewRequestForm {
   blueprint: string
   tenant: string
+  /** Platform engineers only; empty means the request is their own. */
+  developerEmail?: string
   projects: ProjectForm[]
 }
 
@@ -33,12 +35,13 @@ export interface ProjectErrors {
 export interface FormErrors {
   blueprint?: string
   tenant?: string
+  developerEmail?: string
   projects: ProjectErrors[]
   general?: string
 }
 
 export function hasErrors(e: FormErrors): boolean {
-  return !!(e.blueprint || e.tenant || e.general || e.projects.some((p) => Object.keys(p).length > 0))
+  return !!(e.blueprint || e.tenant || e.developerEmail || e.general || e.projects.some((p) => Object.keys(p).length > 0))
 }
 
 const LETTERS = 'Use lowercase letters, numbers and dashes. Underscores and spaces are not allowed.'
@@ -51,6 +54,9 @@ export function validate(f: NewRequestForm): FormErrors {
   const tenant = normalize(f.tenant)
   if (!f.tenant.trim()) errors.tenant = 'Enter a team name.'
   else if (!isDnsLabel(tenant)) errors.tenant = LETTERS
+
+  const developer = f.developerEmail?.trim()
+  if (developer && !developer.includes('@')) errors.developerEmail = 'Enter an e-mail address.'
 
   if (f.projects.length === 0) errors.general = 'Add at least one project.'
 
@@ -82,6 +88,7 @@ export function toPayload(f: NewRequestForm): RequestPayload & { blueprint: stri
   return {
     blueprint: f.blueprint,
     tenant: f.tenant.trim(),
+    ...(f.developerEmail?.trim() && { developer_email: f.developerEmail.trim() }),
     projects: f.projects.map((p): ProjectInput => {
       const out: ProjectInput = { name: p.name.trim(), quota: p.quota }
       if (p.description.trim()) out.description = p.description.trim()

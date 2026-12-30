@@ -294,7 +294,9 @@ func (s *Server) choosePassword(w http.ResponseWriter, given, username, email st
 	return hash, generated, true
 }
 
-func validRole(r string) bool { return r == auth.RoleAdmin || r == auth.RoleUser }
+func validRole(r string) bool {
+	return r == auth.RoleAdmin || r == auth.RoleEngineer || r == auth.RoleUser
+}
 
 func (s *Server) createLocalUser(w http.ResponseWriter, r *http.Request, c caller) {
 	var b localUserBody

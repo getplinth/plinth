@@ -50,8 +50,9 @@ Every call except health, version, `GET /config` and `POST /auth/login` needs `A
 
 | Role | Who | Can |
 |---|---|---|
-| `admin` | a password account with the role, or a member of the provider's administrator group | manage integrations and blueprints, users and sign-in, read the audit log, see and retry anyone's requests |
-| `user` | everyone else | list blueprints (as a summary), submit requests, see and retry **their own** requests |
+| `admin` (Platform Admin) | a password account with the role, or a member of the provider's administrator group | manage integrations and blueprints, users and sign-in, read the audit log, see and retry anyone's requests |
+| `engineer` (Platform Engineer) | a password account with the role; identity providers cannot grant it yet | submit requests for any team, on behalf of a developer with `developer_email`; see and retry anyone's requests. No approving, no administration |
+| `user` (Developer) | everyone else | list blueprints (as a summary), submit requests, see and retry **their own** requests |
 
 For identity providers the role is refreshed from the token on every call, so removing someone from the administrator group takes effect at once. For password accounts an administrator sets it.
 
@@ -103,8 +104,8 @@ Any OpenID Connect provider works (Keycloak, Microsoft Entra ID, Okta, Auth0, Go
 | `GET /api/v1/quota-tiers` | user | available tiers |
 | `PUT /api/v1/quota-tiers/{name}` | admin | create (`201`) or replace (`200`) a tier; every problem is listed at once (`422`) |
 | `DELETE /api/v1/quota-tiers/{name}` | admin | delete a tier (`204`); refused (`409`) for `bronze`, the default, and while unfinished requests name the tier |
-| `POST /api/v1/requests` | user | submit `{blueprint, tenant, projects[]}`; returns `202` and the request. A project with `skip_template: true` gets an empty repository: no template files, no extra branches |
-| `GET /api/v1/requests`, `GET /{id}` | user | your requests and your teams' (`?all=true` for admins; `?status=awaiting_approval` filters); status, per-step state, outputs, and the decision |
+| `POST /api/v1/requests` | user | submit `{blueprint, tenant, projects[]}`; returns `202` and the request. An engineer may add `developer_email`: that person joins the team (owner if it has none yet), or is invited if they have no account. A project with `skip_template: true` gets an empty repository: no template files, no extra branches |
+| `GET /api/v1/requests`, `GET /{id}` | user | your requests and your teams' (`?all=true` for admins and engineers; `?status=awaiting_approval` filters); status, per-step state, outputs, and the decision |
 | `GET /api/v1/tenants`, `GET /{name}` | user | teams you belong to (`?all=true` for admins), and one team with its members and projects |
 | `POST /api/v1/tenants/{name}/members` | owner, admin | add a person by e-mail (`email`, `role`): `201` and the member if they have an account, `202` and an invitation if not |
 | `DELETE /api/v1/tenants/{name}/invitations/{id}` | owner, admin | revoke an open invitation (`204`) |

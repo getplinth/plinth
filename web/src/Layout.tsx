@@ -54,6 +54,7 @@ export function Layout() {
           <div className="who">
             <span>{me.email}</span>
             {me.role === 'admin' && <span className="chip accent">admin</span>}
+            {me.role === 'engineer' && <span className="chip accent">engineer</span>}
             {me.auth_source === 'local' && <NavLink to="/account/password" className="btn sm quiet">Change password</NavLink>}
             <button className="btn sm quiet" onClick={leave}>Sign out</button>
           </div>

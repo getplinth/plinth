@@ -33,7 +33,7 @@ export function RequestsPage() {
           </p>
         </div>
         <div className="actions">
-          {me.role === 'admin' && (
+          {(me.role === 'admin' || me.role === 'engineer') && (
             <label className="check" style={{ margin: 0 }}>
               <input type="checkbox" checked={everyone} onChange={(e) => setEveryone(e.target.checked)} />
               <span>Show everyone's</span>

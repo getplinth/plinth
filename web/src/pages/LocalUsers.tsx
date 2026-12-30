@@ -62,8 +62,9 @@ function CreateForm({ onDone, onCancel }: { onDone: (a: LocalAccount) => void; o
         </Field>
         <Field id="lu-role" label="Role">
           <select id="lu-role" value={role} onChange={(e) => setRole(e.target.value as Role)}>
-            <option value="user">User</option>
-            <option value="admin">Administrator</option>
+            <option value="user">Developer</option>
+            <option value="engineer">Platform Engineer</option>
+            <option value="admin">Platform Admin</option>
           </select>
         </Field>
       </div>
@@ -108,8 +109,9 @@ function Row({ a, self, onChanged, onSecret }: { a: LocalAccount; self: boolean;
       </td>
       <td data-label="Role">
         <select aria-label={`Role of ${a.username}`} value={a.role} disabled={self || patch.busy} onChange={(e) => void patch.run({ role: e.target.value })}>
-          <option value="user">User</option>
-          <option value="admin">Administrator</option>
+          <option value="user">Developer</option>
+          <option value="engineer">Platform Engineer</option>
+          <option value="admin">Platform Admin</option>
         </select>
       </td>
       <td data-label="Status">

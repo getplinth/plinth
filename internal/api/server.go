@@ -147,6 +147,12 @@ type caller struct {
 
 func (c caller) isAdmin() bool { return c.Role == auth.RoleAdmin }
 
+func (c caller) isEngineer() bool { return c.Role == auth.RoleEngineer }
+
+// worksAcrossTeams: administrators and platform engineers see and retry
+// everyone's requests and may request for any team.
+func (c caller) worksAcrossTeams() bool { return c.isAdmin() || c.isEngineer() }
+
 func callerFrom(ctx context.Context) caller { c, _ := ctx.Value(ctxKey{}).(caller); return c }
 
 type statusWriter struct {
