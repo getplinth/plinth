@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { api } from '../api'
-import { Banner, CheckRow, ErrorBanner, Field, describe } from '../components'
+import { Banner, CheckRow, ErrorBanner, Field, describe, pageHead, pageSub } from '../components'
 import { useAction, useLoad } from '../hooks'
 import { useMe } from '../session'
 import { databaseTitle } from '../lib/drivers'
@@ -61,7 +61,7 @@ export function NewRequestPage() {
   const defaultDb = bp?.database_types[0] ?? ''
   const problemCount = submitted ? errors.projects.reduce((n, p) => n + Object.keys(p).length, 0) + (errors.tenant ? 1 : 0) + (errors.blueprint ? 1 : 0) + (errors.developerEmail ? 1 : 0) : 0
 
-  if (blueprints.loading && !blueprints.data) return <p className="muted" role="status">Loading…</p>
+  if (blueprints.loading && !blueprints.data) return <p className="text-muted-foreground" role="status">Loading…</p>
   if (blueprints.data && blueprints.data.length === 0) {
     return (
       <Card className="items-center text-center">
@@ -75,10 +75,10 @@ export function NewRequestPage() {
 
   return (
     <>
-      <div className="page-head">
+      <div className={pageHead}>
         <div>
           <h1>New request</h1>
-          <p className="sub">Tell Plinth what to set up. It creates the repository, registry project, namespace and database for each project.</p>
+          <p className={pageSub}>Tell Plinth what to set up. It creates the repository, registry project, namespace and database for each project.</p>
         </div>
       </div>
 

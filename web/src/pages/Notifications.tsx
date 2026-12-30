@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react'
 import { api } from '../api'
-import { Banner, Empty, ErrorBanner } from '../components'
+import { Banner, Empty, ErrorBanner, facts, pageHead, pageSub } from '../components'
 import { useAction, useLoad } from '../hooks'
 import { fullTime, relativeTime, sentence } from '../lib/format'
 import type { NotificationStatus } from '../types'
@@ -39,10 +39,10 @@ export function NotificationsPage() {
 
   return (
     <>
-      <div className="page-head">
+      <div className={pageHead}>
         <div>
           <h1>Notifications</h1>
-          <p className="sub">Plinth tells people about invitations, approvals and finished or failed requests, by e-mail and to a webhook.</p>
+          <p className={pageSub}>Plinth tells people about invitations, approvals and finished or failed requests, by e-mail and to a webhook.</p>
         </div>
         {d && !off && <Button disabled={test.busy} onClick={() => void test.run()}>{test.busy ? 'Sending…' : 'Send a test message'}</Button>}
       </div>
@@ -54,7 +54,7 @@ export function NotificationsPage() {
           <p>Set <code>PLINTH_SMTP_HOST</code> for e-mail or <code>PLINTH_WEBHOOK_URL</code> for a webhook (Helm: <code>notifications.smtp</code> and <code>notifications.webhook</code>), then restart Plinth.</p></Empty>
       )}
       {d && !off && (
-        <p className="facts">
+        <p className={facts}>
           <span>E-mail <b>{d.email ? 'on' : 'off'}</b></span>
           <span>Webhook <b>{d.webhook ? 'on' : 'off'}</b></span>
         </p>
@@ -71,10 +71,10 @@ export function NotificationsPage() {
                 <TableRow key={n.id} className={stacked.row}>
                   <TableCell className={stacked.cell} data-label="What">{eventLabel[n.event] ?? n.event}</TableCell>
                   <TableCell className={stacked.cell} data-label="Channel">{n.channel === 'email' ? 'E-mail' : 'Webhook'}</TableCell>
-                  <TableCell className={stacked.cell} data-label="To">{n.recipient || <span className="muted">webhook</span>}</TableCell>
+                  <TableCell className={stacked.cell} data-label="To">{n.recipient || <span className="text-muted-foreground">webhook</span>}</TableCell>
                   <TableCell className={stacked.cell} data-label="State">
                     <Badge variant={n.state === 'failed' ? 'destructive' : n.state === 'sent' ? 'secondary' : 'outline'}>{stateLabel[n.state]}</Badge>
-                    {n.attempts > 1 && <span className="muted"> after {n.attempts} tries</span>}
+                    {n.attempts > 1 && <span className="text-muted-foreground"> after {n.attempts} tries</span>}
                     {n.last_error && n.state !== 'sent' && <div className={sub}>{sentence(n.last_error)}</div>}
                   </TableCell>
                   <TableCell className={stacked.cell} data-label="When" title={fullTime(n.created_at)}>{relativeTime(n.created_at)}</TableCell>

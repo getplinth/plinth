@@ -1,11 +1,9 @@
-/* shadcn/ui on Tailwind. styles.css holds the pages not converted yet: it sits in
-   the "legacy" layer, so it beats Tailwind's reset and loses to utility classes. */
-@layer theme, base, legacy, components, utilities;
+/* shadcn/ui on Tailwind: theme, the look of plain elements, and the request
+   progress blocks. */
 @import "tailwindcss";
-@import "./styles.css" layer(legacy);
 @import "@fontsource-variable/geist";
 
-/* "table" is also a class in styles.css; the utility would undo the phone layout. */
+/* The word "table" in the code must not become a utility: it would undo the phone layout. */
 @source not inline("table");
 
 /* From shadcn/tailwind.css: the variant the checkbox uses. */
@@ -14,6 +12,10 @@
   &:where([data-checked]:not([data-checked="false"])) {
     @slot;
   }
+}
+
+@theme {
+  --font-mono: ui-monospace, 'SF Mono', Menlo, monospace;
 }
 
 @theme inline {
@@ -140,4 +142,59 @@
   html {
     @apply font-sans;
     }
+  body {
+    font-size: 15px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  h1, h2, h3 { font-weight: 650; letter-spacing: -0.01em; line-height: 1.15; margin: 0; }
+  h1 { font-size: 1.9rem; }
+  h2 { font-size: 1.2rem; }
+  h3 { font-size: 1rem; }
+  @media (max-width: 720px) {
+    h1 { font-size: 1.55rem; }
+  }
+  p { margin: 0 0 0.75rem; }
+  a { color: var(--foreground); text-underline-offset: 2px; }
+  code { font-size: 0.86em; }
+  :focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; border-radius: 3px; }
+}
+
+/* A request's progress: each step is a slab, coloured by how far it got. */
+@layer components {
+  .mark { display: block; flex: none; }
+  .mark rect { fill: var(--primary); }
+  .glyph rect { fill: color-mix(in oklab, var(--foreground) 18%, var(--background)); transition: fill 0.3s ease; }
+  .glyph rect.on { fill: var(--primary); }
+  .glyph rect.fail { fill: var(--destructive); }
+  .glyph rect.run { fill: var(--primary); opacity: 0.55; }
+
+  .team { margin-bottom: 22px; }
+  .team-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin: 0 0 8px; }
+  .team-head h2 { font-size: 1.05rem; }
+  .courses { display: grid; gap: 3px; list-style: none; padding: 0; margin: 0; }
+  .course {
+    display: grid; grid-template-columns: 1fr auto; column-gap: 12px; align-items: center;
+    padding: 10px 14px 10px 16px; background: var(--card); border: 1px solid var(--border);
+    border-left: 6px solid color-mix(in oklab, var(--foreground) 18%, var(--background)); border-radius: 3px; min-height: 46px;
+    transition: background 0.3s ease, border-color 0.3s ease;
+  }
+  .course .what { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
+  .course .what strong { font-weight: 600; }
+  .course .state { font-size: 0.86rem; color: var(--muted-foreground); white-space: nowrap; text-align: right; }
+  .course .why { grid-column: 1 / -1; margin: 6px 0 0; color: var(--foreground); font-size: 0.9rem; }
+  .course .why code { background: var(--muted); padding: 1px 5px; border-radius: 3px; }
+  .course[data-status='succeeded'] { background: var(--muted); border-left-color: var(--primary); }
+  .course[data-status='succeeded'] .state { color: var(--foreground); font-weight: 600; }
+  .course[data-status='running'] { border-left-color: var(--primary); background: linear-gradient(90deg, var(--muted), var(--card) 70%); }
+  .course[data-status='running'] .state { color: var(--foreground); font-weight: 600; }
+  .course[data-status='failed'] { background: color-mix(in oklab, var(--destructive) 10%, var(--background)); border-left-color: var(--destructive); }
+  .course[data-status='failed'] .state { color: var(--destructive); font-weight: 600; }
+  .course[data-status='waiting'], .course[data-status='not-run'] { background: transparent; border-style: dashed; border-left-style: solid; }
+  .course[data-status='waiting'] .what, .course[data-status='not-run'] .what { color: var(--muted-foreground); }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .course[data-status='running'] { background-size: 200% 100%; animation: lay 2.2s ease-in-out infinite alternate; }
+    @keyframes lay { from { background-position: 0 0; } to { background-position: 40% 0; } }
+  }
 }

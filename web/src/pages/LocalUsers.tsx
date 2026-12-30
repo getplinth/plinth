@@ -1,6 +1,6 @@
 import { useCallback, useState, type FormEvent } from 'react'
 import { api } from '../api'
-import { Banner, ConfirmButton, ErrorBanner, Field } from '../components'
+import { Banner, ConfirmButton, ErrorBanner, Field, pageHead, pageSub } from '../components'
 import { useAction, useLoad } from '../hooks'
 import { fullTime, relativeTime, sentence } from '../lib/format'
 import { useMe } from '../session'
@@ -117,7 +117,7 @@ function Row({ a, self, onChanged, onSecret }: { a: LocalAccount; self: boolean;
   return (
     <TableRow className={stacked.row}>
       <TableCell className={stacked.cell} data-label="User">
-        <span className="font-semibold">{a.username}</span> {self && <span className="muted">(you)</span>}
+        <span className="font-semibold">{a.username}</span> {self && <span className="text-muted-foreground">(you)</span>}
         {a.email !== a.username && <div className={sub}>{a.email}</div>}
       </TableCell>
       <TableCell className={stacked.cell} data-label="Role">
@@ -154,10 +154,10 @@ export function LocalUsersPage() {
   const showSecret = useCallback((username: string, password: string) => setSecret({ username, password }), [])
   return (
     <>
-      <div className="page-head">
+      <div className={pageHead}>
         <div>
           <h1>Users</h1>
-          <p className="sub">People who sign in to Plinth with a password. People who sign in through an identity provider are not listed here: they appear when they first sign in.</p>
+          <p className={pageSub}>People who sign in to Plinth with a password. People who sign in through an identity provider are not listed here: they appear when they first sign in.</p>
         </div>
         {!adding && <Button onClick={() => setAdding(true)}>New user</Button>}
       </div>

@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState, type FormEvent } from 'react'
 import { api } from '../api'
-import { Banner, ConfirmButton, Empty, ErrorBanner, Field } from '../components'
+import { Banner, ConfirmButton, Empty, ErrorBanner, Field, pageHead, pageSub } from '../components'
 import { useAction, useLoad } from '../hooks'
 import { driverTitle, fieldsFor, kindLabel, kindOrder, looksSecret } from '../lib/drivers'
 import { fullTime, relativeTime } from '../lib/format'
@@ -254,10 +254,10 @@ export function IntegrationsPage() {
 
   return (
     <>
-      <div className="page-head">
+      <div className={pageHead}>
         <div>
           <h1>Integrations</h1>
-          <p className="sub">The systems Plinth connects to. Blueprints combine them.</p>
+          <p className={pageSub}>The systems Plinth connects to. Blueprints combine them.</p>
         </div>
         {!adding && <Button onClick={() => setAdding(true)}>Add an integration</Button>}
       </div>

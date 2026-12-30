@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { api } from '../api'
-import { Banner, Empty } from '../components'
+import { Banner, Empty, pageHead, pageSub } from '../components'
 import { useLoad } from '../hooks'
 import { actionLabel, describeTarget, detailLines } from '../lib/audit'
 import { fullTime, relativeTime } from '../lib/format'
@@ -23,14 +23,14 @@ export function AuditPage() {
   const { data, error, loading } = useLoad((s) => api<AuditEntry[]>('/audit?limit=200', { signal: s }), [])
   return (
     <>
-      <div className="page-head">
+      <div className={pageHead}>
         <div>
           <h1>Audit log</h1>
-          <p className="sub">Who changed what, newest first. Secrets are never recorded.</p>
+          <p className={pageSub}>Who changed what, newest first. Secrets are never recorded.</p>
         </div>
       </div>
       {error && <Banner title="Could not load the audit log.">{' '}{error}</Banner>}
-      {loading && !data && <p className="muted" role="status">Loading…</p>}
+      {loading && !data && <p className="text-muted-foreground" role="status">Loading…</p>}
       {data && data.length === 0 && <Empty title="Nothing recorded yet" />}
       {data && data.length > 0 && (
         <Card className={stacked.card}>

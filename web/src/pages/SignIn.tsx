@@ -1,6 +1,6 @@
 import { useCallback, useState, type FormEvent } from 'react'
 import { api } from '../api'
-import { Banner, CheckRow, ConfirmButton, Empty, ErrorBanner, Field } from '../components'
+import { Banner, CheckRow, ConfirmButton, Empty, ErrorBanner, Field, pageHead, pageSub } from '../components'
 import { useAction, useLoad } from '../hooks'
 import { sentence } from '../lib/format'
 import type { AuthSettings, OidcProvider } from '../types'
@@ -118,8 +118,8 @@ function ProviderRow({ p, onEdit, onChanged }: { p: OidcProvider; onEdit: () => 
         <div className={`${sub} font-mono break-all`}>{p.issuer}</div>
       </TableCell>
       <TableCell className={`${stacked.cell} font-mono break-all`} data-label="Client id">{p.client_id}</TableCell>
-      <TableCell className={stacked.cell} data-label="Administrators">{p.admin_group ? <span className="mono">{p.admin_group}</span> : <span className="muted">nobody</span>}</TableCell>
-      <TableCell className={stacked.cell} data-label="Engineers">{p.engineer_group ? <span className="mono">{p.engineer_group}</span> : <span className="muted">nobody</span>}</TableCell>
+      <TableCell className={stacked.cell} data-label="Administrators">{p.admin_group ? <span className="font-mono text-[0.86em]">{p.admin_group}</span> : <span className="text-muted-foreground">nobody</span>}</TableCell>
+      <TableCell className={stacked.cell} data-label="Engineers">{p.engineer_group ? <span className="font-mono text-[0.86em]">{p.engineer_group}</span> : <span className="text-muted-foreground">nobody</span>}</TableCell>
       <TableCell className={stacked.cell} data-label="Status">
         {p.enabled ? <Badge variant="secondary">offered</Badge> : <Badge variant="outline">off</Badge>}
         {p.read_only && <div className={sub}>set in the environment</div>}
@@ -158,10 +158,10 @@ export function SignInPage() {
 
   return (
     <>
-      <div className="page-head">
+      <div className={pageHead}>
         <div>
           <h1>Sign-in</h1>
-          <p className="sub">How people prove who they are: a password kept by Plinth, an identity provider such as your company's single sign-on, or both.</p>
+          <p className={pageSub}>How people prove who they are: a password kept by Plinth, an identity provider such as your company's single sign-on, or both.</p>
         </div>
         {!editing && <Button onClick={() => setEditing('new')}>Add a provider</Button>}
       </div>

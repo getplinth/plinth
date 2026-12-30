@@ -21,7 +21,7 @@ function Waiting({ text }: { text: string }) {
     <div className="mx-auto mt-[18vh] max-w-md px-4 text-center [&>svg]:mx-auto [&>svg]:mb-3.5">
       <Mark size={44} />
       <h1>Plinth</h1>
-      <p className="muted" role="status">{text}</p>
+      <p className="text-muted-foreground" role="status">{text}</p>
     </div>
   )
 }

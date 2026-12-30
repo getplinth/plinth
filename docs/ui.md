@@ -55,7 +55,7 @@ A provider must allow the app as a **public client** with redirect URI `https://
 
 ## Design
 
-Plinth is the base a statue stands on, so work is shown as **courses of stone**: each step is a slab, filled as it completes, with a shimmer on the one in progress, a dashed outline for work still waiting, and a red edge where it stopped. The same idea is the logo and the progress glyph in lists. Neutrals are cool limestone greys with deep ink; the single accent is verdigris, the green of aged bronze. Type is Bricolage Grotesque for titles and IBM Plex for text and data. Light and dark follow the system setting, motion respects *reduce motion*, every control is keyboard reachable with a visible focus ring, and tables collapse into stacked cards on phones.
+The app is laid out as a control panel: a dark teal sidebar with the menu, grouped by what people do there, and the page beside it. Below 1024 pixels the menu sits behind a *Menu* button. It is built with [shadcn/ui](https://ui.shadcn.com/) on Tailwind, with teal as the accent and the Geist font. The logo is three stacked slabs, and a request's progress is drawn the same way: each step is a slab, filled as it completes, with a shimmer on the one in progress, a dashed outline for work still waiting, and a red edge where it stopped. Light and dark follow the system setting, motion respects *reduce motion*, every control is keyboard reachable with a visible focus ring, and tables collapse into stacked cards on phones.
 
 ## Building and testing
 

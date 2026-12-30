@@ -1,7 +1,7 @@
 import { useCallback, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api'
-import { Banner, ConfirmButton, ErrorBanner, Field } from '../components'
+import { Banner, ConfirmButton, ErrorBanner, Field, facts, pageHead } from '../components'
 import { useAction, useLoad } from '../hooks'
 import { fullTime, relativeTime, sentence } from '../lib/format'
 import { useMe } from '../session'
@@ -114,7 +114,7 @@ function MemberRow({ team, m, canManage, selfId, onChanged, onLeft }: { team: st
   return (
     <TableRow className={stacked.row}>
       <TableCell className={stacked.cell} data-label="Person">
-        <span className="font-semibold">{m.email}</span> {self && <span className="muted">(you)</span>}
+        <span className="font-semibold">{m.email}</span> {self && <span className="text-muted-foreground">(you)</span>}
         {m.added_by && <div className={sub} title={fullTime(m.added_at)}>added by {m.added_by}, {relativeTime(m.added_at)}</div>}
       </TableCell>
       <TableCell className={stacked.cell} data-label="Role">
@@ -146,11 +146,11 @@ export function TeamPage() {
   const { data: team, error, loading, reload } = useLoad((s) => api<Team>(`/tenants/${name}`, { signal: s }), [name])
   const left = useCallback(() => navigate('/teams'), [navigate])
 
-  if (loading && !team) return <p className="muted" role="status">Loading team…</p>
+  if (loading && !team) return <p className="text-muted-foreground" role="status">Loading team…</p>
   if (error && !team) {
     return (
       <>
-        <Link className="back" to="/teams">← Teams</Link>
+        <Link className="mb-2.5 inline-block text-[0.9rem] text-muted-foreground" to="/teams">← Teams</Link>
         <Banner title="This team could not be opened.">{' '}It may not exist, or you may not be in it. {error}</Banner>
       </>
     )
@@ -162,11 +162,11 @@ export function TeamPage() {
 
   return (
     <>
-      <Link className="back" to="/teams">← Teams</Link>
-      <div className="page-head">
+      <Link className="mb-2.5 inline-block text-[0.9rem] text-muted-foreground" to="/teams">← Teams</Link>
+      <div className={pageHead}>
         <div>
           <h1>{team.name}</h1>
-          <p className="facts">
+          <p className={facts}>
             <span>Your role <b>{team.role ? (team.role === 'owner' ? 'Owner' : 'Member') : 'Administrator (not a member)'}</b></span>
             <span><b>{team.member_count}</b> {team.member_count === 1 ? 'person' : 'people'}</span>
             <span><b>{team.projects.length}</b> {team.projects.length === 1 ? 'project' : 'projects'}</span>
@@ -218,11 +218,11 @@ export function TeamPage() {
         </CardHeader>
         <CardContent>
           {team.projects.length === 0 ? (
-            <p className="muted m-0">No projects yet. <Link to="/new">Request one</Link>.</p>
+            <p className="text-muted-foreground m-0">No projects yet. <Link to="/new">Request one</Link>.</p>
           ) : (
             <ul className="m-0 grid list-none gap-2 p-0">
               {team.projects.map((p) => (
-                <li key={p} className="border-l-2 pl-2.5"><strong>{p}</strong> <span className="mono muted">{team.name}-{p}</span></li>
+                <li key={p} className="border-l-2 pl-2.5"><strong>{p}</strong> <span className="font-mono text-[0.86em] text-muted-foreground">{team.name}-{p}</span></li>
               ))}
             </ul>
           )}

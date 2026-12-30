@@ -1,7 +1,7 @@
 import { useCallback, useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { api } from '../api'
-import { Banner, ConfirmButton, Courses, ErrorBanner, Field, StatusPill } from '../components'
+import { Banner, ConfirmButton, Courses, ErrorBanner, Field, StatusPill, facts, pageHead } from '../components'
 import { useAction, useLoad } from '../hooks'
 import { fullTime, relativeTime } from '../lib/format'
 import { progress } from '../lib/steps'
@@ -56,8 +56,8 @@ function ReleaseForm({ rec, onDone, onCancel }: { rec: RequestRecord; onDone: ()
           </p>
           {ran.length > 0 && (
             <>
-              <p className="hint">These steps ran or were tried, so something may exist:</p>
-              <ul className="mono m-0 mb-4 grid list-none gap-2 p-0">{ran.map((s) => <li key={s} className="border-l-2 pl-2.5">{s}</li>)}</ul>
+              <p className="m-0 text-[0.85rem] text-muted-foreground">These steps ran or were tried, so something may exist:</p>
+              <ul className="font-mono text-[0.86em] m-0 mb-4 grid list-none gap-2 p-0">{ran.map((s) => <li key={s} className="border-l-2 pl-2.5">{s}</li>)}</ul>
             </>
           )}
           <ErrorBanner message={send.error} details={send.details} />
@@ -97,11 +97,11 @@ export function RequestPage() {
   const team = useLoad(async (s) => (rec ? api<Team>(`/tenants/${rec.tenant}`, { signal: s }).catch(() => null) : null), [rec?.tenant])
   const teamRole = team.data?.role ?? ''
 
-  if (loading && !rec) return <p className="muted" role="status">Loading request…</p>
+  if (loading && !rec) return <p className="text-muted-foreground" role="status">Loading request…</p>
   if (error && !rec) {
     return (
       <>
-        <Link className="back" to="/">← Requests</Link>
+        <Link className="mb-2.5 inline-block text-[0.9rem] text-muted-foreground" to="/">← Requests</Link>
         <Banner title="This request could not be opened.">{' '}{error}</Banner>
       </>
     )
@@ -114,20 +114,20 @@ export function RequestPage() {
 
   return (
     <>
-      <Link className="back" to="/">← Requests</Link>
-      <div className="page-head">
+      <Link className="mb-2.5 inline-block text-[0.9rem] text-muted-foreground" to="/">← Requests</Link>
+      <div className={pageHead}>
         <div>
           <h1>{rec.tenant}</h1>
-          <p className="facts">
+          <p className={facts}>
             <span>Blueprint <b>{rec.blueprint}</b></span>
             <span>Requested by <b>{rec.requested_by}</b>{rec.developer_email && <> for <b>{rec.developer_email}</b></>}</span>
             <span title={fullTime(rec.created_at)}>{relativeTime(rec.created_at)}</span>
             {rec.decided_by && rec.status !== 'rejected' && rec.status !== 'cancelled' && rec.status !== 'abandoned' && <span>Approved by <b>{rec.decided_by}</b></span>}
           </p>
         </div>
-        <div className="actions">
+        <div className="flex flex-wrap items-center gap-2">
           <StatusPill status={rec.status} />
-          {p.total > 0 && <span className="muted">{p.done} of {p.total} steps done</span>}
+          {p.total > 0 && <span className="text-muted-foreground">{p.done} of {p.total} steps done</span>}
           {rec.status === 'awaiting_approval' && (me.role === 'admin' || teamRole === 'owner' || rec.requested_by === me.email) && (
             <ConfirmButton label="Withdraw request" confirmLabel="Confirm withdraw" disabled={withdraw.busy} onConfirm={() => void withdraw.run()} />
           )}
@@ -205,7 +205,7 @@ export function RequestPage() {
           <CardContent>
           <details>
             <summary className="cursor-pointer font-semibold">What was created ({outputs.length})</summary>
-            <dl className="kv">
+            <dl className="mt-2 mb-0 grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 [&_dd]:m-0 [&_dd]:wrap-anywhere [&_dt]:font-mono [&_dt]:text-[0.82rem] [&_dt]:text-muted-foreground">
               {outputs.map(([k, v]) => (
                 <div key={k} style={{ display: 'contents' }}>
                   <dt>{k}</dt>

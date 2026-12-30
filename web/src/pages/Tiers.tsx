@@ -1,6 +1,6 @@
 import { useCallback, useState, type FormEvent } from 'react'
 import { api } from '../api'
-import { Banner, ConfirmButton, ErrorBanner, Field } from '../components'
+import { Banner, ConfirmButton, ErrorBanner, Field, pageHead, pageSub } from '../components'
 import { useAction, useLoad } from '../hooks'
 import { sentence } from '../lib/format'
 import type { QuotaTier, Resources } from '../types'
@@ -116,10 +116,10 @@ export function TiersPage() {
   const names = Object.keys(tiers.data ?? {}).sort()
   return (
     <>
-      <div className="page-head">
+      <div className={pageHead}>
         <div>
           <h1>Quota tiers</h1>
-          <p className="sub">The sizes developers choose for a project: how much a namespace may use, and what each container gets by default.</p>
+          <p className={pageSub}>The sizes developers choose for a project: how much a namespace may use, and what each container gets by default.</p>
         </div>
         {!editing && <Button onClick={() => setEditing('new')}>New tier</Button>}
       </div>
