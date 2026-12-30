@@ -104,7 +104,7 @@ Any OpenID Connect provider works (Keycloak, Microsoft Entra ID, Okta, Auth0, Go
 | `GET /api/v1/quota-tiers` | user | available tiers |
 | `PUT /api/v1/quota-tiers/{name}` | admin | create (`201`) or replace (`200`) a tier; every problem is listed at once (`422`) |
 | `DELETE /api/v1/quota-tiers/{name}` | admin | delete a tier (`204`); refused (`409`) for `bronze`, the default, and while unfinished requests name the tier |
-| `POST /api/v1/requests` | user | submit `{blueprint, tenant, projects[]}`; returns `202` and the request. An engineer may add `developer_email`: that person joins the team (owner if it has none yet), or is invited if they have no account. A project with `skip_template: true` gets an empty repository: no template files, no extra branches |
+| `POST /api/v1/requests` | user | submit `{blueprint, tenant, projects[]}`; returns `202` and the request. An engineer may add `developer_email`: that person joins the team (owner if it has none yet), or is invited if they have no account. The request then carries `developer_email`, and its approved, rejected, succeeded and failed notifications go to that address too. A project with `skip_template: true` gets an empty repository: no template files, no extra branches |
 | `GET /api/v1/requests`, `GET /{id}` | user | your requests and your teams' (`?all=true` for admins and engineers; `?status=awaiting_approval` filters); status, per-step state, outputs, and the decision |
 | `GET /api/v1/tenants`, `GET /{name}` | user | teams you belong to (`?all=true` for admins), and one team with its members and projects |
 | `POST /api/v1/tenants/{name}/members` | owner, admin | add a person by e-mail (`email`, `role`): `201` and the member if they have an account, `202` and an invitation if not |

@@ -71,15 +71,17 @@ const (
 
 // RequestRecord is a stored onboarding request.
 type RequestRecord struct {
-	ID          string             `json:"id"`
-	Blueprint   string             `json:"blueprint"`
-	Tenant      string             `json:"tenant"`
-	RequestedBy string             `json:"requested_by"`
-	UserID      string             `json:"-"`
-	Payload     request.Request    `json:"payload"`
-	Status      string             `json:"status"`
-	Error       string             `json:"error,omitempty"`
-	State       orchestrator.State `json:"state"`
+	ID          string `json:"id"`
+	Blueprint   string `json:"blueprint"`
+	Tenant      string `json:"tenant"`
+	RequestedBy string `json:"requested_by"`
+	// DeveloperEmail: whom a platform engineer requested it for, if anyone.
+	DeveloperEmail string             `json:"developer_email,omitempty"`
+	UserID         string             `json:"-"`
+	Payload        request.Request    `json:"payload"`
+	Status         string             `json:"status"`
+	Error          string             `json:"error,omitempty"`
+	State          orchestrator.State `json:"state"`
 	// Plan lists every step in execution order, including ones not started
 	// yet. Filled in by the API from the current blueprint; not stored.
 	Plan []string `json:"plan,omitempty"`
@@ -93,14 +95,14 @@ type RequestRecord struct {
 }
 
 const requestSelect = `SELECT r.id, b.name, t.name, u.email, u.id, r.payload, r.status, r.error, r.state,
-	coalesce(d.email, ''), r.decided_at, r.decision_note, r.created_at, r.updated_at
+	coalesce(d.email, ''), r.decided_at, r.decision_note, r.created_at, r.updated_at, r.developer_email
 	FROM requests r JOIN blueprints b ON b.id = r.blueprint_id JOIN tenants t ON t.id = r.tenant_id
 	JOIN users u ON u.id = r.requested_by LEFT JOIN users d ON d.id = r.decided_by`
 
 func scanRequest(row pgx.Row) (RequestRecord, error) {
 	var r RequestRecord
 	var payload, state []byte
-	if err := row.Scan(&r.ID, &r.Blueprint, &r.Tenant, &r.RequestedBy, &r.UserID, &payload, &r.Status, &r.Error, &state, &r.DecidedBy, &r.DecidedAt, &r.DecisionNote, &r.CreatedAt, &r.UpdatedAt); err != nil {
+	if err := row.Scan(&r.ID, &r.Blueprint, &r.Tenant, &r.RequestedBy, &r.UserID, &payload, &r.Status, &r.Error, &state, &r.DecidedBy, &r.DecidedAt, &r.DecisionNote, &r.CreatedAt, &r.UpdatedAt, &r.DeveloperEmail); err != nil {
 		return r, mapErr(err)
 	}
 	if err := json.Unmarshal(payload, &r.Payload); err != nil {
@@ -195,8 +197,8 @@ func (s *Store) SubmitRequest(ctx context.Context, p Submit) (RequestRecord, err
 
 	payload, _ := json.Marshal(p.Req)
 	var reqID string
-	if err := tx.QueryRow(ctx, `INSERT INTO requests (blueprint_id, tenant_id, requested_by, payload, status) VALUES ($1, $2, $3, $4, $5) RETURNING id`,
-		bpID, tenantID, p.UserID, payload, status).Scan(&reqID); err != nil {
+	if err := tx.QueryRow(ctx, `INSERT INTO requests (blueprint_id, tenant_id, requested_by, payload, status, developer_email) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
+		bpID, tenantID, p.UserID, payload, status, strings.ToLower(p.Developer)).Scan(&reqID); err != nil {
 		return RequestRecord{}, mapErr(err)
 	}
 

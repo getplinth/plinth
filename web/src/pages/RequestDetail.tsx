@@ -111,7 +111,7 @@ export function RequestPage() {
           <h1>{rec.tenant}</h1>
           <p className="facts">
             <span>Blueprint <b>{rec.blueprint}</b></span>
-            <span>Requested by <b>{rec.requested_by}</b></span>
+            <span>Requested by <b>{rec.requested_by}</b>{rec.developer_email && <> for <b>{rec.developer_email}</b></>}</span>
             <span title={fullTime(rec.created_at)}>{relativeTime(rec.created_at)}</span>
             {rec.decided_by && rec.status !== 'rejected' && rec.status !== 'cancelled' && rec.status !== 'abandoned' && <span>Approved by <b>{rec.decided_by}</b></span>}
           </p>

@@ -102,6 +102,8 @@ export interface RequestRecord {
   blueprint: string
   tenant: string
   requested_by: string
+  /** Whom a platform engineer requested it for, if anyone. */
+  developer_email?: string
   payload: RequestPayload
   status: RequestStatus
   error?: string

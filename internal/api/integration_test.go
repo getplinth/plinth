@@ -661,6 +661,9 @@ func TestApplication(t *testing.T) {
 			t.Errorf("members: %q", m)
 		}
 		e.waitStatus(dev, id, "succeeded")
+		if got, _ := e.expect(200, dev, "GET", "/api/v1/requests/"+id, nil); get(got, "developer_email") != "dana@example.test" {
+			t.Errorf("developer_email: %v", get(got, "developer_email"))
+		}
 
 		// Naming someone already in the team leaves them as they are.
 		submit(202, eng, "obo-new", "again", "dana@example.test")

@@ -277,6 +277,27 @@ func TestNotifications(t *testing.T) {
 		}
 	})
 
+	t.Run("a request made for a developer tells them as well as the engineer", func(t *testing.T) {
+		v, _ := e.expect(201, admin, "POST", "/api/v1/local-users", map[string]string{"username": "erin", "role": "engineer", "email": "erin@example.test"})
+		temp := get(v, "temporary_password").(string)
+		eng := e.mustLogin("erin", temp).Token
+		e.expect(204, eng, "POST", "/api/v1/auth/password", map[string]string{"current_password": temp, "new_password": secret(t)})
+
+		v, _ = e.expect(202, eng, "POST", "/api/v1/requests", `{"blueprint":"gated","tenant":"obo","developer_email":"Dev@Example.test","projects":[{"name":"made-for"}]}`)
+		id := get(v, "id").(string)
+		e.expect(200, ada, "POST", "/api/v1/requests/"+id+"/approve", nil)
+		e.waitStatus(eng, id, "succeeded")
+		drain()
+		for _, who := range []string{"erin@example.test", "dev@example.test"} {
+			for _, subject := range []string{"Approved: made-for", "Ready: made-for"} {
+				if _, ok := find(subject, who); !ok {
+					t.Errorf("%s did not get %q", who, subject)
+				}
+			}
+		}
+		reset()
+	})
+
 	t.Run("approval: administrators are asked, the requester is told", func(t *testing.T) {
 		id := submit(alice, "gated", "notif", "gated-app")
 		drain()

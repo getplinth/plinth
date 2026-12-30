@@ -96,13 +96,14 @@ func (s *Store) notifyRequest(ctx context.Context, tx pgx.Tx, event, requestID s
 	}
 	var (
 		tenant, blueprint, requester, status string
+		developer                            string
 		decidedBy, note                      *string
 		payload, state                       []byte
 	)
-	if err := tx.QueryRow(ctx, `SELECT t.name, b.name, u.email, r.status, d.email, r.decision_note, r.payload, r.state
+	if err := tx.QueryRow(ctx, `SELECT t.name, b.name, u.email, r.status, d.email, r.decision_note, r.payload, r.state, r.developer_email
 		FROM requests r JOIN tenants t ON t.id = r.tenant_id JOIN blueprints b ON b.id = r.blueprint_id
 		JOIN users u ON u.id = r.requested_by LEFT JOIN users d ON d.id = r.decided_by
-		WHERE r.id = $1`, requestID).Scan(&tenant, &blueprint, &requester, &status, &decidedBy, &note, &payload, &state); err != nil {
+		WHERE r.id = $1`, requestID).Scan(&tenant, &blueprint, &requester, &status, &decidedBy, &note, &payload, &state, &developer); err != nil {
 		return err
 	}
 	var req struct {
@@ -131,6 +132,9 @@ func (s *Store) notifyRequest(ctx context.Context, tx pgx.Tx, event, requestID s
 		"request_id": requestID, "tenant": tenant, "blueprint": blueprint, "projects": projects,
 		"requested_by": requester, "status": status,
 	}
+	if developer != "" {
+		data["developer_email"] = developer
+	}
 	if decidedBy != nil {
 		data["decided_by"] = *decidedBy
 	}
@@ -151,6 +155,9 @@ func (s *Store) notifyRequest(ctx context.Context, tx pgx.Tx, event, requestID s
 		to = admins
 	case EventApproved, EventRejected, EventSucceeded, EventFailed:
 		to = []string{requester}
+		if developer != "" && !strings.EqualFold(developer, requester) {
+			to = append(to, developer)
+		}
 	}
 	return s.enqueue(ctx, tx, event, data, to...)
 }
