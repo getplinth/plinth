@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../api'
-import { Banner, ErrorBanner } from '../components'
+import { Banner, ErrorBanner, facts, pageHead, pageSub } from '../components'
 import { useAction, useLoad } from '../hooks'
 import { fullTime, relativeTime } from '../lib/format'
 import { namespaceOf } from '../lib/naming'
@@ -47,7 +47,7 @@ function ApprovalCard({ rec, onDecided }: { rec: RequestRecord; onDecided: (mess
           <CardTitle role="heading" aria-level={2}>
             <Link to={`/requests/${rec.id}`} className="text-foreground no-underline hover:underline">{rec.tenant}</Link>
           </CardTitle>
-          <p className="facts">
+          <p className={facts}>
             <span>Requested by <b>{rec.requested_by}</b>{rec.developer_email && <> for <b>{rec.developer_email}</b></>}</span>
             <span>Blueprint <b>{rec.blueprint}</b></span>
             <span title={fullTime(rec.created_at)}>{relativeTime(rec.created_at)}</span>
@@ -57,7 +57,7 @@ function ApprovalCard({ rec, onDecided }: { rec: RequestRecord; onDecided: (mess
           <ul className="m-0 mb-4 grid list-none gap-2 p-0">
             {rec.payload.projects.map((p) => (
               <li key={p.name} className="border-l-2 pl-2.5">
-                <strong>{p.name}</strong> <span className="mono muted">{namespaceOf(rec.tenant, p.name)}</span>
+                <strong>{p.name}</strong> <span className="font-mono text-[0.86em] text-muted-foreground">{namespaceOf(rec.tenant, p.name)}</span>
                 <div className="text-sm text-muted-foreground">{describeProject(p)}</div>
               </li>
             ))}
@@ -94,15 +94,15 @@ export function ApprovalsPage() {
 
   return (
     <>
-      <div className="page-head">
+      <div className={pageHead}>
         <div>
           <h1>Approvals</h1>
-          <p className="sub">Requests for blueprints that need approval. Nothing is set up until you approve.</p>
+          <p className={pageSub}>Requests for blueprints that need approval. Nothing is set up until you approve.</p>
         </div>
       </div>
       {message && <Banner kind="info">{message}</Banner>}
       {error && <Banner title="Could not load the queue.">{' '}{error}</Banner>}
-      {loading && !data && <p className="muted" role="status">Loading…</p>}
+      {loading && !data && <p className="text-muted-foreground" role="status">Loading…</p>}
       {data && data.length === 0 && (
         <Card className="items-center text-center">
           <CardHeader className="w-full">

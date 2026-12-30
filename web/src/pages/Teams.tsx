@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../api'
-import { Banner } from '../components'
+import { Banner, pageHead, pageSub } from '../components'
 import { useLoad } from '../hooks'
 import { useMe } from '../session'
 import type { Team } from '../types'
@@ -26,10 +26,10 @@ export function TeamsPage() {
 
   return (
     <>
-      <div className="page-head">
+      <div className={pageHead}>
         <div>
           <h1>Teams</h1>
-          <p className="sub">{everyone ? 'Every team on this platform.' : 'The teams you belong to. Members request projects together and see each other’s requests.'}</p>
+          <p className={pageSub}>{everyone ? 'Every team on this platform.' : 'The teams you belong to. Members request projects together and see each other’s requests.'}</p>
         </div>
         {me.role === 'admin' && (
           <div className="flex items-center gap-2">
@@ -40,7 +40,7 @@ export function TeamsPage() {
       </div>
 
       {error && <Banner title="Could not load teams.">{' '}{error}</Banner>}
-      {loading && !data && <p className="muted" role="status">Loading teams…</p>}
+      {loading && !data && <p className="text-muted-foreground" role="status">Loading teams…</p>}
 
       {data && data.length === 0 && (
         <Card className="items-center text-center">
@@ -76,7 +76,7 @@ export function TeamsPage() {
                   <TableCell className={stacked.cell} data-label="Team"><Link className={titleLink} to={`/teams/${t.name}`}>{t.name}</Link></TableCell>
                   <TableCell className={stacked.cell} data-label="Your role"><RoleChip role={t.role} /></TableCell>
                   <TableCell className={stacked.cell} data-label="People">{t.member_count}</TableCell>
-                  <TableCell className={stacked.cell} data-label="Projects">{t.projects.length > 0 ? t.projects.join(', ') : <span className="muted">none yet</span>}</TableCell>
+                  <TableCell className={stacked.cell} data-label="Projects">{t.projects.length > 0 ? t.projects.join(', ') : <span className="text-muted-foreground">none yet</span>}</TableCell>
                 </TableRow>
               ))}
             </TableBody>

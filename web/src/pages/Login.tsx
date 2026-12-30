@@ -51,7 +51,7 @@ export function LoginPage() {
       <Mark size={44} />
       <h1 className="mt-3.5 mb-4">Sign in to Plinth</h1>
       {loadError && <Banner title="Can't sign in.">{' '}{loadError}</Banner>}
-      {!options && !loadError && <p className="muted" role="status">Loading…</p>}
+      {!options && !loadError && <p className="text-muted-foreground" role="status">Loading…</p>}
       {error && <Banner title={sentence(error)} />}
       {nobody && (
         <Banner kind="warn" title="Nobody can sign in yet.">

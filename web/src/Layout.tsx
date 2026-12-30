@@ -99,7 +99,7 @@ export function Layout() {
           )}
           <Button variant="ghost" size="sm" onClick={leave}>Sign out</Button>
         </header>
-        <main id="main" className="page">
+        <main id="main" className="mx-auto max-w-[1080px] px-4 pt-7 pb-16">
           <Outlet />
         </main>
       </div>

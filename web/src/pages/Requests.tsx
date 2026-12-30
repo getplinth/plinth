@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { api } from '../api'
-import { Banner, StackGlyph, StatusPill } from '../components'
+import { Banner, StackGlyph, StatusPill, pageHead, pageSub } from '../components'
 import { useLoad } from '../hooks'
 import { fullTime, listProjects, relativeTime } from '../lib/format'
 import { progress } from '../lib/steps'
@@ -31,14 +31,14 @@ export function RequestsPage() {
 
   return (
     <>
-      <div className="page-head">
+      <div className={pageHead}>
         <div>
           <h1>Requests</h1>
-          <p className="sub">
+          <p className={pageSub}>
             {team ? <>Requests of the team <b>{team}</b>. <Button variant="ghost" size="sm" onClick={() => setParams({})}>Show all</Button></> : everyone ? 'Every request on this platform.' : 'Your requests and those of your teams.'}
           </p>
         </div>
-        <div className="actions">
+        <div className="flex flex-wrap items-center gap-2">
           {(me.role === 'admin' || me.role === 'engineer') && (
             <div className="flex items-center gap-2">
               <Checkbox id="everyone" checked={everyone} onCheckedChange={(v) => setEveryone(v === true)} />
@@ -52,7 +52,7 @@ export function RequestsPage() {
       </div>
 
       {error && <Banner title="Could not load requests.">{' '}{error}</Banner>}
-      {loading && !data && <p className="muted" role="status">Loading requests…</p>}
+      {loading && !data && <p className="text-muted-foreground" role="status">Loading requests…</p>}
 
       {data && data.length === 0 && (
         <Card className="items-center text-center">
@@ -85,7 +85,7 @@ export function RequestsPage() {
                 return (
                   <TableRow key={r.id} className={stacked.row}>
                     <TableCell className={stacked.cell} data-label="Progress">
-                      <div className="actions" style={{ flexWrap: 'nowrap' }}>
+                      <div className="flex flex-wrap items-center gap-2" style={{ flexWrap: 'nowrap' }}>
                         <StackGlyph rec={r} />
                         <div>
                           <StatusPill status={r.status} />

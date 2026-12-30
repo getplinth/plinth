@@ -26,7 +26,7 @@ function SignedOut() {
     <div className="mx-auto mt-[18vh] max-w-md px-4 text-center [&>svg]:mx-auto [&>svg]:mb-3.5">
       <Mark size={44} />
       <h1>You're signed out</h1>
-      <p className="muted">Your session ended on this device.</p>
+      <p className="text-muted-foreground">Your session ended on this device.</p>
       <Button onClick={() => void startLogin('/')}>Sign in again</Button>
     </div>
   )

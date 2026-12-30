@@ -9,6 +9,11 @@ import { Label } from '@/ui/label'
 import { sentence } from './lib/format'
 import { buildSections, progress, statusLabel } from './lib/steps'
 
+/** A page's title block, the line under it, and a row of labelled facts. */
+export const pageHead = 'mb-5 flex flex-wrap items-end justify-between gap-4'
+export const pageSub = 'mt-1.5 mb-0 text-muted-foreground'
+export const facts = 'mt-2 mb-0 flex flex-wrap gap-x-[22px] gap-y-1.5 text-[0.92rem] text-muted-foreground [&_b]:font-semibold [&_b]:text-foreground'
+
 /** The logo: three courses of stone. */
 export function Mark({ size = 26, className = '' }: { size?: number; className?: string }) {
   return (
@@ -164,7 +169,7 @@ export function Courses({ rec }: { rec: RequestRecord }) {
         <section className="team" key={s.title} aria-label={s.project ? `Project ${s.title}` : 'Team'}>
           <div className="team-head">
             <h2>{s.title}</h2>
-            {s.project && <span className="mono">{rec.tenant}-{s.project}</span>}
+            {s.project && <span className="font-mono text-[0.86em] text-muted-foreground">{rec.tenant}-{s.project}</span>}
           </div>
           <ol className="courses">
             {s.steps.map((st) => (
@@ -172,12 +177,12 @@ export function Courses({ rec }: { rec: RequestRecord }) {
                 <div className="what">
                   <strong>{st.label}</strong>
                   {st.env && <Badge variant="outline" className="font-mono lowercase">{st.env}</Badge>}
-                  {st.attempts > 1 && <span className="muted">tried {st.attempts} times</span>}
+                  {st.attempts > 1 && <span className="text-muted-foreground">tried {st.attempts} times</span>}
                 </div>
                 <div className="state">{statusLabel[st.status]}</div>
                 {st.error && (
                   <p className="why">
-                    {st.error} <span className="muted">(step <code>{st.key}</code>)</span>
+                    {st.error} <span className="text-muted-foreground">(step <code>{st.key}</code>)</span>
                   </p>
                 )}
               </li>

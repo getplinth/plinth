@@ -1,6 +1,6 @@
 import { useCallback, useState, type FormEvent } from 'react'
 import { api } from '../api'
-import { Banner, CheckRow, ConfirmButton, Empty, ErrorBanner, Field } from '../components'
+import { Banner, CheckRow, ConfirmButton, Empty, ErrorBanner, Field, pageHead, pageSub } from '../components'
 import { useAction, useLoad } from '../hooks'
 import type { Blueprint, BlueprintEnv, Integration } from '../types'
 import { Badge } from '@/ui/badge'
@@ -206,10 +206,10 @@ export function BlueprintsPage() {
 
   return (
     <>
-      <div className="page-head">
+      <div className={pageHead}>
         <div>
           <h1>Blueprints</h1>
-          <p className="sub">A blueprint is the set of systems a project is created in. Developers pick one by name.</p>
+          <p className={pageSub}>A blueprint is the set of systems a project is created in. Developers pick one by name.</p>
         </div>
         {!adding && <Button onClick={() => setAdding(true)} disabled={!!(noGit || noCluster)}>New blueprint</Button>}
       </div>
