@@ -54,6 +54,8 @@ config:
     name: Single sign-on
     # Members of this group are administrators.
     adminGroup: plinth-admins
+    # Members of this group are platform engineers. Empty: nobody.
+    engineerGroup: ""
     # Token claim that lists a user's groups.
     groupsClaim: groups
     # Permit an http:// issuer. For throwaway local testing only.

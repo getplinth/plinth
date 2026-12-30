@@ -516,7 +516,7 @@ func TestIdentityProviders(t *testing.T) {
 	_ = bossPW
 
 	body := func(over map[string]any) map[string]any {
-		m := map[string]any{"name": "second", "display_name": "Second SSO", "issuer": idp2.Issuer(), "client_id": "client-two", "admin_group": "ops"}
+		m := map[string]any{"name": "second", "display_name": "Second SSO", "issuer": idp2.Issuer(), "client_id": "client-two", "admin_group": "ops", "engineer_group": "platform"}
 		for k, v := range over {
 			m[k] = v
 		}
@@ -553,6 +553,14 @@ func TestIdentityProviders(t *testing.T) {
 		ops := idp2.Token(authtest.Claims{Sub: "ops-sub", Email: "ops@example.test", Groups: []string{"ops"}})
 		if me, _ := e.expect(200, ops, "GET", "/api/v1/me", nil); get(me, "role") != "admin" {
 			t.Errorf("the provider's own administrator group applies: %v", me)
+		}
+		eng := idp2.Token(authtest.Claims{Sub: "eng-sub", Email: "eng@example.test", Groups: []string{"platform"}})
+		if me, _ := e.expect(200, eng, "GET", "/api/v1/me", nil); get(me, "role") != "engineer" {
+			t.Errorf("the provider's engineer group applies: %v", me)
+		}
+		left := idp2.Token(authtest.Claims{Sub: "eng-sub", Email: "eng@example.test", Groups: []string{"devs"}})
+		if me, _ := e.expect(200, left, "GET", "/api/v1/me", nil); get(me, "role") != "user" {
+			t.Errorf("leaving the group removes the role: %v", me)
 		}
 		// The same subject at the environment provider is a different person.
 		if me, _ := e.expect(200, base.token("same-sub", "devs"), "GET", "/api/v1/me", nil); get(me, "email") == "kim@example.test" {

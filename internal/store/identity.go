@@ -480,17 +480,18 @@ type OIDCProvider struct {
 	Scopes               string    `json:"scopes"`
 	GroupsClaim          string    `json:"groups_claim"`
 	AdminGroup           string    `json:"admin_group"`
+	EngineerGroup        string    `json:"engineer_group"`
 	TrustUnverifiedEmail bool      `json:"trust_unverified_email"`
 	Enabled              bool      `json:"enabled"`
 	CreatedAt            time.Time `json:"created_at"`
 	UpdatedAt            time.Time `json:"updated_at"`
 }
 
-const providerCols = `id::text, name, display_name, issuer, client_id, scopes, groups_claim, admin_group, trust_unverified_email, enabled, created_at, updated_at`
+const providerCols = `id::text, name, display_name, issuer, client_id, scopes, groups_claim, admin_group, trust_unverified_email, enabled, created_at, updated_at, engineer_group`
 
 func scanProvider(row pgx.Row) (OIDCProvider, error) {
 	var p OIDCProvider
-	err := row.Scan(&p.ID, &p.Name, &p.DisplayName, &p.Issuer, &p.ClientID, &p.Scopes, &p.GroupsClaim, &p.AdminGroup, &p.TrustUnverifiedEmail, &p.Enabled, &p.CreatedAt, &p.UpdatedAt)
+	err := row.Scan(&p.ID, &p.Name, &p.DisplayName, &p.Issuer, &p.ClientID, &p.Scopes, &p.GroupsClaim, &p.AdminGroup, &p.TrustUnverifiedEmail, &p.Enabled, &p.CreatedAt, &p.UpdatedAt, &p.EngineerGroup)
 	return p, mapErr(err)
 }
 
@@ -522,9 +523,9 @@ func (s *Store) GetOIDCProvider(ctx context.Context, id string) (OIDCProvider, e
 
 // CreateOIDCProvider adds a provider.
 func (s *Store) CreateOIDCProvider(ctx context.Context, p OIDCProvider) (OIDCProvider, error) {
-	return scanProvider(s.pool.QueryRow(ctx, `INSERT INTO oidc_providers (name, display_name, issuer, client_id, scopes, groups_claim, admin_group, trust_unverified_email, enabled)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING `+providerCols,
-		p.Name, p.DisplayName, p.Issuer, p.ClientID, p.Scopes, p.GroupsClaim, p.AdminGroup, p.TrustUnverifiedEmail, p.Enabled))
+	return scanProvider(s.pool.QueryRow(ctx, `INSERT INTO oidc_providers (name, display_name, issuer, client_id, scopes, groups_claim, admin_group, trust_unverified_email, enabled, engineer_group)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING `+providerCols,
+		p.Name, p.DisplayName, p.Issuer, p.ClientID, p.Scopes, p.GroupsClaim, p.AdminGroup, p.TrustUnverifiedEmail, p.Enabled, p.EngineerGroup))
 }
 
 // UpdateOIDCProvider replaces everything but the name and id.
@@ -533,9 +534,9 @@ func (s *Store) UpdateOIDCProvider(ctx context.Context, p OIDCProvider) (OIDCPro
 		return OIDCProvider{}, ErrNotFound
 	}
 	return scanProvider(s.pool.QueryRow(ctx, `UPDATE oidc_providers SET display_name = $2, issuer = $3, client_id = $4, scopes = $5,
-		groups_claim = $6, admin_group = $7, trust_unverified_email = $8, enabled = $9, updated_at = now()
+		groups_claim = $6, admin_group = $7, trust_unverified_email = $8, enabled = $9, engineer_group = $10, updated_at = now()
 		WHERE id = $1 RETURNING `+providerCols,
-		p.ID, p.DisplayName, p.Issuer, p.ClientID, p.Scopes, p.GroupsClaim, p.AdminGroup, p.TrustUnverifiedEmail, p.Enabled))
+		p.ID, p.DisplayName, p.Issuer, p.ClientID, p.Scopes, p.GroupsClaim, p.AdminGroup, p.TrustUnverifiedEmail, p.Enabled, p.EngineerGroup))
 }
 
 // DeleteOIDCProvider removes a provider. People who signed in through it keep

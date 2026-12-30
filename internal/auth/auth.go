@@ -39,17 +39,21 @@ type Identity struct {
 
 // Verifier validates tokens.
 type Verifier struct {
-	v           *oidc.IDTokenVerifier
-	adminGroup  string
-	groupsClaim string
+	v          *oidc.IDTokenVerifier
+	adminGroup string
+	// engineerGroup members get the engineer role.
+	engineerGroup string
+	groupsClaim   string
 }
 
 // Config configures a Verifier.
 type Config struct {
-	Issuer      string // OIDC issuer URL, discovery is fetched from it
-	Audience    string // expected "aud" (the client id registered for Plinth)
-	AdminGroup  string // members get the admin role; empty = nobody is admin
-	GroupsClaim string // name of the claim listing groups, default "groups"
+	Issuer     string // OIDC issuer URL, discovery is fetched from it
+	Audience   string // expected "aud" (the client id registered for Plinth)
+	AdminGroup string // members get the admin role; empty = nobody is admin
+	// EngineerGroup members get the engineer role; empty = nobody. Admin wins.
+	EngineerGroup string
+	GroupsClaim   string // name of the claim listing groups, default "groups"
 }
 
 // New contacts the issuer once to discover its signing keys endpoint.
@@ -66,9 +70,10 @@ func New(ctx context.Context, c Config) (*Verifier, error) {
 		claim = "groups"
 	}
 	return &Verifier{
-		v:           p.Verifier(&oidc.Config{ClientID: c.Audience}),
-		adminGroup:  c.AdminGroup,
-		groupsClaim: claim,
+		v:             p.Verifier(&oidc.Config{ClientID: c.Audience}),
+		adminGroup:    c.AdminGroup,
+		engineerGroup: c.EngineerGroup,
+		groupsClaim:   claim,
 	}, nil
 }
 
@@ -79,11 +84,11 @@ func (v *Verifier) Verify(ctx context.Context, raw string) (Identity, error) {
 	if err != nil {
 		return Identity{}, fmt.Errorf("auth: %w", err)
 	}
-	return identityFrom(tok, v.adminGroup, v.groupsClaim)
+	return identityFrom(tok, v.adminGroup, v.engineerGroup, v.groupsClaim)
 }
 
 // identityFrom reads who a verified token is about.
-func identityFrom(tok *oidc.IDToken, adminGroup, groupsClaim string) (Identity, error) {
+func identityFrom(tok *oidc.IDToken, adminGroup, engineerGroup, groupsClaim string) (Identity, error) {
 	var claims map[string]any
 	if err := tok.Claims(&claims); err != nil {
 		return Identity{}, fmt.Errorf("auth: claims: %w", err)
@@ -100,13 +105,14 @@ func identityFrom(tok *oidc.IDToken, adminGroup, groupsClaim string) (Identity, 
 	} else {
 		id.Email = id.Sub
 	}
-	if adminGroup != "" {
-		if groups, ok := claims[groupsClaim].([]any); ok {
-			for _, g := range groups {
-				if s, _ := g.(string); s == adminGroup {
-					id.Role = RoleAdmin
-				}
-			}
+	groups, _ := claims[groupsClaim].([]any)
+	for _, g := range groups {
+		switch s, _ := g.(string); {
+		case s == "":
+		case s == adminGroup:
+			id.Role = RoleAdmin
+		case s == engineerGroup && id.Role != RoleAdmin:
+			id.Role = RoleEngineer
 		}
 	}
 	return id, nil
