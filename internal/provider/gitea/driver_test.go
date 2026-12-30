@@ -1,6 +1,11 @@
 package gitea
 
 import (
+	"context"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"path"
 	"strings"
 	"testing"
 
@@ -54,6 +59,45 @@ func TestNamesRejectedBeforeAnyRequest(t *testing.T) {
 	}
 	if _, err := d.EnsureRepository(nil, provider.RepoSpec{Group: provider.GroupSpec{Name: "ok"}, Name: "r", TemplateRepo: "file:///x"}); err == nil {
 		t.Error("file:// template should be rejected before creating the repo")
+	}
+}
+
+func TestEnsureGroupUsesOnlyItsOwnOrganizations(t *testing.T) {
+	orgs := map[string]string{"theirs": "Shop team", "ours": "Shop team, " + managedTopic}
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodPost {
+			var body struct{ Username, Description string }
+			_ = json.NewDecoder(r.Body).Decode(&body)
+			orgs[body.Username] = body.Description
+			w.WriteHeader(http.StatusCreated)
+			return
+		}
+		desc, ok := orgs[path.Base(r.URL.Path)]
+		if !ok {
+			w.WriteHeader(http.StatusNotFound)
+			return
+		}
+		_ = json.NewEncoder(w).Encode(map[string]string{"description": desc})
+	}))
+	defer srv.Close()
+	d, err := FromConfig(map[string]string{"base_url": srv.URL, "token": "t", "allow_http": "true"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+	ensure := func(name string) (provider.Outputs, error) {
+		return d.EnsureGroup(ctx, provider.GroupSpec{Name: name})
+	}
+	if _, err := ensure("theirs"); err == nil || !strings.Contains(err.Error(), "not made by Plinth") {
+		t.Fatalf("unmarked organization: %v", err)
+	}
+	for name, want := range map[string]string{"ours": "false", "new": "true"} {
+		if out, err := ensure(name); err != nil || out["created"] != want {
+			t.Fatalf("%s: (%v, %v), want created=%s", name, out, err, want)
+		}
+	}
+	if orgs["new"] != managedTopic {
+		t.Fatalf("a new organization is not marked: %q", orgs["new"])
 	}
 }
 

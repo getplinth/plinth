@@ -109,23 +109,46 @@ func checkNames(org, repo string) error {
 	return nil
 }
 
-// EnsureGroup creates the organization if missing. Outputs: name, created.
+// checkOwnOrg refuses an organization Plinth did not make, so that nobody can
+// add repositories to someone else's by typing its name.
+func (d *Driver) checkOwnOrg(ctx context.Context, name string) error {
+	var o struct {
+		Description string `json:"description"`
+	}
+	if err := d.c.do(ctx, "GET", "/orgs/"+name, nil, &o); err != nil {
+		return err
+	}
+	if strings.Contains(o.Description, managedTopic) {
+		return nil
+	}
+	return fmt.Errorf("gitea: organization %q already exists and was not made by Plinth (to let Plinth use it, add %s to its description in Gitea, then retry)", name, managedTopic)
+}
+
+// EnsureGroup creates the organization if missing, marked as made by Plinth. An
+// existing one is used only if it carries that mark. Outputs: name, created.
 func (d *Driver) EnsureGroup(ctx context.Context, spec provider.GroupSpec) (provider.Outputs, error) {
 	if err := checkNames(spec.Name, ""); err != nil {
 		return nil, err
 	}
-	err := d.c.do(ctx, "GET", "/orgs/"+spec.Name, nil, nil)
+	err := d.checkOwnOrg(ctx, spec.Name)
 	switch {
 	case err == nil:
 		return provider.Outputs{"name": spec.Name, "created": "false"}, nil
 	case !isStatus(err, 404):
 		return nil, err
 	}
-	err = d.c.do(ctx, "POST", "/orgs", map[string]any{"username": spec.Name, "visibility": "private"}, nil)
-	if err != nil && !isStatus(err, 422) { // 422: created concurrently
+	err = d.c.do(ctx, "POST", "/orgs", map[string]any{"username": spec.Name, "visibility": "private", "description": managedTopic}, nil)
+	switch {
+	case err == nil:
+		return provider.Outputs{"name": spec.Name, "created": "true"}, nil
+	case !isStatus(err, 422):
 		return nil, fmt.Errorf("gitea: create organization %q: %w", spec.Name, err)
 	}
-	return provider.Outputs{"name": spec.Name, "created": strconv.FormatBool(err == nil)}, nil
+	// 422: created concurrently, or the name is already taken by something else.
+	if err := d.checkOwnOrg(ctx, spec.Name); err != nil {
+		return nil, fmt.Errorf("gitea: create organization %q: %w", spec.Name, err)
+	}
+	return provider.Outputs{"name": spec.Name, "created": "false"}, nil
 }
 
 type repoInfo struct {
