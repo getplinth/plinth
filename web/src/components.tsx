@@ -1,5 +1,8 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import type { RequestRecord } from './types'
+import { Alert, AlertDescription, AlertTitle } from '@/ui/alert'
+import { Button } from '@/ui/button'
+import { Label } from '@/ui/label'
 import { sentence } from './lib/format'
 import { buildSections, progress, statusLabel } from './lib/steps'
 
@@ -45,11 +48,12 @@ export function StatusPill({ status }: { status: string }) {
 }
 
 export function Banner({ kind = 'error', title, children }: { kind?: 'error' | 'info' | 'warn'; title?: string; children?: ReactNode }) {
+  const tone = { error: 'border-destructive/40 bg-destructive/5', info: 'bg-muted', warn: 'border-amber-500/40 bg-amber-500/10' }[kind]
   return (
-    <div className={`banner ${kind}`} role={kind === 'error' ? 'alert' : 'status'}>
-      {title && <strong>{title}</strong>}
-      {children}
-    </div>
+    <Alert variant={kind === 'error' ? 'destructive' : 'default'} role={kind === 'error' ? 'alert' : 'status'} className={`mb-4 ${tone}`}>
+      {title && <AlertTitle>{title}</AlertTitle>}
+      {children && <AlertDescription className="text-foreground">{children}</AlertDescription>}
+    </Alert>
   )
 }
 
@@ -59,7 +63,7 @@ export function ErrorBanner({ message, details }: { message?: string; details?: 
   return (
     <Banner title={details && details.length ? `${sentence(message)}. Fix these and try again:` : sentence(message)}>
       {details && details.length > 0 && (
-        <ul>
+        <ul className="list-disc pl-5">
           {details.map((d) => (
             <li key={d}>{d}</li>
           ))}
@@ -85,18 +89,18 @@ export function Field({
   children: ReactNode
 }) {
   return (
-    <div className="field">
-      <label htmlFor={id}>
-        {label} {optional && <span className="opt">(optional)</span>}
-      </label>
+    <div className="mb-3.5 grid content-start gap-1.5">
+      <Label htmlFor={id}>
+        {label} {optional && <span className="font-normal text-muted-foreground">(optional)</span>}
+      </Label>
       {children}
       {hint && !error && (
-        <p className="hint" id={`${id}-hint`}>
+        <p className="m-0 text-sm text-muted-foreground" id={`${id}-hint`}>
           {hint}
         </p>
       )}
       {error && (
-        <p className="field-error" id={`${id}-err`}>
+        <p className="m-0 text-sm font-medium text-destructive" id={`${id}-err`}>
           {error}
         </p>
       )}
@@ -121,9 +125,11 @@ export function ConfirmButton({ label, confirmLabel, onConfirm, disabled }: { la
     return () => clearTimeout(t)
   }, [armed])
   return (
-    <button
+    <Button
       type="button"
-      className={`btn sm danger ${armed ? 'confirm' : ''}`}
+      size="sm"
+      variant="destructive"
+      className={armed ? 'bg-destructive text-white hover:bg-destructive/90' : undefined}
       disabled={disabled}
       onClick={() => {
         if (armed) {
@@ -133,7 +139,7 @@ export function ConfirmButton({ label, confirmLabel, onConfirm, disabled }: { la
       }}
     >
       {armed ? confirmLabel : label}
-    </button>
+    </Button>
   )
 }
 

@@ -11,9 +11,12 @@ dependency.
 | [React](https://react.dev) and React DOM 18 | MIT | Copyright (c) Facebook, Inc. and its affiliates |
 | [React Router](https://reactrouter.com) 7 | MIT | Copyright (c) React Training LLC 2015-2019, Remix Software Inc. 2020-2021 |
 | [oidc-client-ts](https://github.com/authts/oidc-client-ts) | Apache-2.0 | Copyright authors of oidc-client-ts |
-| Bricolage Grotesque (font) | SIL OFL 1.1 | Copyright 2022 The Bricolage Grotesque Project Authors (https://github.com/ateliertriay/bricolage) |
-| IBM Plex Sans (font) | SIL OFL 1.1 | Copyright 2019 IBM Corp. |
-| IBM Plex Mono (font) | SIL OFL 1.1 | Copyright 2017 IBM Corp. |
+| [shadcn/ui](https://ui.shadcn.com) components (copied into `web/src/ui`) and [cn](https://github.com/shadcn-ui/cn) | MIT | Copyright (c) 2023 shadcn |
+| [Radix UI](https://www.radix-ui.com) primitives | MIT | Copyright (c) 2022 WorkOS |
+| [Tailwind CSS](https://tailwindcss.com) (its generated styles) | MIT | Copyright (c) Tailwind Labs, Inc. |
+| [class-variance-authority](https://cva.style) | Apache-2.0 | Copyright Joe Bell |
+| [Lucide](https://lucide.dev) icons | ISC | Copyright (c) Lucide Contributors, and Cole Bemis (Feather) |
+| Geist (font) | SIL OFL 1.1 | Copyright the Geist Project Authors (https://github.com/vercel/geist-font) |
 
 The fonts are shipped unmodified, as web fonts packaged by [Fontsource](https://fontsource.org). The licence texts are in
 [third_party/fonts](third_party/fonts). The OFL permits bundling and redistribution, with the notice, and does not
