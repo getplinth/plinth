@@ -12,7 +12,7 @@ const tierSummary = (t: QuotaTier) => `${t.pods} pods, ${t.requests.cpu} CPU, ${
 
 export function NewRequestPage() {
   const navigate = useNavigate()
-  const blueprints = useLoad((signal) => api<BlueprintSummary[]>('/blueprints', { signal }), [])
+  const blueprints = useLoad((signal) => api<BlueprintSummary[]>('/blueprints?view=summary', { signal }), [])
   const teams = useLoad((signal) => api<Team[]>('/tenants', { signal }), [])
   const tiers = useLoad((signal) => api<Record<string, QuotaTier>>('/quota-tiers', { signal }), [])
 

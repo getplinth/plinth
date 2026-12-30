@@ -18,6 +18,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"os/exec"
+	"reflect"
 	"strconv"
 	"strings"
 	"sync"
@@ -496,6 +497,9 @@ func TestApplication(t *testing.T) {
 			t.Fatalf("summary: %v", first)
 		}
 		e.expect(200, e.alice(), "GET", "/api/v1/quota-tiers", nil)
+		if asAdmin, _ := e.expect(200, e.admin(), "GET", "/api/v1/blueprints?view=summary", nil); !reflect.DeepEqual(asAdmin, v) {
+			t.Fatalf("admin summary differs from a user's: %v", asAdmin)
+		}
 
 		// In use: cannot be deleted.
 		e.expect(409, e.admin(), "DELETE", "/api/v1/integrations/git-main", nil)
