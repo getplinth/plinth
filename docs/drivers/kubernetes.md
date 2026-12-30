@@ -51,6 +51,7 @@ Apply [`deploy/kubernetes/plinth-rbac.yaml`](../../deploy/kubernetes/plinth-rbac
 
 - namespaces: get, list, create, patch, delete
 - serviceaccounts, resourcequotas, limitranges, roles, rolebindings, networkpolicies: get, create, patch
+- serviceaccounts/token: create, for the `plinth` account only, in `plinth-system` (token renewal)
 - secrets: create, patch (**no read**: Plinth writes credentials but never reads them back)
 - roles: `escalate` and `bind`, so it can create the tenant Role without holding every permission itself
 
