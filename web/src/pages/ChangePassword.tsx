@@ -3,6 +3,9 @@ import { api } from '../api'
 import { signOut } from '../auth'
 import { Banner, ErrorBanner, Field, Mark } from '../components'
 import { useAction } from '../hooks'
+import { Button } from '@/ui/button'
+import { Card, CardContent, CardHeader, CardTitle } from '@/ui/card'
+import { Input } from '@/ui/input'
 
 const MIN = 12
 
@@ -47,29 +50,35 @@ export function ChangePasswordPage({ forced = false }: { forced?: boolean }) {
   }
 
   const form = (
-    <form className="panel" onSubmit={submit} noValidate>
-      <h2>{forced ? 'Choose a new password' : 'Change your password'}</h2>
+    <form onSubmit={submit} noValidate>
+    <Card>
+      <CardHeader>
+        <CardTitle role="heading" aria-level={2}>{forced ? 'Choose a new password' : 'Change your password'}</CardTitle>
+      </CardHeader>
+      <CardContent>
       {forced && <p>The password you signed in with was set by someone else. Choose your own to continue.</p>}
       <ErrorBanner message={send.error} details={send.details} />
       {done && <Banner kind="info" title="Password changed.">{' '}Your other sessions were signed out.</Banner>}
       <Field id="pw-current" label="Current password" error={tried ? problems.current : undefined}>
-        <input id="pw-current" type="password" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} />
+        <Input id="pw-current" type="password" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} />
       </Field>
       <Field id="pw-new" label="New password" error={tried ? problems.next : undefined} hint={`At least ${MIN} characters.`}>
-        <input id="pw-new" type="password" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} />
+        <Input id="pw-new" type="password" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} />
       </Field>
       <Field id="pw-again" label="New password again" error={tried ? problems.again : undefined}>
-        <input id="pw-again" type="password" autoComplete="new-password" value={again} onChange={(e) => setAgain(e.target.value)} />
+        <Input id="pw-again" type="password" autoComplete="new-password" value={again} onChange={(e) => setAgain(e.target.value)} />
       </Field>
-      <div className="actions">
-        <button className="btn primary" disabled={send.busy}>{send.busy ? 'Saving…' : 'Change password'}</button>
-        {forced && <button type="button" className="btn" onClick={() => void leave()}>Sign out</button>}
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" disabled={send.busy}>{send.busy ? 'Saving…' : 'Change password'}</Button>
+        {forced && <Button type="button" variant="outline" onClick={() => void leave()}>Sign out</Button>}
       </div>
+      </CardContent>
+    </Card>
     </form>
   )
-  if (!forced) return <div className="narrow">{form}</div>
+  if (!forced) return <div className="max-w-md">{form}</div>
   return (
-    <div className="login-card">
+    <div className="mx-auto mt-[10vh] max-w-md px-4 pb-8">
       <Mark size={44} />
       {form}
     </div>
