@@ -23,11 +23,12 @@ type blueprintSummary struct {
 	HasDatabase      bool     `json:"has_database"`
 	DatabaseTypes    []string `json:"database_types"`
 	HasRegistry      bool     `json:"has_registry"`
+	HasTemplate      bool     `json:"has_template"` // not where it is
 	RequiresApproval bool     `json:"requires_approval"`
 }
 
 func summarize(b store.Blueprint, dbTypes []string) blueprintSummary {
-	s := blueprintSummary{Name: b.Name, HasRegistry: b.Registry != "", Environments: []string{}, DatabaseTypes: dbTypes, RequiresApproval: b.RequiresApproval}
+	s := blueprintSummary{Name: b.Name, HasRegistry: b.Registry != "", HasTemplate: b.TemplateRepo != "", Environments: []string{}, DatabaseTypes: dbTypes, RequiresApproval: b.RequiresApproval}
 	if s.DatabaseTypes == nil {
 		s.DatabaseTypes = []string{}
 	}

@@ -83,7 +83,7 @@ export function NewRequestPage() {
           <h2>Team</h2>
           <div className="row">
             <Field id="blueprint" label="Blueprint" error={shown.blueprint} hint={bp ? `Sets up ${bp.environments.join(', ')}${bp.has_registry ? ', with a container registry' : ''}.${bp.requires_approval ? ' An administrator has to approve it first.' : ''}` : 'The combination of systems your projects are created in.'}>
-              <select id="blueprint" value={form.blueprint} onChange={(e) => setForm({ ...form, blueprint: e.target.value, projects: form.projects.map((p) => ({ ...p, useDb: false })) })} {...describe('blueprint', shown.blueprint)}>
+              <select id="blueprint" value={form.blueprint} onChange={(e) => setForm({ ...form, blueprint: e.target.value, projects: form.projects.map((p) => ({ ...p, useDb: false, useTemplate: true })) })} {...describe('blueprint', shown.blueprint)}>
                 <option value="">Choose a blueprint…</option>
                 {blueprints.data?.map((b) => (
                   <option key={b.name} value={b.name}>{b.name}</option>
@@ -164,6 +164,15 @@ export function NewRequestPage() {
                 </>
               ) : (
                 form.blueprint && <p className="hint">This blueprint has no database servers.</p>
+              )}
+              {bp?.has_template && (
+                <div className="check">
+                  <input id={`${id}-template`} type="checkbox" checked={p.useTemplate} onChange={(ev) => setProject(i, { useTemplate: ev.target.checked })} />
+                  <label htmlFor={`${id}-template`}>
+                    <strong>Start from the template</strong>
+                    <p className="hint">Untick for a completely empty repository, without the blueprint's starter files or extra branches.</p>
+                  </label>
+                </div>
               )}
               <div className="check" style={{ marginBottom: 0 }}>
                 <input id={`${id}-public`} type="checkbox" checked={p.isPublic} onChange={(ev) => setProject(i, { isPublic: ev.target.checked })} />

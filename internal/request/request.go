@@ -32,6 +32,8 @@ type Project struct {
 	Quota       string   `json:"quota,omitempty"` // default quota.DefaultTier
 	UseDB       FlexBool `json:"use_db,omitempty"`
 	DBType      string   `json:"db_type,omitempty"`
+	// SkipTemplate leaves the new repository empty although the blueprint has a template.
+	SkipTemplate FlexBool `json:"skip_template,omitempty"`
 }
 
 // Normalized returns the project name in its canonical form.
