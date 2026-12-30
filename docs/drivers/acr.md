@@ -3,7 +3,7 @@
 Driver `acr` implements `provider.Registry` for Azure Container Registry (ACR). Plinth can run anywhere: it only needs to
 reach `login.microsoftonline.com` and `management.azure.com`. Only the public Azure cloud is supported.
 
-It has been tested against a pretend Azure only. Run the test below on your own registry before real use.
+It has been tested on a real registry. Run the test below on a test registry before real use.
 
 ## What a project gets
 

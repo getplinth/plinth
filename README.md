@@ -45,7 +45,7 @@ Plinth turns that into a request that anyone on the team can make and that alway
 | | Supported today | Wanted (see the [roadmap](docs/roadmap.md)) |
 |---|---|---|
 | Git host | [Gitea](docs/drivers/gitea.md), [GitLab](docs/drivers/gitlab.md) | GitHub, Bitbucket |
-| Registry | [Harbor](docs/drivers/harbor.md), [Azure Container Registry](docs/drivers/acr.md) (not yet tested on a real registry) | ECR, Artifact Registry |
+| Registry | [Harbor](docs/drivers/harbor.md), [Azure Container Registry](docs/drivers/acr.md) | ECR, Artifact Registry |
 | Cluster | [Kubernetes](docs/drivers/kubernetes.md) (any distribution) | |
 | Database | [PostgreSQL](docs/drivers/postgres.md) | MySQL / MariaDB |
 | Sign-in | passwords, any OpenID Connect provider | |
