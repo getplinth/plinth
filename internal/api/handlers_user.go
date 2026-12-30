@@ -234,6 +234,8 @@ func (s *Server) deleteBlueprint(w http.ResponseWriter, r *http.Request, c calle
 
 type submitBody struct {
 	Blueprint string `json:"blueprint"`
+	// DeveloperEmail names whom a platform engineer is requesting for.
+	DeveloperEmail string `json:"developer_email"`
 	request.Request
 }
 
@@ -291,6 +293,17 @@ func (s *Server) submitRequest(w http.ResponseWriter, r *http.Request, c caller)
 	if !readJSON(w, r, &b) {
 		return
 	}
+	developer := strings.TrimSpace(b.DeveloperEmail)
+	if developer != "" {
+		if !c.isEngineer() {
+			writeErr(w, http.StatusForbidden, "only a platform engineer can request for someone else")
+			return
+		}
+		if len(developer) > 254 || !strings.Contains(developer, "@") {
+			writeErr(w, http.StatusBadRequest, "enter the developer's e-mail address")
+			return
+		}
+	}
 	bp, err := s.d.Store.GetBlueprint(r.Context(), b.Blueprint)
 	if err != nil {
 		if errors.Is(err, store.ErrNotFound) {
@@ -310,7 +323,7 @@ func (s *Server) submitRequest(w http.ResponseWriter, r *http.Request, c caller)
 		return
 	}
 	rec, err := s.d.Store.SubmitRequest(r.Context(), store.Submit{
-		Blueprint: b.Blueprint, UserID: c.ID, UserEmail: c.Email, IsAdmin: c.isAdmin(), Req: b.Request,
+		Blueprint: b.Blueprint, UserID: c.ID, UserEmail: c.Email, AnyTeam: c.worksAcrossTeams(), Developer: developer, Req: b.Request,
 	})
 	if err != nil {
 		s.storeError(w, err)
@@ -379,13 +392,13 @@ func (s *Server) decide(action string) handlerFunc {
 }
 
 // requestAccess is what a caller may do with a request:
-//   - view: administrators, members of its team, and whoever requested it
-//     (even after leaving the team);
-//   - retry: administrators and members of its team.
+//   - view: administrators, platform engineers, members of its team, and
+//     whoever requested it (even after leaving the team);
+//   - retry: administrators, platform engineers and members of its team.
 type requestAccess struct{ view, retry bool }
 
 func (s *Server) accessTo(r *http.Request, c caller, rec store.RequestRecord) (requestAccess, error) {
-	if c.isAdmin() {
+	if c.worksAcrossTeams() {
 		return requestAccess{view: true, retry: true}, nil
 	}
 	role, err := s.d.Store.TenantRole(r.Context(), rec.Tenant, c.ID)
@@ -398,7 +411,7 @@ func (s *Server) accessTo(r *http.Request, c caller, rec store.RequestRecord) (r
 
 func (s *Server) listRequests(w http.ResponseWriter, r *http.Request, c caller) {
 	uid := c.ID
-	if c.isAdmin() && r.URL.Query().Get("all") == "true" {
+	if c.worksAcrossTeams() && r.URL.Query().Get("all") == "true" {
 		uid = ""
 	}
 	limit, _ := strconv.Atoi(r.URL.Query().Get("limit"))

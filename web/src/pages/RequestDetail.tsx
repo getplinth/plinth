@@ -129,7 +129,7 @@ export function RequestPage() {
           The names are free again. What the steps below had already created was not removed.
         </Banner>
       )}
-      {rec.status === 'failed' && (me.role === 'admin' || teamRole !== '') && (
+      {rec.status === 'failed' && (me.role === 'admin' || me.role === 'engineer' || teamRole !== '') && (
             <button className="btn primary" disabled={retry.busy} onClick={() => void retry.run()}>
               {retry.busy ? 'Retrying…' : 'Retry failed steps'}
             </button>

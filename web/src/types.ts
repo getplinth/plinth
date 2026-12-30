@@ -1,6 +1,6 @@
 // Shapes returned by the Plinth API (see docs/api.md).
 
-export type Role = 'admin' | 'user'
+export type Role = 'admin' | 'engineer' | 'user'
 
 export interface Me {
   id: string
@@ -90,6 +90,8 @@ export interface ProjectInput {
 
 export interface RequestPayload {
   tenant: string
+  /** Whom a platform engineer is requesting for. */
+  developer_email?: string
   projects: ProjectInput[]
 }
 

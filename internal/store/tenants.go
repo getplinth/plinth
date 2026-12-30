@@ -272,6 +272,45 @@ func (s *Store) AddMember(ctx context.Context, tenant string, a Actor, email, ro
 	}
 	defer tx.Rollback(ctx)
 
+	res, err = s.addPerson(ctx, tx, id, tenant, a, email, role)
+	if err != nil {
+		return res, err
+	}
+	return res, tx.Commit(ctx)
+}
+
+// addDeveloper puts the person a request was made for into its team, inside the
+// request's transaction. A member stays as they are. A team that has no owner
+// yet (it is new, or its owner has not signed in) gets them as owner.
+func (s *Store) addDeveloper(ctx context.Context, tx pgx.Tx, tenantID, tenant string, a Actor, email string) error {
+	email = strings.ToLower(strings.TrimSpace(email))
+	var member bool
+	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM tenant_members m JOIN users u ON u.id = m.user_id
+		WHERE m.tenant_id = $1 AND lower(u.email) = $2 AND (u.email_verified OR $3))`,
+		tenantID, email, s.trustUnverifiedEmail.Load()).Scan(&member); err != nil || member {
+		return err
+	}
+	owners, err := ownerCount(ctx, tx, tenantID)
+	if err != nil {
+		return err
+	}
+	// Inviting again must not turn an owner invitation into a member one.
+	var invitedAsOwner bool
+	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM tenant_invitations WHERE tenant_id = $1 AND email = $2 AND role = 'owner')`,
+		tenantID, email).Scan(&invitedAsOwner); err != nil {
+		return err
+	}
+	role := RoleMember
+	if owners == 0 || invitedAsOwner {
+		role = RoleOwner
+	}
+	_, err = s.addPerson(ctx, tx, tenantID, tenant, a, email, role)
+	return err
+}
+
+// addPerson is AddMember without its permission check and transaction.
+func (s *Store) addPerson(ctx context.Context, tx pgx.Tx, id, tenant string, a Actor, email, role string) (AddResult, error) {
+	var res AddResult
 	rows, err := tx.Query(ctx, `SELECT id, email FROM users WHERE lower(email) = $1 AND (email_verified OR $2)`,
 		email, s.trustUnverifiedEmail.Load())
 	if err != nil {
@@ -348,7 +387,7 @@ func (s *Store) AddMember(ctx context.Context, tenant string, a Actor, email, ro
 		}
 		res.Invitation = &inv
 	}
-	return res, tx.Commit(ctx)
+	return res, nil
 }
 
 // RevokeInvitation withdraws an open invitation. Owners and administrators only.

@@ -124,14 +124,20 @@ type Submit struct {
 	Blueprint string
 	UserID    string
 	UserEmail string
-	IsAdmin   bool
+	// AnyTeam: administrators and platform engineers may request for a team
+	// they are not in.
+	AnyTeam bool
+	// Developer is the e-mail address of the person the request is for, when
+	// that is not the requester. They join the team, or are invited to it.
+	Developer string
 	Req       request.Request
 }
 
 // SubmitRequest stores a request after checking tenant ownership and
 // reserving the derived names, atomically:
 //   - the first request for a tenant makes the requester its owner;
-//   - later requests need the owner or an admin (ErrForbidden);
+//   - later requests need a team member, or AnyTeam (ErrNotMember);
+//   - with a Developer named, they join the team instead of the requester;
 //   - a project whose derived name belongs to another tenant is refused with
 //     ErrNamespaceTaken (for example tenant "a-b"/project "c" vs "a"/"b-c").
 func (s *Store) SubmitRequest(ctx context.Context, p Submit) (RequestRecord, error) {
@@ -160,8 +166,10 @@ func (s *Store) SubmitRequest(ctx context.Context, p Submit) (RequestRecord, err
 		if err := tx.QueryRow(ctx, `INSERT INTO tenants (name, owner_id) VALUES ($1, $2) RETURNING id`, tenant, p.UserID).Scan(&tenantID); err != nil {
 			return RequestRecord{}, mapErr(err) // a concurrent first request: conflict
 		}
-		if _, err := tx.Exec(ctx, `INSERT INTO tenant_members (tenant_id, user_id, role, added_by) VALUES ($1, $2, 'owner', $2)`, tenantID, p.UserID); err != nil {
-			return RequestRecord{}, err
+		if p.Developer == "" {
+			if _, err := tx.Exec(ctx, `INSERT INTO tenant_members (tenant_id, user_id, role, added_by) VALUES ($1, $2, 'owner', $2)`, tenantID, p.UserID); err != nil {
+				return RequestRecord{}, err
+			}
 		}
 		_ = audit(ctx, tx, p.UserEmail, "tenant.create", tenant, nil)
 	case err != nil:
@@ -171,9 +179,18 @@ func (s *Store) SubmitRequest(ctx context.Context, p Submit) (RequestRecord, err
 		if err != nil {
 			return RequestRecord{}, err
 		}
-		if role == "" && !p.IsAdmin {
+		if role == "" && !p.AnyTeam {
 			return RequestRecord{}, ErrNotMember
 		}
+	}
+
+	detail := map[string]any{"tenant": tenant, "blueprint": p.Blueprint, "projects": len(p.Req.Projects), "needs_approval": needsApproval}
+	if p.Developer != "" {
+		by := Actor{ID: p.UserID, Email: p.UserEmail}
+		if err := s.addDeveloper(ctx, tx, tenantID, tenant, by, p.Developer); err != nil {
+			return RequestRecord{}, err
+		}
+		detail["developer"] = strings.ToLower(p.Developer)
 	}
 
 	payload, _ := json.Marshal(p.Req)
@@ -195,7 +212,7 @@ func (s *Store) SubmitRequest(ctx context.Context, p Submit) (RequestRecord, err
 			return RequestRecord{}, mapErr(err)
 		}
 	}
-	_ = audit(ctx, tx, p.UserEmail, "request.submit", reqID, map[string]any{"tenant": tenant, "blueprint": p.Blueprint, "projects": len(p.Req.Projects), "needs_approval": needsApproval})
+	_ = audit(ctx, tx, p.UserEmail, "request.submit", reqID, detail)
 	if needsApproval {
 		if err := s.notifyRequest(ctx, tx, EventAwaitingApproval, reqID); err != nil {
 			return RequestRecord{}, err

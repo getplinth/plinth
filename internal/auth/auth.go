@@ -21,6 +21,8 @@ import (
 const (
 	RoleAdmin = "admin"
 	RoleUser  = "user"
+	// RoleEngineer requests projects for developers, in any team.
+	RoleEngineer = "engineer"
 )
 
 // Identity is the verified caller.

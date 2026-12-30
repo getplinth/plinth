@@ -9,6 +9,8 @@ const full = { name: 'test', git_source: 'gitlab', environments: [{ name: 'dev',
 const summary = { name: 'test', environments: ['dev'], has_database: true, database_types: ['postgres'], has_registry: true, has_template: true, requires_approval: false }
 
 const sent: unknown[] = []
+let role = 'admin'
+vi.mock('../session', () => ({ useMe: () => ({ id: 'u', email: 'u@example.test', role }) }))
 
 vi.mock('../api', () => ({
   api: vi.fn(async (path: string, opts: { body?: unknown } = {}) => {
@@ -43,5 +45,25 @@ describe('new request page', () => {
     await user.click(screen.getByRole('button', { name: /request/i }))
     await vi.waitFor(() => expect(sent).toHaveLength(1))
     expect(sent[0]).toMatchObject({ projects: [{ name: 'hello', skip_template: true }] })
+  })
+
+  it('lets a platform engineer name the developer', async () => {
+    role = 'engineer'
+    sent.length = 0
+    const user = userEvent.setup()
+    render(<MemoryRouter><NewRequestPage /></MemoryRouter>)
+    await user.type(await screen.findByLabelText(/Developer's email/), 'dana@example.test')
+    await user.type(screen.getByLabelText('Team name'), 'demo')
+    await user.type(screen.getByLabelText('Project name'), 'hello')
+    await user.click(screen.getByRole('button', { name: /request/i }))
+    await vi.waitFor(() => expect(sent).toHaveLength(1))
+    expect(sent[0]).toMatchObject({ developer_email: 'dana@example.test' })
+  })
+
+  it('does not offer that to anyone else', async () => {
+    role = 'user'
+    render(<MemoryRouter><NewRequestPage /></MemoryRouter>)
+    await screen.findByText(/Sets up dev/)
+    expect(screen.queryByLabelText(/Developer's email/)).not.toBeInTheDocument()
   })
 })
