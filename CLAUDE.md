@@ -1,0 +1,4 @@
+- Do one small task at a time, agreed with me first.
+- Before editing, list the exact changes in plain language and wait for my OK.
+- Do not add features, libraries, checks or documents unless I ask.
+- Explain any technical term the first time you use it.
