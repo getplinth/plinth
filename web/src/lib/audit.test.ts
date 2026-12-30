@@ -23,6 +23,11 @@ describe('audit log wording', () => {
     expect(detailLines({ note: 'cleaned up', left_in_place: ['git/repo/app', 'cluster/app/dev'] })).toEqual(['Note: cleaned up', 'Left in place: Repository app, Namespace app dev'])
   })
 
+  it('keeps its own order, whatever order the database returns', () => {
+    expect(detailLines({ to: 'owner', from: 'member', member: 'dana@example.test' })).toEqual(['Person: dana@example.test', 'From: Member', 'To: Owner'])
+    expect(detailLines({ kind: 'gitsource', driver: 'gitlab' })).toEqual(['Kind: Git hosting', 'Product: GitLab'])
+  })
+
   it('shows anything it does not know as it was stored', () => {
     expect(actionLabel('widget.spin')).toBe('widget.spin')
     expect(describeTarget(entry('widget.spin', 'x1'))).toEqual({ kind: '', name: 'x1' })

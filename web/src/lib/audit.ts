@@ -1,4 +1,5 @@
 import type { AuditEntry } from '../types'
+import { driverTitle, kindLabel } from './drivers'
 import { describeStep } from './steps'
 
 const actions: Record<string, string> = {
@@ -42,6 +43,7 @@ const actions: Record<string, string> = {
   'request.retry': 'Retried a request',
   'request.succeeded': 'Request finished',
   'request.failed': 'Request failed',
+  'notifications.test': 'Sent a test notification',
 }
 
 export const actionLabel = (action: string) => actions[action] ?? action
@@ -76,17 +78,19 @@ function stepName(key: string): string {
   return [d.label, d.project, d.env].filter(Boolean).join(' ')
 }
 
+// The order here is the order on screen: the database does not keep the order
+// in which the fields were written.
 const lines: Record<string, (v: unknown) => string> = {
+  member: (v) => `Person: ${v}`,
+  email: (v) => `E-mail: ${v}`,
   role: (v) => `Role: ${role(v)}`,
   from: (v) => `From: ${role(v)}`,
   to: (v) => `To: ${role(v)}`,
-  member: (v) => `Member: ${v}`,
-  email: (v) => `E-mail: ${v}`,
   disabled: (v) => `Disabled: ${yesNo(v)}`,
-  enabled: (v) => `Turned ${v ? 'on' : 'off'}`,
+  enabled: (v) => `Enabled: ${yesNo(v)}`,
   created: (v) => `New account: ${yesNo(v)}`,
-  kind: (v) => `Kind: ${v}`,
-  driver: (v) => `Product: ${v}`,
+  kind: (v) => `Kind: ${Object.hasOwn(kindLabel, String(v)) ? kindLabel[v as keyof typeof kindLabel] : v}`,
+  driver: (v) => `Product: ${driverTitle(String(v))}`,
   config_keys: (v) => `Settings saved: ${list(v)}`,
   ok: (v) => (v ? 'Connection works' : 'Connection failed'),
   until: (v) => `Locked until: ${new Date(String(v)).toLocaleString()}`,
@@ -104,7 +108,9 @@ const lines: Record<string, (v: unknown) => string> = {
 export function detailLines(detail: unknown): string[] {
   if (detail == null) return []
   if (typeof detail !== 'object' || Array.isArray(detail)) return [JSON.stringify(detail)]
-  return Object.entries(detail)
-    .map(([k, v]) => (Object.hasOwn(lines, k) ? lines[k]!(v) : `${k}: ${JSON.stringify(v)}`))
+  const fields = detail as Record<string, unknown>
+  const known = Object.keys(lines).filter((k) => Object.hasOwn(fields, k)).map((k) => lines[k]!(fields[k]))
+  const unknown = Object.keys(fields).filter((k) => !Object.hasOwn(lines, k)).map((k) => `${k}: ${JSON.stringify(fields[k])}`)
+  return [...known, ...unknown]
     .filter(Boolean)
 }
