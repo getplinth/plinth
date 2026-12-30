@@ -1,3 +1,4 @@
+import type { JSX } from 'react'
 import { Link, Navigate, Route, Routes } from 'react-router-dom'
 import { Layout } from './Layout'
 import { Mark } from './components'
