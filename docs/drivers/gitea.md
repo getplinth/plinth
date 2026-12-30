@@ -1,6 +1,6 @@
 # Gitea git source driver
 
-Driver `gitea` implements `provider.GitSource` for Gitea and compatible forks such as Forgejo. It ports `gitlab_onboard.sh` (group, repository, template, variables). GitHub and GitLab drivers will implement the same interface.
+Driver `gitea` implements `provider.GitSource` for Gitea and compatible forks such as Forgejo. It ports `gitlab_onboard.sh` (group, repository, template, variables). The [GitLab driver](gitlab.md) implements the same interface.
 
 ## Integration config
 
