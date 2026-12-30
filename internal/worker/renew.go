@@ -19,9 +19,6 @@ type Renewer struct {
 
 // Run checks at once and then periodically, until ctx is cancelled.
 func (r *Renewer) Run(ctx context.Context) {
-	if r.Log == nil {
-		r.Log = slog.Default()
-	}
 	if r.Every == 0 {
 		r.Every = 5 * time.Minute
 	}
@@ -37,19 +34,26 @@ func (r *Renewer) Run(ctx context.Context) {
 	}
 }
 
+func (r *Renewer) log() *slog.Logger {
+	if r.Log == nil {
+		return slog.Default()
+	}
+	return r.Log
+}
+
 // RunOnce checks every integration. A failure is logged and does not stop the
 // others.
 func (r *Renewer) RunOnce(ctx context.Context) {
 	list, err := r.Store.ListIntegrations(ctx)
 	if err != nil {
 		if ctx.Err() == nil {
-			r.Log.Warn("could not list integrations to renew", "err", err)
+			r.log().Warn("could not list integrations to renew", "err", err)
 		}
 		return
 	}
 	for _, in := range list {
 		if err := r.renew(ctx, in.Name); err != nil && ctx.Err() == nil {
-			r.Log.Warn("could not renew credential", "integration", in.Name, "err", err)
+			r.log().Warn("could not renew credential", "integration", in.Name, "err", err)
 		}
 	}
 }
@@ -77,6 +81,6 @@ func (r *Renewer) renew(ctx context.Context, name string) error {
 	if err != nil || !saved { // not saved: changed meanwhile, the newer settings win
 		return err
 	}
-	r.Log.Info("credential renewed", "integration", name)
+	r.log().Info("credential renewed", "integration", name)
 	return r.Store.Audit(ctx, "system", "integration.token_renewed", name, nil)
 }
