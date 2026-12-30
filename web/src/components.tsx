@@ -10,9 +10,9 @@ import { sentence } from './lib/format'
 import { buildSections, progress, statusLabel } from './lib/steps'
 
 /** The logo: three courses of stone. */
-export function Mark({ size = 26 }: { size?: number }) {
+export function Mark({ size = 26, className = '' }: { size?: number; className?: string }) {
   return (
-    <svg className="mark" width={size} height={size} viewBox="0 0 26 26" aria-hidden="true">
+    <svg className={`mark ${className}`} width={size} height={size} viewBox="0 0 26 26" aria-hidden="true">
       <rect x="5" y="3" width="17" height="6" rx="1.5" />
       <rect x="2" y="10" width="20" height="6" rx="1.5" opacity="0.72" />
       <rect x="4" y="17" width="20" height="6" rx="1.5" opacity="0.46" />
@@ -45,8 +45,9 @@ export function StackGlyph({ rec }: { rec: RequestRecord }) {
 }
 
 const amber = 'border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-400'
+const green = 'border-green-600/40 bg-green-600/10 text-green-700 dark:text-green-400'
 const pillLook: Record<string, { variant: 'secondary' | 'destructive' | 'outline'; className?: string }> = {
-  succeeded: { variant: 'secondary' },
+  succeeded: { variant: 'outline', className: green },
   running: { variant: 'secondary' },
   failed: { variant: 'destructive' },
   rejected: { variant: 'destructive' },
