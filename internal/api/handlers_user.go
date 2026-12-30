@@ -46,7 +46,8 @@ func (s *Server) listBlueprints(w http.ResponseWriter, r *http.Request, c caller
 		s.storeError(w, err)
 		return
 	}
-	if c.isAdmin() {
+	// The request form asks for the summary whoever is signed in.
+	if c.isAdmin() && r.URL.Query().Get("view") != "summary" {
 		if list == nil {
 			list = []store.Blueprint{}
 		}
