@@ -1,6 +1,6 @@
 # Harbor registry driver
 
-Driver `harbor` implements `provider.Registry` for [Harbor](https://goharbor.io). It replaces the registry part of `registry_onboard.sh` and `secrets_onboard.sh`. Other registries (a cloud registry, GitLab) will implement the same interface.
+Driver `harbor` implements `provider.Registry` for [Harbor](https://goharbor.io). It replaces the registry part of `registry_onboard.sh` and `secrets_onboard.sh`. The [ACR driver](acr.md) implements the same interface.
 
 ## Integration config
 
@@ -62,7 +62,7 @@ flowchart TB
 
 - If a credential is issued and the process dies before it is delivered, the secret is lost (Plinth never stores it). The orchestrator step must deliver in the same step and call `EnsureCredential` with `Rotate: true` on a retry after a failed delivery. That wiring is not written yet.
 - Robots do not expire by default. Set `robot_ttl_days` if you also schedule rotation.
-- Only Harbor is implemented; ACR and GitLab registry drivers are not.
+- There is no GitLab registry driver.
 
 ## Tests
 

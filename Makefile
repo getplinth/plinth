@@ -25,6 +25,9 @@ itest-git: ## Gitea driver on a disposable container; GitLab driver if PLINTH_TE
 itest-registry: ## Harbor driver on a disposable Harbor (slow; or set PLINTH_TEST_HARBOR_URL/USER/PASSWORD)
 	go test -tags=integration -race -count=1 -timeout 25m ./internal/provider/harbor/...
 
+itest-acr: ## ACR driver on your own registry; skipped unless PLINTH_TEST_ACR_* are set
+	go test -tags=integration -count=1 -v ./internal/provider/acr/...
+
 e2e: ## whole request through all real drivers on a disposable stack (slow; needs Docker, k3d, kubectl, git)
 	./scripts/e2e.sh
 
