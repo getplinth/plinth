@@ -1,0 +1,110 @@
+import type { AuditEntry } from '../types'
+import { describeStep } from './steps'
+
+const actions: Record<string, string> = {
+  'auth.login': 'Signed in',
+  'auth.lockout': 'Locked out after failed sign-ins',
+  'auth.password_change': 'Changed their password',
+  'auth.bootstrap_admin': 'Created the first administrator',
+  'auth.password_reset_cli': 'Reset a password from the command line',
+  'auth.settings': 'Changed a sign-in setting',
+  'local_user.create': 'Created a user',
+  'local_user.update': 'Changed a user',
+  'local_user.reset_password': 'Reset a password',
+  'local_user.delete': 'Deleted a user',
+  'oidc_provider.create': 'Added a sign-in provider',
+  'oidc_provider.update': 'Changed a sign-in provider',
+  'oidc_provider.delete': 'Deleted a sign-in provider',
+  'integration.create': 'Added an integration',
+  'integration.update': 'Changed an integration',
+  'integration.delete': 'Deleted an integration',
+  'integration.validate': 'Checked a connection',
+  'integration.token_renewed': 'Renewed a connection token',
+  'blueprint.create': 'Added a blueprint',
+  'blueprint.update': 'Changed a blueprint',
+  'blueprint.delete': 'Deleted a blueprint',
+  'quota_tier.create': 'Added a quota tier',
+  'quota_tier.update': 'Changed a quota tier',
+  'quota_tier.delete': 'Deleted a quota tier',
+  'tenant.create': 'Created a team',
+  'tenant.member.add': 'Added a team member',
+  'tenant.member.role': 'Changed a member’s role',
+  'tenant.member.remove': 'Removed a team member',
+  'tenant.member.leave': 'Left a team',
+  'tenant.invitation.create': 'Invited someone to a team',
+  'tenant.invitation.accept': 'Accepted a team invitation',
+  'tenant.invitation.revoke': 'Withdrew a team invitation',
+  'request.submit': 'Submitted a request',
+  'request.approve': 'Approved a request',
+  'request.reject': 'Rejected a request',
+  'request.cancel': 'Withdrew a request',
+  'request.release': 'Gave up a request',
+  'request.retry': 'Retried a request',
+  'request.succeeded': 'Request finished',
+  'request.failed': 'Request failed',
+}
+
+export const actionLabel = (action: string) => actions[action] ?? action
+
+export interface Target {
+  /** What kind of thing it is; empty when the action is not recognised. */
+  kind: string
+  name: string
+  to?: string
+}
+
+export function describeTarget(e: AuditEntry): Target {
+  if (!(e.action in actions)) return { kind: '', name: e.target }
+  const group = e.action.split('.')[0] ?? ''
+  if (group === 'request') {
+    const name = e.team ? [e.team, (e.projects ?? []).join(', ')].filter(Boolean).join(' / ') : e.target
+    return { kind: 'Request', name, to: `/requests/${e.target}` }
+  }
+  if (group === 'tenant') return { kind: 'Team', name: e.target, to: `/teams/${encodeURIComponent(e.target)}` }
+  if (e.action === 'auth.settings') return { kind: 'Setting', name: e.target === 'local_login' ? 'Password sign-in' : e.target }
+  const kinds: Record<string, string> = { auth: 'User', local_user: 'User', oidc_provider: 'Sign-in provider', integration: 'Integration', blueprint: 'Blueprint', quota_tier: 'Quota tier' }
+  return { kind: kinds[group] ?? '', name: e.target }
+}
+
+const roles: Record<string, string> = { admin: 'Platform Admin', engineer: 'Platform Engineer', user: 'Developer', owner: 'Owner', member: 'Member' }
+const role = (v: unknown) => roles[String(v)] ?? String(v)
+const yesNo = (v: unknown) => (v ? 'yes' : 'no')
+const list = (v: unknown) => (Array.isArray(v) ? v.join(', ') : String(v))
+
+function stepName(key: string): string {
+  const d = describeStep(key)
+  return [d.label, d.project, d.env].filter(Boolean).join(' ')
+}
+
+const lines: Record<string, (v: unknown) => string> = {
+  role: (v) => `Role: ${role(v)}`,
+  from: (v) => `From: ${role(v)}`,
+  to: (v) => `To: ${role(v)}`,
+  member: (v) => `Member: ${v}`,
+  email: (v) => `E-mail: ${v}`,
+  disabled: (v) => `Disabled: ${yesNo(v)}`,
+  enabled: (v) => `Turned ${v ? 'on' : 'off'}`,
+  created: (v) => `New account: ${yesNo(v)}`,
+  kind: (v) => `Kind: ${v}`,
+  driver: (v) => `Product: ${v}`,
+  config_keys: (v) => `Settings saved: ${list(v)}`,
+  ok: (v) => (v ? 'Connection works' : 'Connection failed'),
+  until: (v) => `Locked until: ${new Date(String(v)).toLocaleString()}`,
+  issuer: (v) => `Address: ${v}`,
+  tenant: (v) => `Team: ${v}`,
+  blueprint: (v) => `Blueprint: ${v}`,
+  projects: (v) => `Projects: ${v}`,
+  needs_approval: (v) => `Needs approval: ${yesNo(v)}`,
+  developer: (v) => `For: ${v}`,
+  note: (v) => (v ? `Note: ${v}` : ''),
+  left_in_place: (v) => (Array.isArray(v) && v.length ? `Left in place: ${v.map(String).map(stepName).join(', ')}` : ''),
+}
+
+/** The detail as short sentences; a field not listed above is shown as stored. */
+export function detailLines(detail: unknown): string[] {
+  if (detail == null) return []
+  if (typeof detail !== 'object' || Array.isArray(detail)) return [JSON.stringify(detail)]
+  return Object.entries(detail)
+    .map(([k, v]) => (Object.hasOwn(lines, k) ? lines[k]!(v) : `${k}: ${JSON.stringify(v)}`))
+    .filter(Boolean)
+}

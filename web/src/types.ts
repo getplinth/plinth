@@ -172,6 +172,9 @@ export interface AuditEntry {
   action: string
   target: string
   detail?: unknown
+  /** For request entries: which team and projects the request is for. */
+  team?: string
+  projects?: string[]
 }
 
 export interface Resources {

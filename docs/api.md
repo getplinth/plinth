@@ -118,7 +118,7 @@ Any OpenID Connect provider works (Keycloak, Microsoft Entra ID, Okta, Auth0, Go
 | `POST /api/v1/requests/{id}/release` | admin or engineer | give up a failed request and free its names; a `note` of at least 3 characters is required. Nothing it created is removed |
 | `GET /api/v1/notifications` | admin | which channels are on and the latest notifications with their state (`waiting`, `sent`, `failed`) and reason |
 | `POST /api/v1/notifications/test` | admin | queue a test message to every channel; the e-mail goes to you (`202`; `409` when no channel is configured) |
-| `GET /api/v1/audit` | admin | who did what |
+| `GET /api/v1/audit` | admin | who did what; entries about a request also carry its `team` and `projects` |
 
 ## Request lifecycle
 
