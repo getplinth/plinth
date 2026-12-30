@@ -52,6 +52,7 @@ export interface OidcProvider {
   scopes: string
   groups_claim: string
   admin_group: string
+  engineer_group: string
   trust_unverified_email: boolean
   enabled: boolean
   read_only: boolean

@@ -425,6 +425,7 @@ type providerBody struct {
 	Scopes               string `json:"scopes"`
 	GroupsClaim          string `json:"groups_claim"`
 	AdminGroup           string `json:"admin_group"`
+	EngineerGroup        string `json:"engineer_group"`
 	TrustUnverifiedEmail bool   `json:"trust_unverified_email"`
 	Enabled              *bool  `json:"enabled"`
 }
@@ -437,7 +438,7 @@ type providerView struct {
 func fromAuth(p auth.Provider) providerView {
 	return providerView{ReadOnly: true, OIDCProvider: store.OIDCProvider{
 		ID: environmentProvider, Name: p.Name, DisplayName: p.DisplayName, Issuer: p.Issuer, ClientID: p.ClientID, Scopes: p.Scopes,
-		GroupsClaim: p.GroupsClaim, AdminGroup: p.AdminGroup, TrustUnverifiedEmail: p.TrustUnverifiedEmail, Enabled: true,
+		GroupsClaim: p.GroupsClaim, AdminGroup: p.AdminGroup, EngineerGroup: p.EngineerGroup, TrustUnverifiedEmail: p.TrustUnverifiedEmail, Enabled: true,
 	}}
 }
 
@@ -464,6 +465,7 @@ func (s *Server) normalizeProvider(w http.ResponseWriter, r *http.Request, b pro
 		Name: strings.TrimSpace(b.Name), DisplayName: strings.TrimSpace(b.DisplayName), Issuer: strings.TrimRight(strings.TrimSpace(b.Issuer), "/"),
 		ClientID: strings.TrimSpace(b.ClientID), Scopes: strings.Join(strings.Fields(b.Scopes), " "),
 		GroupsClaim: strings.TrimSpace(b.GroupsClaim), AdminGroup: strings.TrimSpace(b.AdminGroup),
+		EngineerGroup:        strings.TrimSpace(b.EngineerGroup),
 		TrustUnverifiedEmail: b.TrustUnverifiedEmail, Enabled: b.Enabled == nil || *b.Enabled,
 	}
 	bad := func(msg string) (store.OIDCProvider, bool) { writeErr(w, http.StatusBadRequest, msg); return p, false }

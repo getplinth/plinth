@@ -33,6 +33,9 @@ Signing in
     redirect URI  {{ $url }}/callback
     grant         authorization code with PKCE (public client), CORS allowed from that address
     administrators are members of the group "{{ .Values.config.oidc.adminGroup }}"
+{{- with .Values.config.oidc.engineerGroup }}
+    platform engineers are members of the group "{{ . }}"
+{{- end }}
 {{- else }}
   To use your company's single sign-on, sign in as the administrator and add the provider under Sign-in.
   At the provider, register Plinth as a public client (authorization code with PKCE) with the redirect URI

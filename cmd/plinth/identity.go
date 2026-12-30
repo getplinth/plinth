@@ -26,7 +26,7 @@ func setupIdentity(ctx context.Context, log *slog.Logger, cfg config.Config, st 
 	if cfg.OIDCIssuer != "" {
 		id.env = &auth.Provider{
 			Name: "environment", DisplayName: cfg.OIDCName, Issuer: cfg.OIDCIssuer, ClientID: cfg.OIDCAudience,
-			Scopes: "openid profile email groups", GroupsClaim: cfg.GroupsClaim, AdminGroup: cfg.AdminGroup,
+			Scopes: "openid profile email groups", GroupsClaim: cfg.GroupsClaim, AdminGroup: cfg.AdminGroup, EngineerGroup: cfg.EngineerGroup,
 			TrustUnverifiedEmail: cfg.TrustUnverifiedEmail,
 		}
 	}

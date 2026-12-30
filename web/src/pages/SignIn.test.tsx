@@ -12,7 +12,7 @@ let failWith: { message: string; path?: string } | undefined
 
 const provider = (id: string, extra: Partial<OidcProvider> = {}): OidcProvider => ({
   id, name: id, display_name: `Provider ${id}`, issuer: `https://${id}.example.com`, client_id: 'plinth', scopes: 'openid profile email groups',
-  groups_claim: 'groups', admin_group: 'plinth-admins', trust_unverified_email: false, enabled: true, read_only: false, ...extra,
+  groups_claim: 'groups', admin_group: 'plinth-admins', engineer_group: '', trust_unverified_email: false, enabled: true, read_only: false, ...extra,
 })
 
 vi.mock('../api', () => ({
@@ -73,11 +73,12 @@ describe('sign-in settings page', () => {
     await user.type(screen.getByLabelText('Issuer address'), 'https://login.example.com/realms/plinth')
     await user.type(screen.getByLabelText('Client id'), 'plinth-web')
     await user.type(screen.getByLabelText(/Administrator group/), 'plinth-admins')
+    await user.type(screen.getByLabelText(/Engineer group/), 'platform-engineers')
     await user.click(screen.getByRole('button', { name: 'Save provider' }))
     await waitFor(() => expect(calls.find((c) => c.method === 'POST')).toBeTruthy())
     expect(calls.find((c) => c.method === 'POST')).toMatchObject({
       path: '/oidc-providers',
-      body: { name: 'company-sso', display_name: 'Company SSO', issuer: 'https://login.example.com/realms/plinth', client_id: 'plinth-web', scopes: 'openid profile email groups', groups_claim: 'groups', admin_group: 'plinth-admins', trust_unverified_email: false, enabled: true },
+      body: { name: 'company-sso', display_name: 'Company SSO', issuer: 'https://login.example.com/realms/plinth', client_id: 'plinth-web', scopes: 'openid profile email groups', groups_claim: 'groups', admin_group: 'plinth-admins', engineer_group: 'platform-engineers', trust_unverified_email: false, enabled: true },
     })
   })
 

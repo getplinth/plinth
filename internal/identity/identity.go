@@ -36,7 +36,7 @@ func NewRegistry(st *store.Store, env *auth.Provider, allowLoopback bool, log Lo
 					continue
 				}
 				out = append(out, auth.Provider{ID: p.ID, Name: p.Name, DisplayName: p.DisplayName, Issuer: p.Issuer, ClientID: p.ClientID,
-					Scopes: p.Scopes, GroupsClaim: p.GroupsClaim, AdminGroup: p.AdminGroup, TrustUnverifiedEmail: p.TrustUnverifiedEmail})
+					Scopes: p.Scopes, GroupsClaim: p.GroupsClaim, AdminGroup: p.AdminGroup, EngineerGroup: p.EngineerGroup, TrustUnverifiedEmail: p.TrustUnverifiedEmail})
 			}
 			return out, nil
 		},

@@ -94,6 +94,7 @@ A new pod is started and ready before an old one stops (`maxUnavailable: 0`), a 
 | `config.forceLocalLogin` | `false` | keep password sign-in on whatever the control panel says: the way back in when an identity provider broke |
 | `config.oidc.issuer`, `config.oidc.audience`, `config.oidc.name` | none | optional identity provider fixed at install, shown read-only in the control panel. Both or neither; usually better to add providers in the control panel |
 | `config.oidc.adminGroup` / `groupsClaim` | `plinth-admins` / `groups` | who is an administrator |
+| `config.oidc.engineerGroup` | none | who is a platform engineer |
 | `config.oidc.allowHttp` | `false` | accept an `http://` issuer (testing only) |
 | `config.oidc.trustUnverifiedEmail` | `false` | accept e-mail addresses the provider did not verify, for invitations and add-by-email (see [the API notes](api.md#teams)) |
 | `config.workers` | `2` | onboarding requests processed at once, per replica |

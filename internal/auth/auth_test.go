@@ -2,6 +2,7 @@ package auth
 
 import (
 	"context"
+	"strings"
 	"testing"
 	"time"
 
@@ -116,6 +117,23 @@ func TestClaimTrueAcceptsWhatProvidersSend(t *testing.T) {
 	for v, want := range map[any]bool{true: true, false: false, "true": true, "TRUE": true, "false": false, "yes": false, nil: false, 1: false, "": false} {
 		if got := claimTrue(v); got != want {
 			t.Errorf("claimTrue(%#v) = %v, want %v", v, got, want)
+		}
+	}
+}
+
+func TestEngineerGroup(t *testing.T) {
+	p := authtest.New("plinth")
+	defer p.Close()
+	for groups, want := range map[string]string{
+		"devs": RoleUser, "engineers": RoleEngineer, "engineers,plinth-admins": RoleAdmin, "plinth-admins,engineers": RoleAdmin,
+	} {
+		v, err := New(context.Background(), Config{Issuer: p.Issuer(), Audience: p.Audience, AdminGroup: "plinth-admins", EngineerGroup: "engineers"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		id, err := v.Verify(context.Background(), p.Token(authtest.Claims{Sub: "someone", Groups: strings.Split(groups, ",")}))
+		if err != nil || id.Role != want {
+			t.Errorf("%s: role %q (%v), want %q", groups, id.Role, err, want)
 		}
 	}
 }

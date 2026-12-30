@@ -22,6 +22,7 @@
             "issuer": { "type": "string" },
             "audience": { "type": "string" },
             "adminGroup": { "type": "string" },
+            "engineerGroup": { "type": "string" },
             "groupsClaim": { "type": "string", "minLength": 1 },
             "name": { "type": "string", "minLength": 1 },
             "allowHttp": { "type": "boolean" },

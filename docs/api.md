@@ -13,6 +13,7 @@ Plinth is a single binary: REST API plus background workers, backed by PostgreSQ
 | `PLINTH_OIDC_ISSUER`, `PLINTH_OIDC_AUDIENCE` | no | an identity provider fixed at install time (issuer must be `https`, audience is the client id); both or neither. It is shown read-only in the control panel. Usually better to add providers there |
 | `PLINTH_OIDC_NAME` | no | how that provider is named on the sign-in page (default `Single sign-on`) |
 | `PLINTH_ADMIN_GROUP` | no | members of this group are administrators (default `plinth-admins`) |
+| `PLINTH_ENGINEER_GROUP` | no | members of this group are platform engineers (default none) |
 | `PLINTH_GROUPS_CLAIM` | no | token claim that lists groups (default `groups`) |
 | `PLINTH_MASTER_KEY_PREVIOUS` | no | former master key(s), comma separated, only while [rotating](#rotating-the-master-key). Read-only: nothing new is encrypted with them |
 | `PLINTH_WORKERS` | no | concurrent request workers, 1 to 32 (default 2) |
@@ -51,10 +52,10 @@ Every call except health, version, `GET /config` and `POST /auth/login` needs `A
 | Role | Who | Can |
 |---|---|---|
 | `admin` (Platform Admin) | a password account with the role, or a member of the provider's administrator group | manage integrations and blueprints, users and sign-in, read the audit log, see and retry anyone's requests |
-| `engineer` (Platform Engineer) | a password account with the role; identity providers cannot grant it yet | submit requests for any team, on behalf of a developer with `developer_email`; see and retry anyone's requests. No approving, no administration |
+| `engineer` (Platform Engineer) | a password account with the role, or a member of the provider's engineer group (if one is set) | submit requests for any team, on behalf of a developer with `developer_email`; see and retry anyone's requests. No approving, no administration |
 | `user` (Developer) | everyone else | list blueprints (as a summary), submit requests, see and retry **their own** requests |
 
-For identity providers the role is refreshed from the token on every call, so removing someone from the administrator group takes effect at once. For password accounts an administrator sets it.
+For identity providers the role is refreshed from the token on every call, so removing someone from the administrator or engineer group takes effect at once. For password accounts an administrator sets it.
 
 ### Password sign-in
 
@@ -70,7 +71,7 @@ Administrators manage them under *Users*: `GET`, `POST /local-users`, `PUT`, `DE
 
 ### Identity providers
 
-Any OpenID Connect provider works (Keycloak, Microsoft Entra ID, Okta, Auth0, Google Workspace, ...). Under *Sign-in* an administrator adds one with `POST /oidc-providers` (`name`, `display_name`, `issuer`, `client_id`, and optionally `scopes`, `groups_claim`, `admin_group`, `trust_unverified_email`, `enabled`). Plinth contacts the issuer when you save, so a wrong address is found then. Several can coexist; each has its own administrator group, and the same subject at two providers is two different people. At the provider, register Plinth as a **public client** (authorization code with PKCE) with the redirect URI `https://<your Plinth address>/callback`; no client secret is involved. Providers from `PLINTH_OIDC_*` are listed read-only and keep their users' original identities.
+Any OpenID Connect provider works (Keycloak, Microsoft Entra ID, Okta, Auth0, Google Workspace, ...). Under *Sign-in* an administrator adds one with `POST /oidc-providers` (`name`, `display_name`, `issuer`, `client_id`, and optionally `scopes`, `groups_claim`, `admin_group`, `engineer_group`, `trust_unverified_email`, `enabled`). Plinth contacts the issuer when you save, so a wrong address is found then. Several can coexist; each has its own administrator group, and the same subject at two providers is two different people. At the provider, register Plinth as a **public client** (authorization code with PKCE) with the redirect URI `https://<your Plinth address>/callback`; no client secret is involved. Providers from `PLINTH_OIDC_*` are listed read-only and keep their users' original identities.
 
 - **The issuer is checked before Plinth contacts it:** `https`, a host, no credentials, query or fragment, never a link-local address (where cloud metadata lives), and not this machine unless `PLINTH_OIDC_ALLOW_HTTP` is set for local testing. Connections are checked again after name resolution and redirects to other hosts are not followed.
 - **A provider that is down does not stop Plinth or the other providers.** Keys are fetched on first use. Changes made through one replica reach the others within seconds, or at once when a token from an unknown issuer arrives.

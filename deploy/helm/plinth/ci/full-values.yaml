@@ -10,6 +10,7 @@ config:
     issuer: https://login.example.com/realms/platform
     audience: plinth
     adminGroup: platform-admins
+    engineerGroup: platform-engineers
     groupsClaim: roles
   workers: 4
 database:

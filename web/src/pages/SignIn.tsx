@@ -7,7 +7,7 @@ import type { AuthSettings, OidcProvider } from '../types'
 
 const blank = (): OidcProvider => ({
   id: '', name: '', display_name: '', issuer: '', client_id: '', scopes: 'openid profile email groups', groups_claim: 'groups',
-  admin_group: '', trust_unverified_email: false, enabled: true, read_only: false,
+  admin_group: '', engineer_group: '', trust_unverified_email: false, enabled: true, read_only: false,
 })
 
 function Editor({ existing, onDone, onCancel }: { existing?: OidcProvider; onDone: () => void; onCancel: () => void }) {
@@ -19,7 +19,7 @@ function Editor({ existing, onDone, onCancel }: { existing?: OidcProvider; onDon
   const sendFn = useCallback(async () => {
     const body = {
       name: f.name.trim(), display_name: f.display_name.trim(), issuer: f.issuer.trim(), client_id: f.client_id.trim(),
-      scopes: f.scopes.trim(), groups_claim: f.groups_claim.trim(), admin_group: f.admin_group.trim(),
+      scopes: f.scopes.trim(), groups_claim: f.groups_claim.trim(), admin_group: f.admin_group.trim(), engineer_group: f.engineer_group.trim(),
       trust_unverified_email: f.trust_unverified_email, enabled: f.enabled,
     }
     if (existing) await api(`/oidc-providers/${existing.id}`, { method: 'PUT', body })
@@ -69,6 +69,9 @@ function Editor({ existing, onDone, onCancel }: { existing?: OidcProvider; onDon
         <Field id="p-admin" label="Administrator group" optional hint="Members of this group are administrators. Others are ordinary users.">
           <input id="p-admin" type="text" autoComplete="off" value={f.admin_group} onChange={(e) => set('admin_group', e.target.value)} placeholder="plinth-admins" />
         </Field>
+        <Field id="p-engineer" label="Engineer group" optional hint="Members of this group are platform engineers. Administrators stay administrators.">
+          <input id="p-engineer" type="text" autoComplete="off" value={f.engineer_group} onChange={(e) => set('engineer_group', e.target.value)} placeholder="platform-engineers" />
+        </Field>
         <Field id="p-groups" label="Groups claim" hint="The token claim that lists a person's groups.">
           <input id="p-groups" type="text" autoComplete="off" value={f.groups_claim} onChange={(e) => set('groups_claim', e.target.value)} />
         </Field>
@@ -109,6 +112,7 @@ function ProviderRow({ p, onEdit, onChanged }: { p: OidcProvider; onEdit: () => 
       </td>
       <td data-label="Client id" className="mono">{p.client_id}</td>
       <td data-label="Administrators">{p.admin_group ? <span className="mono">{p.admin_group}</span> : <span className="muted">nobody</span>}</td>
+      <td data-label="Engineers">{p.engineer_group ? <span className="mono">{p.engineer_group}</span> : <span className="muted">nobody</span>}</td>
       <td data-label="Status">
         {p.enabled ? <span className="chip accent">offered</span> : <span className="chip">off</span>}
         {p.read_only && <div className="sub">set in the environment</div>}

@@ -23,14 +23,15 @@ type Provider struct {
 	// ID is empty for the provider configured through the environment, whose
 	// users keep their original subject. For the others it namespaces the
 	// subject, so two providers can never be mistaken for one another.
-	ID          string
-	Name        string
-	DisplayName string
-	Issuer      string
-	ClientID    string // the audience tokens must carry
-	Scopes      string
-	GroupsClaim string
-	AdminGroup  string
+	ID            string
+	Name          string
+	DisplayName   string
+	Issuer        string
+	ClientID      string // the audience tokens must carry
+	Scopes        string
+	GroupsClaim   string
+	AdminGroup    string
+	EngineerGroup string
 	// TrustUnverifiedEmail treats the address as verified without "email_verified".
 	TrustUnverifiedEmail bool
 	// ReadOnly marks the one from the environment: it cannot be changed in the control panel.
@@ -170,7 +171,7 @@ func (r *Registry) verifyWith(ctx context.Context, e *entry, raw string) (Identi
 	if groups == "" {
 		groups = "groups"
 	}
-	id, err := identityFrom(tok, e.p.AdminGroup, groups)
+	id, err := identityFrom(tok, e.p.AdminGroup, e.p.EngineerGroup, groups)
 	if err != nil {
 		return Identity{}, err
 	}

@@ -33,6 +33,7 @@ type Config struct {
 	OIDCName      string // how the provider is named on the sign-in page
 	OIDCAllowHTTP bool   // permit an http:// or local issuer: testing only
 	AdminGroup    string // members of this group are administrators
+	EngineerGroup string // members of this group are platform engineers; empty = nobody
 	GroupsClaim   string // token claim that lists groups
 
 	// The first administrator, created at start when no password account
@@ -102,6 +103,7 @@ func load(get func(string) string, full bool) (Config, error) {
 		OIDCAudience:      get("PLINTH_OIDC_AUDIENCE"),
 		OIDCName:          valueOr(get("PLINTH_OIDC_NAME"), "Single sign-on"),
 		AdminGroup:        valueOr(get("PLINTH_ADMIN_GROUP"), "plinth-admins"),
+		EngineerGroup:     get("PLINTH_ENGINEER_GROUP"),
 		GroupsClaim:       valueOr(get("PLINTH_GROUPS_CLAIM"), "groups"),
 		Workers:           2,
 	}
@@ -168,8 +170,8 @@ func valueOr(v, def string) string {
 
 // Redacted describes the configuration for logs, without secrets.
 func (c Config) Redacted() string {
-	return fmt.Sprintf("listen=%s issuer=%s audience=%s admin_group=%s workers=%d trust_unverified_email=%v previous_master_keys=%d email=%v webhook=%v force_local_login=%v",
-		c.ListenAddr, c.OIDCIssuer, c.OIDCAudience, c.AdminGroup, c.Workers, c.TrustUnverifiedEmail, len(c.MasterKeyPrevious), c.EmailEnabled(), c.WebhookEnabled(), c.ForceLocalLogin)
+	return fmt.Sprintf("listen=%s issuer=%s audience=%s admin_group=%s engineer_group=%s workers=%d trust_unverified_email=%v previous_master_keys=%d email=%v webhook=%v force_local_login=%v",
+		c.ListenAddr, c.OIDCIssuer, c.OIDCAudience, c.AdminGroup, c.EngineerGroup, c.Workers, c.TrustUnverifiedEmail, len(c.MasterKeyPrevious), c.EmailEnabled(), c.WebhookEnabled(), c.ForceLocalLogin)
 }
 
 // loadNotifications reads the e-mail and webhook settings and reports what is wrong with them.
