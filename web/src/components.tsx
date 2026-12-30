@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import type { RequestRecord } from './types'
 import { Alert, AlertDescription, AlertTitle } from '@/ui/alert'
+import { Badge } from '@/ui/badge'
 import { Button } from '@/ui/button'
 import { Label } from '@/ui/label'
 import { sentence } from './lib/format'
@@ -41,10 +42,18 @@ export function StackGlyph({ rec }: { rec: RequestRecord }) {
   )
 }
 
-const pillClass: Record<string, string> = { succeeded: 'accent', failed: 'bad', running: 'accent', pending: '', awaiting_approval: 'warn', rejected: 'bad', cancelled: '', abandoned: 'bad' }
+const amber = 'border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-400'
+const pillLook: Record<string, { variant: 'secondary' | 'destructive' | 'outline'; className?: string }> = {
+  succeeded: { variant: 'secondary' },
+  running: { variant: 'secondary' },
+  failed: { variant: 'destructive' },
+  rejected: { variant: 'destructive' },
+  abandoned: { variant: 'destructive' },
+  awaiting_approval: { variant: 'outline', className: amber },
+}
 
 export function StatusPill({ status }: { status: string }) {
-  return <span className={`chip ${pillClass[status] ?? ''}`}>{statusLabel[status] ?? status}</span>
+  return <Badge {...(pillLook[status] ?? { variant: 'outline' })}>{statusLabel[status] ?? status}</Badge>
 }
 
 export function Banner({ kind = 'error', title, children }: { kind?: 'error' | 'info' | 'warn'; title?: string; children?: ReactNode }) {

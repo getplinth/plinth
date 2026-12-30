@@ -195,7 +195,6 @@ table.table { width: 100%; border-collapse: collapse; }
 
 .facts { display: flex; flex-wrap: wrap; gap: 6px 22px; color: var(--ink-2); margin: 8px 0 0; font-size: 0.92rem; }
 .facts b { color: var(--ink); font-weight: 600; }
-details.outputs summary { cursor: pointer; font-weight: 600; padding: 4px 0; }
 dl.kv { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; margin: 8px 0 0; }
 dl.kv dt { color: var(--ink-3); font-family: var(--font-mono); font-size: 0.82rem; }
 dl.kv dd { margin: 0; overflow-wrap: anywhere; }

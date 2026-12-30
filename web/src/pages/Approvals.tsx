@@ -7,6 +7,10 @@ import { fullTime, relativeTime } from '../lib/format'
 import { namespaceOf } from '../lib/naming'
 import { useMe } from '../session'
 import type { ProjectInput, RequestRecord } from '../types'
+import { Button } from '@/ui/button'
+import { Card, CardContent, CardHeader, CardTitle } from '@/ui/card'
+import { Input } from '@/ui/input'
+import { Label } from '@/ui/label'
 
 export const waitingPath = '/requests?all=true&status=awaiting_approval&limit=200'
 
@@ -21,7 +25,7 @@ function describeProject(p: ProjectInput): string {
   return bits.join(' · ')
 }
 
-function Card({ rec, onDecided }: { rec: RequestRecord; onDecided: (message: string) => void }) {
+function ApprovalCard({ rec, onDecided }: { rec: RequestRecord; onDecided: (message: string) => void }) {
   const me = useMe()
   const [note, setNote] = useState('')
   const own = rec.requested_by === me.email
@@ -37,40 +41,41 @@ function Card({ rec, onDecided }: { rec: RequestRecord; onDecided: (message: str
   const noteId = `note-${rec.id}`
 
   return (
-    <article className="panel" aria-label={`Request from ${rec.requested_by} for ${rec.tenant}`}>
-      <div className="page-head" style={{ marginBottom: 8 }}>
-        <div>
-          <h2>
-            <Link to={`/requests/${rec.id}`} className="title">{rec.tenant}</Link>
-          </h2>
+    <article className="mb-4" aria-label={`Request from ${rec.requested_by} for ${rec.tenant}`}>
+      <Card>
+        <CardHeader>
+          <CardTitle role="heading" aria-level={2}>
+            <Link to={`/requests/${rec.id}`} className="text-foreground no-underline hover:underline">{rec.tenant}</Link>
+          </CardTitle>
           <p className="facts">
             <span>Requested by <b>{rec.requested_by}</b>{rec.developer_email && <> for <b>{rec.developer_email}</b></>}</span>
             <span>Blueprint <b>{rec.blueprint}</b></span>
             <span title={fullTime(rec.created_at)}>{relativeTime(rec.created_at)}</span>
           </p>
-        </div>
-      </div>
+        </CardHeader>
+        <CardContent>
+          <ul className="m-0 mb-4 grid list-none gap-2 p-0">
+            {rec.payload.projects.map((p) => (
+              <li key={p.name} className="border-l-2 pl-2.5">
+                <strong>{p.name}</strong> <span className="mono muted">{namespaceOf(rec.tenant, p.name)}</span>
+                <div className="text-sm text-muted-foreground">{describeProject(p)}</div>
+              </li>
+            ))}
+          </ul>
 
-      <ul className="plain">
-        {rec.payload.projects.map((p) => (
-          <li key={p.name}>
-            <strong>{p.name}</strong> <span className="mono muted">{namespaceOf(rec.tenant, p.name)}</span>
-            <div className="sub">{describeProject(p)}</div>
-          </li>
-        ))}
-      </ul>
-
-      <ErrorBanner message={decide.error} details={decide.details} />
-      <div className="field" style={{ marginTop: 14 }}>
-        <label htmlFor={noteId}>Note <span className="opt">(required to reject)</span></label>
-        <input id={noteId} type="text" value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} placeholder="Why, or what to change" autoComplete="off" />
-        <p className="hint">The requester sees this, and it is kept in the audit log.</p>
-      </div>
-      {own && <Banner kind="info" title="You asked for this one.">{' '}Another administrator has to approve it. You can still reject it.</Banner>}
-      <div className="actions">
-        <button className="btn primary" disabled={decide.busy || own} onClick={() => void decide.run('approve')}>Approve</button>
-        <button className="btn danger" disabled={decide.busy || note.trim().length < 3} onClick={() => void decide.run('reject')}>Reject</button>
-      </div>
+          <ErrorBanner message={decide.error} details={decide.details} />
+          <div className="mb-3.5 grid gap-1.5">
+            <Label htmlFor={noteId}>Note <span className="font-normal text-muted-foreground">(required to reject)</span></Label>
+            <Input id={noteId} type="text" value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} placeholder="Why, or what to change" autoComplete="off" />
+            <p className="m-0 text-sm text-muted-foreground">The requester sees this, and it is kept in the audit log.</p>
+          </div>
+          {own && <Banner kind="info" title="You asked for this one.">{' '}Another administrator has to approve it. You can still reject it.</Banner>}
+          <div className="flex flex-wrap gap-2">
+            <Button disabled={decide.busy || own} onClick={() => void decide.run('approve')}>Approve</Button>
+            <Button variant="destructive" disabled={decide.busy || note.trim().length < 3} onClick={() => void decide.run('reject')}>Reject</Button>
+          </div>
+        </CardContent>
+      </Card>
     </article>
   )
 }
@@ -99,12 +104,14 @@ export function ApprovalsPage() {
       {error && <Banner title="Could not load the queue.">{' '}{error}</Banner>}
       {loading && !data && <p className="muted" role="status">Loading…</p>}
       {data && data.length === 0 && (
-        <div className="panel empty">
-          <h2>Nothing is waiting</h2>
-          <p>Requests that need approval show up here as soon as they are submitted.</p>
-        </div>
+        <Card className="items-center text-center">
+          <CardHeader className="w-full">
+            <CardTitle role="heading" aria-level={2}>Nothing is waiting</CardTitle>
+          </CardHeader>
+          <CardContent className="text-muted-foreground">Requests that need approval show up here as soon as they are submitted.</CardContent>
+        </Card>
       )}
-      {data?.map((r) => <Card key={r.id} rec={r} onDecided={done} />)}
+      {data?.map((r) => <ApprovalCard key={r.id} rec={r} onDecided={done} />)}
     </>
   )
 }

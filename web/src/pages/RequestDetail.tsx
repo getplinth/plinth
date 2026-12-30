@@ -7,6 +7,9 @@ import { fullTime, relativeTime } from '../lib/format'
 import { progress } from '../lib/steps'
 import { useMe } from '../session'
 import type { RequestRecord, Team } from '../types'
+import { Button } from '@/ui/button'
+import { Card, CardContent, CardHeader, CardTitle } from '@/ui/card'
+import { Input } from '@/ui/input'
 
 const active = (r?: RequestRecord) => r?.status === 'awaiting_approval' || r?.status === 'pending' || r?.status === 'running'
 
@@ -41,26 +44,32 @@ function ReleaseForm({ rec, onDone, onCancel }: { rec: RequestRecord; onDone: ()
     if (note.trim().length >= 3) await send.run()
   }
   return (
-    <form className="panel" onSubmit={submit} noValidate>
-      <h2>Give up this request</h2>
-      <p>
-        The team and project names it reserved become free for anyone to use. <b>Nothing that was already created is removed.</b> Clean
-        it up first, or whoever uses the names next will pick it up.
-      </p>
-      {ran.length > 0 && (
-        <>
-          <p className="hint">These steps ran or were tried, so something may exist:</p>
-          <ul className="plain mono">{ran.map((s) => <li key={s}>{s}</li>)}</ul>
-        </>
-      )}
-      <ErrorBanner message={send.error} details={send.details} />
-      <Field id="release-note" label="Why is it given up?" hint="Kept in the audit log. For example what you cleaned up.">
-        <input id="release-note" type="text" autoComplete="off" value={note} onChange={(e) => setNote(e.target.value)} />
-      </Field>
-      <div className="actions">
-        <button className="btn danger" disabled={send.busy || note.trim().length < 3}>{send.busy ? 'Releasing…' : 'Release the names'}</button>
-        <button type="button" className="btn" onClick={onCancel}>Cancel</button>
-      </div>
+    <form className="mb-4" onSubmit={submit} noValidate>
+    <Card>
+      <CardHeader>
+        <CardTitle role="heading" aria-level={2}>Give up this request</CardTitle>
+      </CardHeader>
+      <CardContent>
+          <p>
+            The team and project names it reserved become free for anyone to use. <b>Nothing that was already created is removed.</b> Clean
+            it up first, or whoever uses the names next will pick it up.
+          </p>
+          {ran.length > 0 && (
+            <>
+              <p className="hint">These steps ran or were tried, so something may exist:</p>
+              <ul className="mono m-0 mb-4 grid list-none gap-2 p-0">{ran.map((s) => <li key={s} className="border-l-2 pl-2.5">{s}</li>)}</ul>
+            </>
+          )}
+          <ErrorBanner message={send.error} details={send.details} />
+          <Field id="release-note" label="Why is it given up?" hint="Kept in the audit log. For example what you cleaned up.">
+            <Input id="release-note" type="text" autoComplete="off" value={note} onChange={(e) => setNote(e.target.value)} />
+          </Field>
+          <div className="flex flex-wrap gap-2">
+            <Button type="submit" variant="destructive" disabled={send.busy || note.trim().length < 3}>{send.busy ? 'Releasing…' : 'Release the names'}</Button>
+            <Button type="button" variant="outline" onClick={onCancel}>Cancel</Button>
+          </div>
+      </CardContent>
+    </Card>
     </form>
   )
 }
@@ -122,20 +131,13 @@ export function RequestPage() {
           {rec.status === 'awaiting_approval' && (me.role === 'admin' || teamRole === 'owner' || rec.requested_by === me.email) && (
             <ConfirmButton label="Withdraw request" confirmLabel="Confirm withdraw" disabled={withdraw.busy} onConfirm={() => void withdraw.run()} />
           )}
-          {rec.status === 'abandoned' && (
-        <Banner kind="info" title={`Given up by ${rec.decided_by ?? 'an administrator'}.`}>
-          {' '}
-          {rec.decision_note ? <>Reason: “{rec.decision_note}” </> : null}
-          The names are free again. What the steps below had already created was not removed.
-        </Banner>
-      )}
-      {rec.status === 'failed' && (me.role === 'admin' || me.role === 'engineer' || teamRole !== '') && (
-            <button className="btn primary" disabled={retry.busy} onClick={() => void retry.run()}>
+          {rec.status === 'failed' && (me.role === 'admin' || me.role === 'engineer' || teamRole !== '') && (
+            <Button disabled={retry.busy} onClick={() => void retry.run()}>
               {retry.busy ? 'Retrying…' : 'Retry failed steps'}
-            </button>
+            </Button>
           )}
           {rec.status === 'failed' && me.role === 'admin' && !releasing && (
-            <button className="btn" onClick={() => setReleasing(true)}>Give up…</button>
+            <Button variant="outline" onClick={() => setReleasing(true)}>Give up…</Button>
           )}
         </div>
       </div>
@@ -160,6 +162,13 @@ export function RequestPage() {
           {' '}
           {rec.decision_note ? <>Their reason: “{rec.decision_note}” </> : null}
           Nothing was set up. Change the request and submit it again.
+        </Banner>
+      )}
+      {rec.status === 'abandoned' && (
+        <Banner kind="info" title={`Given up by ${rec.decided_by ?? 'an administrator'}.`}>
+          {' '}
+          {rec.decision_note ? <>Reason: “{rec.decision_note}” </> : null}
+          The names are free again. What the steps below had already created was not removed.
         </Banner>
       )}
       {rec.status === 'cancelled' && (
@@ -192,9 +201,10 @@ export function RequestPage() {
       <Courses rec={rec} />
 
       {outputs.length > 0 && (
-        <div className="panel">
-          <details className="outputs">
-            <summary>What was created ({outputs.length})</summary>
+        <Card className="mt-4">
+          <CardContent>
+          <details>
+            <summary className="cursor-pointer font-semibold">What was created ({outputs.length})</summary>
             <dl className="kv">
               {outputs.map(([k, v]) => (
                 <div key={k} style={{ display: 'contents' }}>
@@ -204,7 +214,8 @@ export function RequestPage() {
               ))}
             </dl>
           </details>
-        </div>
+          </CardContent>
+        </Card>
       )}
     </>
   )
