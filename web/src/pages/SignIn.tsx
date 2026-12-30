@@ -195,7 +195,7 @@ export function SignInPage() {
         <Card className={stacked.card}>
           <Table className={stacked.table}>
             <TableHeader className={stacked.header}>
-              <TableRow className={stacked.row}><TableHead scope="col" className={stacked.head}>Provider</TableHead><TableHead scope="col" className={stacked.head}>Client id</TableHead><TableHead scope="col" className={stacked.head}>Administrators</TableHead><TableHead scope="col" className={stacked.head}>Status</TableHead><TableHead scope="col" className={stacked.head}>Actions</TableHead></TableRow>
+              <TableRow className={stacked.row}><TableHead scope="col" className={stacked.head}>Provider</TableHead><TableHead scope="col" className={stacked.head}>Client id</TableHead><TableHead scope="col" className={stacked.head}>Administrators</TableHead><TableHead scope="col" className={stacked.head}>Engineers</TableHead><TableHead scope="col" className={stacked.head}>Status</TableHead><TableHead scope="col" className={stacked.head}>Actions</TableHead></TableRow>
             </TableHeader>
             <TableBody className={stacked.body}>
               {list.map((p) => <ProviderRow key={p.id} p={p} onEdit={() => setEditing(p.id)} onChanged={providers.reload} />)}

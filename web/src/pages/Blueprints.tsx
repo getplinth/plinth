@@ -143,7 +143,7 @@ function Editor({ existing, integrations, onDone, onCancel }: { existing?: Bluep
             <Field id={`env-${i}-db`} label="Database server" optional>{select(`env-${i}-db`, 'database', e.database ?? '', (v) => setEnv(i, { database: v }), true)}</Field>
             <Field id={`env-${i}-prefix`} label="Group prefix" optional><Input id={`env-${i}-prefix`} type="text" value={e.access_prefix ?? ''} onChange={(ev) => setEnv(i, { access_prefix: ev.target.value })} placeholder="oidc:" /></Field>
             <Field id={`env-${i}-ingress`} label="Ingress namespace" optional><Input id={`env-${i}-ingress`} type="text" value={e.ingress_namespace ?? ''} onChange={(ev) => setEnv(i, { ingress_namespace: ev.target.value })} placeholder="ingress" /></Field>
-            <div className="flex gap-1">
+            <div className="flex flex-wrap gap-1">
               <Button type="button" variant="ghost" size="sm" aria-label={`Move ${e.name || 'environment'} up`} disabled={i === 0} onClick={() => move(i, -1)}>Up</Button>
               <Button type="button" variant="ghost" size="sm" aria-label={`Move ${e.name || 'environment'} down`} disabled={i === f.envs.length - 1} onClick={() => move(i, 1)}>Down</Button>
               <Button type="button" variant="ghost" size="sm" disabled={f.envs.length === 1} onClick={() => setF({ ...f, envs: f.envs.filter((_, j) => j !== i) })}>Remove</Button>
