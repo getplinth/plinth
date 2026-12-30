@@ -1,8 +1,13 @@
 import { useCallback, useState, type FormEvent } from 'react'
 import { api } from '../api'
-import { Banner, ConfirmButton, ErrorBanner, Field } from '../components'
+import { Banner, CheckRow, ConfirmButton, Empty, ErrorBanner, Field } from '../components'
 import { useAction, useLoad } from '../hooks'
 import type { Blueprint, BlueprintEnv, Integration } from '../types'
+import { Badge } from '@/ui/badge'
+import { Button } from '@/ui/button'
+import { Card, CardContent, CardHeader, CardTitle } from '@/ui/card'
+import { Input } from '@/ui/input'
+import { NativeSelect, NativeSelectOption } from '@/ui/native-select'
 
 interface VarRow {
   key: string
@@ -75,88 +80,90 @@ function Editor({ existing, integrations, onDone, onCancel }: { existing?: Bluep
     setF({ ...f, envs })
   }
   const select = (id: string, kind: string, value: string, set: (v: string) => void, optional = false) => (
-    <select id={id} value={value} onChange={(e) => set(e.target.value)}>
-      <option value="">{optional ? 'None' : 'Choose…'}</option>
-      {of(kind).map((i) => <option key={i.id} value={i.name}>{i.name}</option>)}
-    </select>
+    <NativeSelect className="w-full" id={id} value={value} onChange={(e) => set(e.target.value)}>
+      <NativeSelectOption value="">{optional ? 'None' : 'Choose…'}</NativeSelectOption>
+      {of(kind).map((i) => <NativeSelectOption key={i.id} value={i.name}>{i.name}</NativeSelectOption>)}
+    </NativeSelect>
   )
 
   return (
-    <form className="panel" onSubmit={submit} noValidate>
-      <h2>{existing ? `Edit ${existing.name}` : 'New blueprint'}</h2>
+    <form className="mb-4" onSubmit={submit} noValidate>
+    <Card>
+    <CardHeader>
+      <CardTitle role="heading" aria-level={2}>{existing ? `Edit ${existing.name}` : 'New blueprint'}</CardTitle>
+    </CardHeader>
+    <CardContent>
       <ErrorBanner message={save.error} details={save.details} />
-      <div className="row">
+      <div className="grid gap-x-3.5 sm:grid-cols-[repeat(auto-fit,minmax(210px,1fr))]">
         <Field id="bp-name" label="Name" error={tried ? problems.name : undefined} hint={existing ? 'A blueprint cannot be renamed.' : 'What developers choose in the request form.'}>
-          <input id="bp-name" type="text" autoComplete="off" value={f.name} disabled={!!existing} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="standard" />
+          <Input id="bp-name" type="text" autoComplete="off" value={f.name} disabled={!!existing} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="standard" />
         </Field>
         <Field id="bp-git" label="Git host" error={tried ? problems.git : undefined}>{select('bp-git', 'gitsource', f.git_source, (v) => setF({ ...f, git_source: v }))}</Field>
         <Field id="bp-reg" label="Container registry" optional>{select('bp-reg', 'registry', f.registry, (v) => setF({ ...f, registry: v }), true)}</Field>
       </div>
-      <div className="row">
+      <div className="grid gap-x-3.5 sm:grid-cols-[repeat(auto-fit,minmax(210px,1fr))]">
         <Field id="bp-parent" label="Git organization or group" optional hint="Where team groups are created. Some Git hosts ignore this.">
-          <input id="bp-parent" type="text" value={f.git_parent} onChange={(e) => setF({ ...f, git_parent: e.target.value })} placeholder="tenants" />
+          <Input id="bp-parent" type="text" value={f.git_parent} onChange={(e) => setF({ ...f, git_parent: e.target.value })} placeholder="tenants" />
         </Field>
         <Field id="bp-tpl" label="Template repository" optional hint="Copied into every new repository, as owner/name.">
-          <input id="bp-tpl" type="text" value={f.template_repo} onChange={(e) => setF({ ...f, template_repo: e.target.value })} placeholder="platform/app-template" />
+          <Input id="bp-tpl" type="text" value={f.template_repo} onChange={(e) => setF({ ...f, template_repo: e.target.value })} placeholder="platform/app-template" />
         </Field>
         <Field id="bp-branches" label="Extra branches" optional hint="Created from the default branch, separated by commas.">
-          <input id="bp-branches" type="text" value={f.branches} onChange={(e) => setF({ ...f, branches: e.target.value })} placeholder="develop, staging" />
+          <Input id="bp-branches" type="text" value={f.branches} onChange={(e) => setF({ ...f, branches: e.target.value })} placeholder="develop, staging" />
         </Field>
       </div>
 
-      <div className="check">
-        <input id="bp-approval" type="checkbox" checked={f.approval} onChange={(e) => setF({ ...f, approval: e.target.checked })} />
-        <label htmlFor="bp-approval">
-          <strong>Needs approval</strong>
-          <p className="hint">Requests wait until an administrator other than the requester approves them. Nothing is set up before then.</p>
-        </label>
-      </div>
+      <CheckRow id="bp-approval" checked={f.approval} onChange={(on) => setF({ ...f, approval: on })} title="Needs approval">
+        Requests wait until an administrator other than the requester approves them. Nothing is set up before then.
+      </CheckRow>
 
-      <div className="field">
-        <span className="label">Replacements in the template <span className="opt">(optional)</span></span>
-        <p className="hint">Text replaced in every template file. Use {'{project}'} and {'{tenant}'} in the value.</p>
-        <div className="kvrows">
+      <div className="mb-3.5 grid gap-1.5">
+        <span className="text-sm font-medium">Replacements in the template <span className="font-normal text-muted-foreground">(optional)</span></span>
+        <p className="text-sm text-muted-foreground">Text replaced in every template file. Use {'{project}'} and {'{tenant}'} in the value.</p>
+        <div className="grid gap-2">
           {f.vars.map((v, i) => (
-            <div className="kvrow" key={i}>
-              <input type="text" aria-label="Text to replace" placeholder="PROJECT_NAME" value={v.key} onChange={(e) => setF({ ...f, vars: f.vars.map((x, j) => (j === i ? { ...x, key: e.target.value } : x)) })} />
-              <input type="text" aria-label="Replacement" placeholder="{project}" value={v.value} onChange={(e) => setF({ ...f, vars: f.vars.map((x, j) => (j === i ? { ...x, value: e.target.value } : x)) })} />
-              <button type="button" className="btn sm quiet" onClick={() => setF({ ...f, vars: f.vars.filter((_, j) => j !== i) })}>Remove</button>
+            <div className="grid gap-2 min-[860px]:grid-cols-[1fr_1fr_auto]" key={i}>
+              <Input type="text" aria-label="Text to replace" placeholder="PROJECT_NAME" value={v.key} onChange={(e) => setF({ ...f, vars: f.vars.map((x, j) => (j === i ? { ...x, key: e.target.value } : x)) })} />
+              <Input type="text" aria-label="Replacement" placeholder="{project}" value={v.value} onChange={(e) => setF({ ...f, vars: f.vars.map((x, j) => (j === i ? { ...x, value: e.target.value } : x)) })} />
+              <Button type="button" variant="ghost" size="sm" onClick={() => setF({ ...f, vars: f.vars.filter((_, j) => j !== i) })}>Remove</Button>
             </div>
           ))}
         </div>
-        <div><button type="button" className="btn sm" onClick={() => setF({ ...f, vars: [...f.vars, { key: '', value: '' }] })}>Add a replacement</button></div>
+        <div><Button type="button" variant="outline" size="sm" onClick={() => setF({ ...f, vars: [...f.vars, { key: '', value: '' }] })}>Add a replacement</Button></div>
       </div>
 
-      <div className="field">
-        <span className="label">Environments</span>
-        <p className="hint">Created in this order. Each has its own cluster, and a database server if it needs databases.</p>
-        {tried && problems.envs && <p className="field-error">{problems.envs}</p>}
+      <div className="mb-3.5 grid gap-1.5">
+        <span className="text-sm font-medium">Environments</span>
+        <p className="text-sm text-muted-foreground">Created in this order. Each has its own cluster, and a database server if it needs databases.</p>
+        {tried && problems.envs && <p className="text-sm font-medium text-destructive">{problems.envs}</p>}
         {f.envs.map((e, i) => (
-          <div className="env-row" key={i}>
-            <Field id={`env-${i}-name`} label="Name"><input id={`env-${i}-name`} type="text" value={e.name} onChange={(ev) => setEnv(i, { name: ev.target.value })} placeholder="dev" /></Field>
+          <div className="grid grid-cols-2 items-end gap-2 [&>div]:mb-0 min-[860px]:grid-cols-[0.8fr_1fr_1fr_0.8fr_0.8fr_auto]" key={i}>
+            <Field id={`env-${i}-name`} label="Name"><Input id={`env-${i}-name`} type="text" value={e.name} onChange={(ev) => setEnv(i, { name: ev.target.value })} placeholder="dev" /></Field>
             <Field id={`env-${i}-cluster`} label="Cluster">{select(`env-${i}-cluster`, 'cluster', e.cluster, (v) => setEnv(i, { cluster: v }))}</Field>
             <Field id={`env-${i}-db`} label="Database server" optional>{select(`env-${i}-db`, 'database', e.database ?? '', (v) => setEnv(i, { database: v }), true)}</Field>
-            <Field id={`env-${i}-prefix`} label="Group prefix" optional><input id={`env-${i}-prefix`} type="text" value={e.access_prefix ?? ''} onChange={(ev) => setEnv(i, { access_prefix: ev.target.value })} placeholder="oidc:" /></Field>
-            <Field id={`env-${i}-ingress`} label="Ingress namespace" optional><input id={`env-${i}-ingress`} type="text" value={e.ingress_namespace ?? ''} onChange={(ev) => setEnv(i, { ingress_namespace: ev.target.value })} placeholder="ingress" /></Field>
-            <div className="actions" style={{ marginBottom: 2 }}>
-              <button type="button" className="btn sm quiet" aria-label={`Move ${e.name || 'environment'} up`} disabled={i === 0} onClick={() => move(i, -1)}>Up</button>
-              <button type="button" className="btn sm quiet" aria-label={`Move ${e.name || 'environment'} down`} disabled={i === f.envs.length - 1} onClick={() => move(i, 1)}>Down</button>
-              <button type="button" className="btn sm quiet" disabled={f.envs.length === 1} onClick={() => setF({ ...f, envs: f.envs.filter((_, j) => j !== i) })}>Remove</button>
+            <Field id={`env-${i}-prefix`} label="Group prefix" optional><Input id={`env-${i}-prefix`} type="text" value={e.access_prefix ?? ''} onChange={(ev) => setEnv(i, { access_prefix: ev.target.value })} placeholder="oidc:" /></Field>
+            <Field id={`env-${i}-ingress`} label="Ingress namespace" optional><Input id={`env-${i}-ingress`} type="text" value={e.ingress_namespace ?? ''} onChange={(ev) => setEnv(i, { ingress_namespace: ev.target.value })} placeholder="ingress" /></Field>
+            <div className="flex flex-wrap gap-1">
+              <Button type="button" variant="ghost" size="sm" aria-label={`Move ${e.name || 'environment'} up`} disabled={i === 0} onClick={() => move(i, -1)}>Up</Button>
+              <Button type="button" variant="ghost" size="sm" aria-label={`Move ${e.name || 'environment'} down`} disabled={i === f.envs.length - 1} onClick={() => move(i, 1)}>Down</Button>
+              <Button type="button" variant="ghost" size="sm" disabled={f.envs.length === 1} onClick={() => setF({ ...f, envs: f.envs.filter((_, j) => j !== i) })}>Remove</Button>
             </div>
           </div>
         ))}
-        <div><button type="button" className="btn sm" onClick={() => setF({ ...f, envs: [...f.envs, blankEnv()] })}>Add an environment</button></div>
+        <div><Button type="button" variant="outline" size="sm" onClick={() => setF({ ...f, envs: [...f.envs, blankEnv()] })}>Add an environment</Button></div>
       </div>
 
-      <div className="actions">
-        <button className="btn primary" disabled={save.busy}>{save.busy ? 'Saving…' : existing ? 'Save changes' : 'Create blueprint'}</button>
-        <button type="button" className="btn quiet" onClick={onCancel}>Cancel</button>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button disabled={save.busy}>{save.busy ? 'Saving…' : existing ? 'Save changes' : 'Create blueprint'}</Button>
+        <Button type="button" variant="ghost" onClick={onCancel}>Cancel</Button>
       </div>
+      </CardContent>
+      </Card>
     </form>
   )
 }
 
-function Card({ bp, integrations, onChanged }: { bp: Blueprint; integrations: Integration[]; onChanged: () => void }) {
+function BlueprintCard({ bp, integrations, onChanged }: { bp: Blueprint; integrations: Integration[]; onChanged: () => void }) {
   const [editing, setEditing] = useState(false)
   const delFn = useCallback(async () => {
     await api(`/blueprints/${bp.name}`, { method: 'DELETE' })
@@ -166,25 +173,27 @@ function Card({ bp, integrations, onChanged }: { bp: Blueprint; integrations: In
 
   if (editing) return <Editor existing={bp} integrations={integrations} onCancel={() => setEditing(false)} onDone={() => { setEditing(false); onChanged() }} />
   return (
-    <div className="panel">
-      <div className="page-head" style={{ marginBottom: 10 }}>
-        <h2>{bp.name} {bp.requires_approval && <span className="chip warn">needs approval</span>}</h2>
-        <div className="actions">
-          <button className="btn sm" onClick={() => setEditing(true)}>Edit</button>
+    <Card className="mb-4">
+      <CardHeader className="flex flex-wrap items-center justify-between gap-2">
+        <CardTitle role="heading" aria-level={2}>{bp.name} {bp.requires_approval && <Badge variant="outline" className="ml-1.5 border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-400">needs approval</Badge>}</CardTitle>
+        <div className="flex gap-2">
+          <Button variant="outline" size="sm" onClick={() => setEditing(true)}>Edit</Button>
           <ConfirmButton label="Delete" confirmLabel="Confirm delete" disabled={del.busy} onConfirm={() => void del.run()} />
         </div>
-      </div>
-      {del.error && <p className="field-error">{del.error === 'still referenced by other objects' ? 'Requests were made with this blueprint, so it cannot be deleted.' : del.error}</p>}
-      <dl className="kv">
-        <dt>git host</dt><dd>{bp.git_source}{bp.git_parent ? ` (${bp.git_parent})` : ''}</dd>
-        <dt>registry</dt><dd>{bp.registry || 'none'}</dd>
-        <dt>template</dt><dd>{bp.template_repo || 'none'}{bp.extra_branches?.length ? `, plus branches ${bp.extra_branches.join(', ')}` : ''}</dd>
-        <dt>environments</dt>
-        <dd>{bp.environments.map((e) => (
-          <span key={e.name} className="chip env" style={{ marginRight: 6 }}>{e.name}: {e.cluster}{e.database ? ` + ${e.database}` : ''}</span>
-        ))}</dd>
-      </dl>
-    </div>
+      </CardHeader>
+      <CardContent>
+        {del.error && <p className="text-sm font-medium text-destructive">{del.error === 'still referenced by other objects' ? 'Requests were made with this blueprint, so it cannot be deleted.' : del.error}</p>}
+        <dl className="m-0 grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 [&_dd]:m-0 [&_dd]:break-words [&_dt]:font-mono [&_dt]:text-xs [&_dt]:text-muted-foreground">
+          <dt>git host</dt><dd>{bp.git_source}{bp.git_parent ? ` (${bp.git_parent})` : ''}</dd>
+          <dt>registry</dt><dd>{bp.registry || 'none'}</dd>
+          <dt>template</dt><dd>{bp.template_repo || 'none'}{bp.extra_branches?.length ? `, plus branches ${bp.extra_branches.join(', ')}` : ''}</dd>
+          <dt>environments</dt>
+          <dd className="flex flex-wrap gap-1.5">{bp.environments.map((e) => (
+            <Badge key={e.name} variant="outline" className="font-mono">{e.name}: {e.cluster}{e.database ? ` + ${e.database}` : ''}</Badge>
+          ))}</dd>
+        </dl>
+      </CardContent>
+    </Card>
   )
 }
 
@@ -202,15 +211,15 @@ export function BlueprintsPage() {
           <h1>Blueprints</h1>
           <p className="sub">A blueprint is the set of systems a project is created in. Developers pick one by name.</p>
         </div>
-        {!adding && <button className="btn primary" onClick={() => setAdding(true)} disabled={!!(noGit || noCluster)}>New blueprint</button>}
+        {!adding && <Button onClick={() => setAdding(true)} disabled={!!(noGit || noCluster)}>New blueprint</Button>}
       </div>
       {bps.error && <Banner title="Could not load blueprints.">{' '}{bps.error}</Banner>}
       {(noGit || noCluster) && <Banner kind="warn" title="Add integrations first.">{' '}A blueprint needs at least a Git host and a Kubernetes cluster.</Banner>}
       {adding && ints.data && <Editor integrations={ints.data} onCancel={() => setAdding(false)} onDone={() => { setAdding(false); bps.reload() }} />}
       {bps.data?.length === 0 && !adding && !noGit && !noCluster && (
-        <div className="panel empty"><h2>No blueprints yet</h2><p>Combine your integrations into something developers can request.</p></div>
+        <Empty title="No blueprints yet"><p>Combine your integrations into something developers can request.</p></Empty>
       )}
-      {ints.data && bps.data?.map((b) => <Card key={b.name} bp={b} integrations={ints.data!} onChanged={bps.reload} />)}
+      {ints.data && bps.data?.map((b) => <BlueprintCard key={b.name} bp={b} integrations={ints.data!} onChanged={bps.reload} />)}
     </>
   )
 }

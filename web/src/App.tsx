@@ -1,7 +1,7 @@
 import type { JSX } from 'react'
 import { Link, Navigate, Route, Routes } from 'react-router-dom'
 import { Layout } from './Layout'
-import { Mark } from './components'
+import { Empty, Mark } from './components'
 import { ApprovalsPage } from './pages/Approvals'
 import { AuditPage } from './pages/Audit'
 import { BlueprintsPage } from './pages/Blueprints'
@@ -19,14 +19,15 @@ import { TeamPage } from './pages/Team'
 import { TeamsPage } from './pages/Teams'
 import { Session, useMe } from './session'
 import { startLogin } from './auth'
+import { Button } from '@/ui/button'
 
 function SignedOut() {
   return (
-    <div className="login-wait">
+    <div className="mx-auto mt-[18vh] max-w-md px-4 text-center [&>svg]:mx-auto [&>svg]:mb-3.5">
       <Mark size={44} />
       <h1>You're signed out</h1>
       <p className="muted">Your session ended on this device.</p>
-      <button className="btn primary" onClick={() => void startLogin('/')}>Sign in again</button>
+      <Button onClick={() => void startLogin('/')}>Sign in again</Button>
     </div>
   )
 }
@@ -35,11 +36,11 @@ function AdminOnly({ children }: { children: JSX.Element }) {
   const me = useMe()
   if (me.role !== 'admin') {
     return (
-      <div className="panel empty">
-        <h2>Administrators only</h2>
+      <Empty title="Administrators only">
         <p>Your account can request projects but cannot change how they are set up.</p>
-        <Link className="btn" to="/">Back to requests</Link>
-      </div>
+        <Button asChild variant="outline">
+          <Link className="no-underline" to="/">Back to requests</Link>
+        </Button></Empty>
     )
   }
   return children
@@ -47,10 +48,10 @@ function AdminOnly({ children }: { children: JSX.Element }) {
 
 function NotFound() {
   return (
-    <div className="panel empty">
-      <h2>That page doesn't exist</h2>
-      <Link className="btn" to="/">Go to requests</Link>
-    </div>
+    <Empty title="That page doesn't exist">
+      <Button asChild variant="outline">
+          <Link className="no-underline" to="/">Go to requests</Link>
+        </Button></Empty>
   )
 }
 

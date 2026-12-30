@@ -1,9 +1,14 @@
 import { useCallback, useState } from 'react'
 import { api } from '../api'
-import { Banner, ErrorBanner } from '../components'
+import { Banner, Empty, ErrorBanner } from '../components'
 import { useAction, useLoad } from '../hooks'
 import { fullTime, relativeTime, sentence } from '../lib/format'
 import type { NotificationStatus } from '../types'
+import { Badge } from '@/ui/badge'
+import { Button } from '@/ui/button'
+import { Card } from '@/ui/card'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/ui/table'
+import { stacked, sub } from '../table-styles'
 
 const eventLabel: Record<string, string> = {
   'invitation.created': 'Team invitation',
@@ -39,16 +44,14 @@ export function NotificationsPage() {
           <h1>Notifications</h1>
           <p className="sub">Plinth tells people about invitations, approvals and finished or failed requests, by e-mail and to a webhook.</p>
         </div>
-        {d && !off && <button className="btn primary" disabled={test.busy} onClick={() => void test.run()}>{test.busy ? 'Sending…' : 'Send a test message'}</button>}
+        {d && !off && <Button disabled={test.busy} onClick={() => void test.run()}>{test.busy ? 'Sending…' : 'Send a test message'}</Button>}
       </div>
       {status.error && <Banner title="Could not load notifications.">{' '}{status.error}</Banner>}
       <ErrorBanner message={test.error} details={test.details} />
       {queued && <Banner kind="info" title="Test message queued.">{' '}The e-mail goes to your address. Check the list below for the outcome.</Banner>}
       {off && (
-        <div className="panel empty">
-          <h2>Notifications are off</h2>
-          <p>Set <code>PLINTH_SMTP_HOST</code> for e-mail or <code>PLINTH_WEBHOOK_URL</code> for a webhook (Helm: <code>notifications.smtp</code> and <code>notifications.webhook</code>), then restart Plinth.</p>
-        </div>
+        <Empty title="Notifications are off">
+          <p>Set <code>PLINTH_SMTP_HOST</code> for e-mail or <code>PLINTH_WEBHOOK_URL</code> for a webhook (Helm: <code>notifications.smtp</code> and <code>notifications.webhook</code>), then restart Plinth.</p></Empty>
       )}
       {d && !off && (
         <p className="facts">
@@ -56,30 +59,30 @@ export function NotificationsPage() {
           <span>Webhook <b>{d.webhook ? 'on' : 'off'}</b></span>
         </p>
       )}
-      {d && !off && d.recent.length === 0 && <div className="panel empty"><h2>Nothing sent yet</h2><p>Messages appear here as people are invited and requests move.</p></div>}
+      {d && !off && d.recent.length === 0 && <Empty title="Nothing sent yet"><p>Messages appear here as people are invited and requests move.</p></Empty>}
       {d && d.recent.length > 0 && (
-        <div className="panel flush">
-          <table className="table">
-            <thead>
-              <tr><th scope="col">What</th><th scope="col">Channel</th><th scope="col">To</th><th scope="col">State</th><th scope="col">When</th></tr>
-            </thead>
-            <tbody>
+        <Card className={stacked.card}>
+          <Table className={stacked.table}>
+            <TableHeader className={stacked.header}>
+              <TableRow className={stacked.row}><TableHead scope="col" className={stacked.head}>What</TableHead><TableHead scope="col" className={stacked.head}>Channel</TableHead><TableHead scope="col" className={stacked.head}>To</TableHead><TableHead scope="col" className={stacked.head}>State</TableHead><TableHead scope="col" className={stacked.head}>When</TableHead></TableRow>
+            </TableHeader>
+            <TableBody className={stacked.body}>
               {d.recent.map((n) => (
-                <tr key={n.id}>
-                  <td data-label="What">{eventLabel[n.event] ?? n.event}</td>
-                  <td data-label="Channel">{n.channel === 'email' ? 'E-mail' : 'Webhook'}</td>
-                  <td data-label="To">{n.recipient || <span className="muted">webhook</span>}</td>
-                  <td data-label="State">
-                    <span className={`pill ${n.state === 'failed' ? 'bad' : n.state === 'sent' ? 'accent' : ''}`}>{stateLabel[n.state]}</span>
+                <TableRow key={n.id} className={stacked.row}>
+                  <TableCell className={stacked.cell} data-label="What">{eventLabel[n.event] ?? n.event}</TableCell>
+                  <TableCell className={stacked.cell} data-label="Channel">{n.channel === 'email' ? 'E-mail' : 'Webhook'}</TableCell>
+                  <TableCell className={stacked.cell} data-label="To">{n.recipient || <span className="muted">webhook</span>}</TableCell>
+                  <TableCell className={stacked.cell} data-label="State">
+                    <Badge variant={n.state === 'failed' ? 'destructive' : n.state === 'sent' ? 'secondary' : 'outline'}>{stateLabel[n.state]}</Badge>
                     {n.attempts > 1 && <span className="muted"> after {n.attempts} tries</span>}
-                    {n.last_error && n.state !== 'sent' && <div className="sub">{sentence(n.last_error)}</div>}
-                  </td>
-                  <td data-label="When" title={fullTime(n.created_at)}>{relativeTime(n.created_at)}</td>
-                </tr>
+                    {n.last_error && n.state !== 'sent' && <div className={sub}>{sentence(n.last_error)}</div>}
+                  </TableCell>
+                  <TableCell className={stacked.cell} data-label="When" title={fullTime(n.created_at)}>{relativeTime(n.created_at)}</TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
-        </div>
+            </TableBody>
+          </Table>
+        </Card>
       )}
     </>
   )
