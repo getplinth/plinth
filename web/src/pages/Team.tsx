@@ -7,6 +7,12 @@ import { fullTime, relativeTime, sentence } from '../lib/format'
 import { useMe } from '../session'
 import type { Invitation, Team, TeamMember, TeamRole } from '../types'
 import { RoleChip } from './Teams'
+import { Button } from '@/ui/button'
+import { Card, CardContent, CardHeader, CardTitle } from '@/ui/card'
+import { Input } from '@/ui/input'
+import { NativeSelect, NativeSelectOption } from '@/ui/native-select'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/ui/table'
+import { stacked, sub } from '../table-styles'
 
 function AddMember({ team, onAdded }: { team: string; onAdded: () => void }) {
   const [email, setEmail] = useState('')
@@ -35,25 +41,31 @@ function AddMember({ team, onAdded }: { team: string; onAdded: () => void }) {
     if (email.trim()) await add.run()
   }
   return (
-    <form className="panel" onSubmit={submit} noValidate>
-      <h2>Add someone</h2>
-      <p className="hint" style={{ marginBottom: 12 }}>
+    <form className="mb-4" onSubmit={submit} noValidate>
+    <Card>
+      <CardHeader>
+        <CardTitle role="heading" aria-level={2}>Add someone</CardTitle>
+      </CardHeader>
+      <CardContent>
+      <p className="mb-3 text-sm text-muted-foreground">
         Use the e-mail address they sign in with. If they have not signed in to Plinth yet, they are invited and join the first time they sign in with a verified address.
       </p>
       <ErrorBanner message={add.error} details={add.details} />
       {done && <Banner kind="info">{done}</Banner>}
-      <div className="row">
+      <div className="grid gap-x-3.5 sm:grid-cols-2">
         <Field id="member-email" label="E-mail address">
-          <input id="member-email" type="text" inputMode="email" autoComplete="off" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@example.com" />
+          <Input id="member-email" type="text" inputMode="email" autoComplete="off" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@example.com" />
         </Field>
         <Field id="member-role" label="Role" hint={role === 'owner' ? 'Owners also manage the team and its people.' : 'Members request projects and retry the team’s requests.'}>
-          <select id="member-role" value={role} onChange={(e) => setRole(e.target.value as TeamRole)}>
-            <option value="member">Member</option>
-            <option value="owner">Owner</option>
-          </select>
+          <NativeSelect className="w-full" id="member-role" value={role} onChange={(e) => setRole(e.target.value as TeamRole)}>
+            <NativeSelectOption value="member">Member</NativeSelectOption>
+            <NativeSelectOption value="owner">Owner</NativeSelectOption>
+          </NativeSelect>
         </Field>
       </div>
-      <button className="btn primary" disabled={add.busy || !email.trim()}>{add.busy ? 'Adding…' : 'Add to team'}</button>
+      <Button type="submit" disabled={add.busy || !email.trim()}>{add.busy ? 'Adding…' : 'Add to team'}</Button>
+      </CardContent>
+    </Card>
     </form>
   )
 }
@@ -65,19 +77,19 @@ function InvitationRow({ team, inv, onChanged }: { team: string; inv: Invitation
   }, [team, inv.id, onChanged])
   const revoke = useAction(revokeFn)
   return (
-    <tr>
-      <td data-label="Invited">
-        <span className="title">{inv.email}</span>
-        <div className="sub" title={fullTime(inv.created_at)}>
+    <TableRow className={stacked.row}>
+      <TableCell className={stacked.cell} data-label="Invited">
+        <span className="font-semibold">{inv.email}</span>
+        <div className={sub} title={fullTime(inv.created_at)}>
           {inv.invited_by ? `invited by ${inv.invited_by}, ` : 'invited '}{relativeTime(inv.created_at)}; expires {fullTime(inv.expires_at)}
         </div>
-      </td>
-      <td data-label="Role"><RoleChip role={inv.role} /></td>
-      <td data-label="Actions">
+      </TableCell>
+      <TableCell className={stacked.cell} data-label="Role"><RoleChip role={inv.role} /></TableCell>
+      <TableCell className={stacked.cell} data-label="Actions">
         <ConfirmButton label="Revoke" confirmLabel="Confirm revoke" disabled={revoke.busy} onConfirm={() => void revoke.run()} />
-        {revoke.error && <p className="field-error" role="alert" style={{ marginTop: 6 }}>{sentence(revoke.error)}</p>}
-      </td>
-    </tr>
+        {revoke.error && <p className="mt-1.5 mb-0 text-sm font-medium text-destructive" role="alert">{sentence(revoke.error)}</p>}
+      </TableCell>
+    </TableRow>
   )
 }
 
@@ -100,30 +112,30 @@ function MemberRow({ team, m, canManage, selfId, onChanged, onLeft }: { team: st
   const problem = setRole.error ?? remove.error
 
   return (
-    <tr>
-      <td data-label="Person">
-        <span className="title">{m.email}</span> {self && <span className="muted">(you)</span>}
-        {m.added_by && <div className="sub" title={fullTime(m.added_at)}>added by {m.added_by}, {relativeTime(m.added_at)}</div>}
-      </td>
-      <td data-label="Role">
+    <TableRow className={stacked.row}>
+      <TableCell className={stacked.cell} data-label="Person">
+        <span className="font-semibold">{m.email}</span> {self && <span className="muted">(you)</span>}
+        {m.added_by && <div className={sub} title={fullTime(m.added_at)}>added by {m.added_by}, {relativeTime(m.added_at)}</div>}
+      </TableCell>
+      <TableCell className={stacked.cell} data-label="Role">
         {canManage ? (
-          <select aria-label={`Role of ${m.email}`} value={m.role} disabled={setRole.busy} onChange={(e) => void setRole.run(e.target.value as TeamRole)}>
-            <option value="member">Member</option>
-            <option value="owner">Owner</option>
-          </select>
+          <NativeSelect aria-label={`Role of ${m.email}`} value={m.role} disabled={setRole.busy} onChange={(e) => void setRole.run(e.target.value as TeamRole)}>
+            <NativeSelectOption value="member">Member</NativeSelectOption>
+            <NativeSelectOption value="owner">Owner</NativeSelectOption>
+          </NativeSelect>
         ) : (
           <RoleChip role={m.role} />
         )}
-      </td>
-      <td data-label="Actions">
+      </TableCell>
+      <TableCell className={stacked.cell} data-label="Actions">
         {self ? (
           <ConfirmButton label="Leave team" confirmLabel="Confirm leave" disabled={remove.busy} onConfirm={() => void remove.run()} />
         ) : canManage ? (
           <ConfirmButton label="Remove" confirmLabel="Confirm remove" disabled={remove.busy} onConfirm={() => void remove.run()} />
         ) : null}
-        {problem && <p className="field-error" role="alert" style={{ marginTop: 6 }}>{sentence(problem)}</p>}
-      </td>
-    </tr>
+        {problem && <p className="mt-1.5 mb-0 text-sm font-medium text-destructive" role="alert">{sentence(problem)}</p>}
+      </TableCell>
+    </TableRow>
   )
 }
 
@@ -160,56 +172,62 @@ export function TeamPage() {
             <span><b>{team.projects.length}</b> {team.projects.length === 1 ? 'project' : 'projects'}</span>
           </p>
         </div>
-        <Link className="btn" to={`/?team=${team.name}`}>See this team&rsquo;s requests</Link>
+        <Button asChild variant="outline">
+          <Link className="no-underline" to={`/?team=${team.name}`}>See this team&rsquo;s requests</Link>
+        </Button>
       </div>
 
       {owners === 1 && canManage && (
         <Banner kind="info" title="This team has one owner.">{' '}A team always keeps at least one owner. Make someone else an owner before the current one leaves or steps down.</Banner>
       )}
 
-      <div className="panel flush">
-        <table className="table">
-          <thead>
-            <tr><th scope="col">Person</th><th scope="col">Role</th><th scope="col">Actions</th></tr>
-          </thead>
-          <tbody>
+      <Card className={stacked.card}>
+        <Table className={stacked.table}>
+          <TableHeader className={stacked.header}>
+            <TableRow className={stacked.row}><TableHead scope="col" className={stacked.head}>Person</TableHead><TableHead scope="col" className={stacked.head}>Role</TableHead><TableHead scope="col" className={stacked.head}>Actions</TableHead></TableRow>
+          </TableHeader>
+          <TableBody className={stacked.body}>
             {(team.members ?? []).map((m) => (
               <MemberRow key={m.user_id} team={team.name} m={m} canManage={canManage} selfId={me.id} onChanged={reload} onLeft={left} />
             ))}
-          </tbody>
-        </table>
-      </div>
+          </TableBody>
+        </Table>
+      </Card>
 
       {canManage && (team.invitations ?? []).length > 0 && (
-        <div className="panel flush">
-          <h2 style={{ padding: '16px 16px 0' }}>Invited, not joined yet</h2>
-          <table className="table">
-            <thead>
-              <tr><th scope="col">Invited</th><th scope="col">Role</th><th scope="col">Actions</th></tr>
-            </thead>
-            <tbody>
+        <Card className={stacked.card}>
+          <h2 className="p-4 text-base font-medium">Invited, not joined yet</h2>
+          <Table className={stacked.table}>
+            <TableHeader className={stacked.header}>
+              <TableRow className={stacked.row}><TableHead scope="col" className={stacked.head}>Invited</TableHead><TableHead scope="col" className={stacked.head}>Role</TableHead><TableHead scope="col" className={stacked.head}>Actions</TableHead></TableRow>
+            </TableHeader>
+            <TableBody className={stacked.body}>
               {(team.invitations ?? []).map((inv) => (
                 <InvitationRow key={inv.id} team={team.name} inv={inv} onChanged={reload} />
               ))}
-            </tbody>
-          </table>
-        </div>
+            </TableBody>
+          </Table>
+        </Card>
       )}
 
       {canManage && <AddMember team={team.name} onAdded={reload} />}
 
-      <div className="panel">
-        <h2>Projects</h2>
-        {team.projects.length === 0 ? (
-          <p className="muted">No projects yet. <Link to="/new">Request one</Link>.</p>
-        ) : (
-          <ul className="plain">
-            {team.projects.map((p) => (
-              <li key={p}><strong>{p}</strong> <span className="mono muted">{team.name}-{p}</span></li>
-            ))}
-          </ul>
-        )}
-      </div>
+      <Card>
+        <CardHeader>
+          <CardTitle role="heading" aria-level={2}>Projects</CardTitle>
+        </CardHeader>
+        <CardContent>
+          {team.projects.length === 0 ? (
+            <p className="muted m-0">No projects yet. <Link to="/new">Request one</Link>.</p>
+          ) : (
+            <ul className="m-0 grid list-none gap-2 p-0">
+              {team.projects.map((p) => (
+                <li key={p} className="border-l-2 pl-2.5"><strong>{p}</strong> <span className="mono muted">{team.name}-{p}</span></li>
+              ))}
+            </ul>
+          )}
+        </CardContent>
+      </Card>
     </>
   )
 }

@@ -12,13 +12,9 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/ui/card'
 import { Checkbox } from '@/ui/checkbox'
 import { Label } from '@/ui/label'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/ui/table'
+import { sub, stacked, titleLink } from '../table-styles'
 
 const active = (list?: RequestRecord[]) => !!list?.some((r) => r.status === 'awaiting_approval' || r.status === 'pending' || r.status === 'running')
-
-// On a narrow screen each row becomes a block, with the column name above each value.
-const cell =
-  'px-3.5 py-3 align-top whitespace-normal max-[720px]:block max-[720px]:py-1 max-[720px]:before:block max-[720px]:before:text-xs max-[720px]:before:tracking-wide max-[720px]:before:text-muted-foreground max-[720px]:before:uppercase max-[720px]:before:content-[attr(data-label)]'
-const sub = 'text-sm text-muted-foreground'
 
 export function RequestsPage() {
   const me = useMe()
@@ -73,22 +69,22 @@ export function RequestsPage() {
       )}
 
       {data && data.length > 0 && (
-        <Card className="gap-0 overflow-hidden py-0">
-          <Table className="max-[720px]:block">
-            <TableHeader className="bg-muted max-[720px]:hidden">
+        <Card className={stacked.card}>
+          <Table className={stacked.table}>
+            <TableHeader className={stacked.header}>
               <TableRow>
-                <TableHead scope="col" className="px-3.5">Progress</TableHead>
-                <TableHead scope="col" className="px-3.5">Team and projects</TableHead>
-                <TableHead scope="col" className="px-3.5">Blueprint</TableHead>
-                <TableHead scope="col" className="px-3.5">Submitted</TableHead>
+                <TableHead scope="col" className={stacked.head}>Progress</TableHead>
+                <TableHead scope="col" className={stacked.head}>Team and projects</TableHead>
+                <TableHead scope="col" className={stacked.head}>Blueprint</TableHead>
+                <TableHead scope="col" className={stacked.head}>Submitted</TableHead>
               </TableRow>
             </TableHeader>
-            <TableBody className="max-[720px]:block">
+            <TableBody className={stacked.body}>
               {data.map((r) => {
                 const p = progress(r)
                 return (
-                  <TableRow key={r.id} className="max-[720px]:block max-[720px]:py-2">
-                    <TableCell className={cell} data-label="Progress">
+                  <TableRow key={r.id} className={stacked.row}>
+                    <TableCell className={stacked.cell} data-label="Progress">
                       <div className="actions" style={{ flexWrap: 'nowrap' }}>
                         <StackGlyph rec={r} />
                         <div>
@@ -97,12 +93,12 @@ export function RequestsPage() {
                         </div>
                       </div>
                     </TableCell>
-                    <TableCell className={cell} data-label="Team and projects">
-                      <Link className="font-semibold text-foreground no-underline hover:underline" to={`/requests/${r.id}`}>{r.tenant}</Link>
+                    <TableCell className={stacked.cell} data-label="Team and projects">
+                      <Link className={titleLink} to={`/requests/${r.id}`}>{r.tenant}</Link>
                       <div className={sub}>{listProjects(r.payload.projects.map((x) => x.name))}{r.requested_by !== me.email && !everyone ? ` · by ${r.requested_by}` : ''}{r.developer_email && !everyone ? ` · for ${r.developer_email}` : ''}</div>
                     </TableCell>
-                    <TableCell className={cell} data-label="Blueprint">{r.blueprint}</TableCell>
-                    <TableCell className={cell} data-label="Submitted">
+                    <TableCell className={stacked.cell} data-label="Blueprint">{r.blueprint}</TableCell>
+                    <TableCell className={stacked.cell} data-label="Submitted">
                       <span title={fullTime(r.created_at)}>{relativeTime(r.created_at)}</span>
                       {everyone && <div className={sub}>{r.requested_by}{r.developer_email ? ` for ${r.developer_email}` : ''}</div>}
                     </TableCell>
