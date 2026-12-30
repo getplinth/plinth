@@ -9,7 +9,7 @@ home: https://github.com/getplinth/plinth
 icon: https://raw.githubusercontent.com/getplinth/plinth/main/docs/img/plinth.svg
 maintainers:
   - name: Plinth maintainers
-    url: https://github.com/getplinth/plinth/blob/main/MAINTAINERS.md
+    url: https://github.com/getplinth/plinth
 sources:
   - https://github.com/getplinth/plinth
 keywords: [platform-engineering, onboarding, developer-portal, self-service]
