@@ -136,7 +136,7 @@ export function RequestPage() {
               {retry.busy ? 'Retrying…' : 'Retry failed steps'}
             </Button>
           )}
-          {rec.status === 'failed' && me.role === 'admin' && !releasing && (
+          {rec.status === 'failed' && (me.role === 'admin' || me.role === 'engineer') && !releasing && (
             <Button variant="outline" onClick={() => setReleasing(true)}>Give up…</Button>
           )}
         </div>
@@ -150,22 +150,22 @@ export function RequestPage() {
       {rec.status === 'awaiting_approval' && (
         <Banner kind="warn" title="Waiting for approval.">
           {' '}
-          This blueprint needs an administrator to approve the request before anything is set up. Nothing has been created yet.
-          {me.role === 'admin' && rec.requested_by !== me.email && (
+          This blueprint needs an administrator or platform engineer to approve the request before anything is set up. Nothing has been created yet.
+          {(me.role === 'admin' || me.role === 'engineer') && rec.requested_by !== me.email && (
             <> <Link to="/admin/approvals">Review it in Approvals.</Link></>
           )}
-          {me.role === 'admin' && rec.requested_by === me.email && <> Because you asked for it, another administrator has to approve it.</>}
+          {(me.role === 'admin' || me.role === 'engineer') && rec.requested_by === me.email && <> Because you asked for it, another administrator or platform engineer has to approve it.</>}
         </Banner>
       )}
       {rec.status === 'rejected' && (
-        <Banner title={`Rejected by ${rec.decided_by ?? 'an administrator'}.`}>
+        <Banner title={`Rejected by ${rec.decided_by ?? 'an approver'}.`}>
           {' '}
           {rec.decision_note ? <>Their reason: “{rec.decision_note}” </> : null}
           Nothing was set up. Change the request and submit it again.
         </Banner>
       )}
       {rec.status === 'abandoned' && (
-        <Banner kind="info" title={`Given up by ${rec.decided_by ?? 'an administrator'}.`}>
+        <Banner kind="info" title={`Given up by ${rec.decided_by ?? 'an approver'}.`}>
           {' '}
           {rec.decision_note ? <>Reason: “{rec.decision_note}” </> : null}
           The names are free again. What the steps below had already created was not removed.

@@ -25,7 +25,7 @@ For UI development run `make demo` in one terminal and `cd web && npm run dev` i
 | Teams | everyone | the teams you belong to (administrators can show every team); a team page lists its people and projects, and lets owners add people by e-mail, change roles, remove people, with **Leave team** for yourself |
 | Request detail | owner, admins | every step as a course of stone, live while it runs; the reason for a failure; **Retry failed steps** |
 | New request | everyone | choose a blueprint (the form says when one needs approval), name the team, add projects; shows the exact names that will be created before you submit |
-| Approvals | admins | requests waiting for a decision, what each would create, with Approve and Reject (a reason is required to reject); the navigation shows how many wait for you |
+| Approvals | admins, platform engineers | requests waiting for a decision, what each would create, with Approve and Reject (a reason is required to reject); the navigation shows how many wait for you |
 | Integrations | admins | add, check, replace and delete connections to Git, registry, clusters and databases |
 | Blueprints | admins | combine integrations into what developers can request |
 | Notifications | admins | which channels are on, a **Send a test message** button, and the latest e-mails and webhook calls with their outcome and reason |

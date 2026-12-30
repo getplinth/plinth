@@ -301,7 +301,7 @@ func TestNotifications(t *testing.T) {
 	t.Run("approval: administrators are asked, the requester is told", func(t *testing.T) {
 		id := submit(alice, "gated", "notif", "gated-app")
 		drain()
-		for _, who := range []string{"admin@example.test", "ada@example.test"} {
+		for _, who := range []string{"admin@example.test", "ada@example.test", "erin@example.test"} {
 			m, ok := find("Approval needed: gated-app for team notif", who)
 			if !ok || !strings.Contains(m.Body, "https://plinth.example.com/admin/approvals") || !strings.Contains(m.Body, "alice@example.test") {
 				t.Errorf("approval request for %s: %v", who, ok)

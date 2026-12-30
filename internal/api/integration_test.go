@@ -688,7 +688,7 @@ func TestApplication(t *testing.T) {
 			t.Errorf("own team: %q", m)
 		}
 
-		// An engineer sees and retries everyone's requests, but decides and administers nothing.
+		// An engineer sees and retries everyone's requests, but administers nothing.
 		world.mu.Lock()
 		world.failNS["team-g-app"] = true
 		world.mu.Unlock()
@@ -703,13 +703,26 @@ func TestApplication(t *testing.T) {
 		if !strings.Contains(raw, theirs) {
 			t.Errorf("engineer's list of everything: %v", all)
 		}
+		// Only engineers and administrators decide.
 		for _, action := range []string{"approve", "reject", "release"} {
-			e.expect(403, eng, "POST", "/api/v1/requests/"+theirs+"/"+action, `{"note":"because"}`)
+			e.expect(403, dev, "POST", "/api/v1/requests/"+theirs+"/"+action, `{"note":"because"}`)
 		}
 		e.expect(403, eng, "GET", "/api/v1/integrations", nil)
 		e.expect(403, eng, "GET", "/api/v1/local-users", nil)
 		e.expect(404, eng, "POST", "/api/v1/tenants/team-g/members", `{"email":"erin@example.test"}`)
 		e.expect(202, eng, "POST", "/api/v1/requests/"+theirs+"/retry", nil)
+
+		// An engineer gives up a failed request, which frees its names.
+		world.mu.Lock()
+		world.failNS["team-h-app"] = true
+		world.mu.Unlock()
+		v, _ = e.expect(202, e.alice(), "POST", "/api/v1/requests", `{"blueprint":"standard","tenant":"team-h","projects":[{"name":"app"}]}`)
+		stuck := get(v, "id").(string)
+		e.waitStatus(e.alice(), stuck, "failed")
+		got, _ := e.expect(200, eng, "POST", "/api/v1/requests/"+stuck+"/release", `{"note":"cleaned up by hand"}`)
+		if get(got, "status") != "abandoned" {
+			t.Errorf("released by an engineer: %v", get(got, "status"))
+		}
 		e.waitStatus(eng, theirs, "succeeded")
 	})
 
@@ -1093,6 +1106,30 @@ func TestApprovals(t *testing.T) {
 		}
 		if !strings.Contains(raw, "checked with finance") || !strings.Contains(raw, "Use the shared database instead.") {
 			t.Error("the decision notes are missing from the audit log")
+		}
+	})
+
+	t.Run("a platform engineer approves and rejects, but not their own", func(t *testing.T) {
+		v, _ := e.expect(201, e.admin(), "POST", "/api/v1/local-users", map[string]string{"username": "erin", "role": "engineer", "email": "erin@example.test"})
+		temp := get(v, "temporary_password").(string)
+		eng := e.mustLogin("erin", temp).Token
+		e.expect(204, eng, "POST", "/api/v1/auth/password", map[string]string{"current_password": temp, "new_password": secret(t)})
+
+		_, m := submit(e.alice(), "sensitive", "team-eng", "yes")
+		id := idOf(m)
+		if code, raw := decide(eng, id, "approve", ""); code != 200 {
+			t.Fatalf("approve: %d %s", code, raw)
+		}
+		e.waitStatus(eng, id, "succeeded")
+
+		_, m = submit(e.alice(), "sensitive", "team-eng", "no")
+		if code, raw := decide(eng, idOf(m), "reject", "too big"); code != 200 {
+			t.Fatalf("reject: %d %s", code, raw)
+		}
+
+		_, m = submit(eng, "sensitive", "team-erin", "own")
+		if code, raw := decide(eng, idOf(m), "approve", ""); code != 403 {
+			t.Fatalf("own request: %d %s", code, raw)
 		}
 	})
 }

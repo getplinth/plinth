@@ -69,7 +69,7 @@ function ApprovalCard({ rec, onDecided }: { rec: RequestRecord; onDecided: (mess
             <Input id={noteId} type="text" value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} placeholder="Why, or what to change" autoComplete="off" />
             <p className="m-0 text-sm text-muted-foreground">The requester sees this, and it is kept in the audit log.</p>
           </div>
-          {own && <Banner kind="info" title="You asked for this one.">{' '}Another administrator has to approve it. You can still reject it.</Banner>}
+          {own && <Banner kind="info" title="You asked for this one.">{' '}Another administrator or platform engineer has to approve it. You can still reject it.</Banner>}
           <div className="flex flex-wrap gap-2">
             <Button disabled={decide.busy || own} onClick={() => void decide.run('approve')}>Approve</Button>
             <Button variant="destructive" disabled={decide.busy || note.trim().length < 3} onClick={() => void decide.run('reject')}>Reject</Button>
@@ -97,7 +97,7 @@ export function ApprovalsPage() {
       <div className="page-head">
         <div>
           <h1>Approvals</h1>
-          <p className="sub">Requests for blueprints that need an administrator's approval. Nothing is set up until you approve.</p>
+          <p className="sub">Requests for blueprints that need approval. Nothing is set up until you approve.</p>
         </div>
       </div>
       {message && <Banner kind="info">{message}</Banner>}

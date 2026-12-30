@@ -32,7 +32,7 @@ var (
 	// ErrLeaseLost means another worker took over the request; the caller
 	// must stop working on it and must not record an outcome.
 	ErrLeaseLost = errors.New("request lease lost")
-	// ErrSelfApproval: nobody approves their own request, administrators included.
+	// ErrSelfApproval: nobody approves their own request, whatever their role.
 	ErrSelfApproval = errors.New("you cannot approve your own request")
 )
 

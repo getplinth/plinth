@@ -415,21 +415,23 @@ type Decision struct {
 	ActorID    string
 	ActorEmail string
 	ActorAdmin bool
-	Note       string
+	// ActorApprover: an administrator or platform engineer.
+	ActorApprover bool
+	Note          string
 }
 
 // DecideRequest records a decision on a request that is awaiting approval,
 // atomically (a request can be decided once):
-//   - approve: administrators only, and never the requester (ErrSelfApproval);
-//     the request goes to the queue;
-//   - reject: administrators only; the request ends as rejected;
+//   - approve: administrators and platform engineers, never the requester
+//     (ErrSelfApproval); the request goes to the queue;
+//   - reject: administrators and platform engineers; the request ends as rejected;
 //   - cancel: the requester or an administrator; the request ends as cancelled.
 //
 // Rejecting or cancelling releases the names the request reserved, so another
 // tenant can use them. The decision and its note are written to the audit log.
 //
-// Release is the one decision on a failed request: administrators only, and
-// it needs a note. It ends the request as abandoned and frees its names, but
+// Release is the one decision on a failed request: administrators and platform
+// engineers, and it needs a note. It ends the request as abandoned and frees its names, but
 // removes nothing the request had already created in other systems, and the
 // audit entry lists the steps that had run so someone can clean up. Until that
 // is done a team that reuses the names would adopt the leftovers.
@@ -459,7 +461,7 @@ func (s *Store) DecideRequest(ctx context.Context, id string, d Decision) (Reque
 	var detail = map[string]any{"note": d.Note}
 	switch d.Action {
 	case DecisionRelease:
-		if !d.ActorAdmin {
+		if !d.ActorApprover {
 			return RequestRecord{}, ErrForbidden
 		}
 		next = StatusAbandoned
@@ -482,7 +484,7 @@ func (s *Store) DecideRequest(ctx context.Context, id string, d Decision) (Reque
 		sort.Strings(ran)
 		detail["left_in_place"] = ran
 	case DecisionApprove:
-		if !d.ActorAdmin {
+		if !d.ActorApprover {
 			return RequestRecord{}, ErrForbidden
 		}
 		if requester == d.ActorID {
@@ -490,7 +492,7 @@ func (s *Store) DecideRequest(ctx context.Context, id string, d Decision) (Reque
 		}
 		next = StatusPending
 	case DecisionReject:
-		if !d.ActorAdmin {
+		if !d.ActorApprover {
 			return RequestRecord{}, ErrForbidden
 		}
 		next = StatusRejected

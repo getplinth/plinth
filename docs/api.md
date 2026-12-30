@@ -52,7 +52,7 @@ Every call except health, version, `GET /config` and `POST /auth/login` needs `A
 | Role | Who | Can |
 |---|---|---|
 | `admin` (Platform Admin) | a password account with the role, or a member of the provider's administrator group | manage integrations and blueprints, users and sign-in, read the audit log, see and retry anyone's requests |
-| `engineer` (Platform Engineer) | a password account with the role, or a member of the provider's engineer group (if one is set) | submit requests for any team, on behalf of a developer with `developer_email`; see and retry anyone's requests. No approving, no administration |
+| `engineer` (Platform Engineer) | a password account with the role, or a member of the provider's engineer group (if one is set) | submit requests for any team, on behalf of a developer with `developer_email`; see and retry anyone's requests; approve, reject and give up requests. No administration |
 | `user` (Developer) | everyone else | list blueprints (as a summary), submit requests, see and retry **their own** requests |
 
 For identity providers the role is refreshed from the token on every call, so removing someone from the administrator or engineer group takes effect at once. For password accounts an administrator sets it.
@@ -112,10 +112,10 @@ Any OpenID Connect provider works (Keycloak, Microsoft Entra ID, Okta, Auth0, Go
 | `DELETE /api/v1/tenants/{name}/invitations/{id}` | owner, admin | revoke an open invitation (`204`) |
 | `PUT`, `DELETE /api/v1/tenants/{name}/members/{user}` | owner, admin (anyone can DELETE themselves) | change a role / remove or leave |
 | `POST /api/v1/requests/{id}/retry` | owner or admin | re-queue a failed request; finished steps are not repeated |
-| `POST /api/v1/requests/{id}/approve` | admin, never the requester | release a request that is awaiting approval (optional `note`) |
-| `POST /api/v1/requests/{id}/reject` | admin | refuse it; a `note` of at least 3 characters is required |
+| `POST /api/v1/requests/{id}/approve` | admin or engineer, never the requester | release a request that is awaiting approval (optional `note`) |
+| `POST /api/v1/requests/{id}/reject` | admin or engineer | refuse it; a `note` of at least 3 characters is required |
 | `POST /api/v1/requests/{id}/cancel` | owner or admin | withdraw a request that is awaiting approval |
-| `POST /api/v1/requests/{id}/release` | admin | give up a failed request and free its names; a `note` of at least 3 characters is required. Nothing it created is removed |
+| `POST /api/v1/requests/{id}/release` | admin or engineer | give up a failed request and free its names; a `note` of at least 3 characters is required. Nothing it created is removed |
 | `GET /api/v1/notifications` | admin | which channels are on and the latest notifications with their state (`waiting`, `sent`, `failed`) and reason |
 | `POST /api/v1/notifications/test` | admin | queue a test message to every channel; the e-mail goes to you (`202`; `409` when no channel is configured) |
 | `GET /api/v1/audit` | admin | who did what |
@@ -126,7 +126,7 @@ Any OpenID Connect provider works (Keycloak, Microsoft Entra ID, Okta, Auth0, Go
 stateDiagram-v2
   [*] --> awaiting_approval: submitted to a blueprint that needs approval
   [*] --> pending: submitted to any other blueprint
-  awaiting_approval --> pending: approved by another administrator
+  awaiting_approval --> pending: approved by another administrator or engineer
   awaiting_approval --> rejected: rejected, with a reason
   awaiting_approval --> cancelled: withdrawn by the requester or an administrator
   pending --> running: a worker claims it (lease)
@@ -147,7 +147,7 @@ A worker claims a request with a lease (`FOR UPDATE SKIP LOCKED`) and renews it 
 
 A request reserves the names it will create (team and project, which together give a namespace, registry project and Git path that are unique across all teams) the moment it is submitted. Rejecting or withdrawing a request frees them. A request that **fails** keeps them, because it can be retried and nobody else should take what it half-built.
 
-If a failed request will never be fixed, an administrator can **release** it (the *Give up…* button on the request, or `POST /requests/{id}/release`). The request ends as `abandoned` and the names are free for anyone.
+If a failed request will never be fixed, an administrator or platform engineer can **release** it (the *Give up…* button on the request, or `POST /requests/{id}/release`). The request ends as `abandoned` and the names are free for anyone.
 
 - **Nothing is deleted.** Plinth does not remove the repository, registry project, namespace or database the request had already created, because it cannot tell what is safe to delete. The steps run or tried are shown before confirming and written to the audit entry (`left_in_place`). Clean them up first: the setup steps are idempotent, so a team that later uses the same names adopts whatever is still there, including another team's leftover data.
 - **Why only administrators, and why a reason.** Because of the above. The reason (3 to 500 characters) goes in the audit log, with who did it.
@@ -169,6 +169,8 @@ A team (tenant) has **owners** and **members**. The first request for a new team
 | Add, remove, change roles | yes | yes | no (403); can **leave** | no |
 | Approve a request | yes (not their own) | no | no | no |
 
+Platform engineers can also approve (not their own), reject and give up requests, whatever their place in the team.
+
 - **Adding people.** By e-mail address, compared without regard to case. Someone who already has an account is added at once (`201`). Someone who has never signed in gets an **invitation** (`202`): they join, with the invited role, the first time they sign in with that address. With [e-mail notifications](#notifications) on, the invitation is mailed to them; otherwise the owner has to tell them. If two accounts share one address it refuses (409) rather than guess.
 - **Invitations.** Open for 30 days, at most 50 per team, one per address (inviting again renews it and can change the role). Only owners and administrators see them. They can be revoked, and an expired one grants nothing.
 - **E-mail must be verified.** An address only counts when the identity provider says it verified it (`email_verified`). Otherwise anyone able to register an account with someone else's address at a permissive provider could claim their invitation. An unverified account is never matched by e-mail, so adding it creates an invitation instead; it joins once the provider verifies the address. If your provider only allows addresses it controls but omits the claim, set `PLINTH_TRUST_UNVERIFIED_EMAIL=true` (Helm: `config.oidc.trustUnverifiedEmail`); Plinth logs a warning at startup when it is on. Accounts that existed before invitations count as unverified until their next sign-in.
@@ -188,14 +190,14 @@ A tier is the size of a project: how many pods a namespace may run, the namespac
 
 ## Approval
 
-A blueprint can be marked **needs approval** (`requires_approval`). Requests for it are validated and stored as usual, but wait in `awaiting_approval`: no worker picks them up and no system is contacted until an administrator approves.
+A blueprint can be marked **needs approval** (`requires_approval`). Requests for it are validated and stored as usual, but wait in `awaiting_approval`: no worker picks them up and no system is contacted until an administrator or platform engineer approves.
 
-- **Four eyes.** Nobody approves their own request, administrators included (`403`, "another administrator has to"). With a single administrator, such a blueprint cannot be used by that administrator; add a second one.
+- **Four eyes.** Nobody approves their own request, whatever their role (`403`, "another administrator or platform engineer has to"). With a single administrator and no engineer, that administrator cannot use such a blueprint; add a second approver.
 - **Reasons.** A rejection needs a reason (3 to 500 characters), which the requester sees. Approvals and withdrawals may carry a note. Notes are kept in the audit log, together with who decided.
-- **Decided once.** A decision is atomic: if two administrators approve at the same moment, one gets `200` and the other `409`. A decided request cannot be decided again.
+- **Decided once.** A decision is atomic: if two people approve at the same moment, one gets `200` and the other `409`. A decided request cannot be decided again.
 - **Names are released.** While a request waits, the names it would create are reserved, as for any request. Rejecting or withdrawing it frees them.
 - **What was approved is what runs.** A request's content cannot be edited after submission. The blueprint, however, is read when the request runs, so changing a blueprint between approval and execution changes what is set up; review blueprint changes like any other change.
-- **Visibility.** Administrators list the queue with `GET /api/v1/requests?all=true&status=awaiting_approval`. The requester sees the state and the verdict on their own request.
+- **Visibility.** Administrators and engineers list the queue with `GET /api/v1/requests?all=true&status=awaiting_approval`. The requester sees the state and the verdict on their own request.
 
 ## Notifications
 
@@ -218,7 +220,7 @@ flowchart LR
 | Event | E-mail goes to | Webhook |
 |---|---|---|
 | `invitation.created` | the invited address | yes |
-| `request.awaiting_approval` | every administrator except the requester | yes |
+| `request.awaiting_approval` | every administrator and platform engineer except the requester | yes |
 | `request.approved`, `request.rejected` | the requester (a rejection carries the reason) | yes |
 | `request.succeeded`, `request.failed` | the requester (a failure names the step that stopped) | yes |
 | `request.abandoned` | nobody | yes |

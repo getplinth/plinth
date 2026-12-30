@@ -381,7 +381,7 @@ func (s *Server) decide(action string) handlerFunc {
 			return
 		}
 		out, err := s.d.Store.DecideRequest(r.Context(), rec.ID, store.Decision{
-			Action: action, ActorID: c.ID, ActorEmail: c.Email, ActorAdmin: c.isAdmin(), Note: note,
+			Action: action, ActorID: c.ID, ActorEmail: c.Email, ActorAdmin: c.isAdmin(), ActorApprover: c.worksAcrossTeams(), Note: note,
 		})
 		if err != nil {
 			s.storeError(w, err)

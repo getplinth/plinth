@@ -45,7 +45,7 @@ func (s *Server) storeError(w http.ResponseWriter, err error) {
 	case errors.Is(err, store.ErrAmbiguousEmail):
 		writeErr(w, http.StatusConflict, "more than one account has that e-mail address, so it cannot identify one person: ask an administrator")
 	case errors.Is(err, store.ErrSelfApproval):
-		writeErr(w, http.StatusForbidden, store.ErrSelfApproval.Error()+"; another administrator has to")
+		writeErr(w, http.StatusForbidden, store.ErrSelfApproval.Error()+"; another administrator or platform engineer has to")
 	case errors.Is(err, store.ErrForbidden):
 		writeErr(w, http.StatusForbidden, "you do not have permission to do this")
 	case errors.Is(err, store.ErrLastAdmin):

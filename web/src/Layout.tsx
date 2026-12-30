@@ -35,8 +35,9 @@ export function Layout() {
   const [open, setOpen] = useState(false)
   const { pathname } = useLocation()
   useEffect(() => setOpen(false), [pathname])
-  // Admins see how many requests are waiting for them. A failed check just hides the number.
-  const waiting = useLoad(async (s) => (me.role === 'admin' ? (await api<RequestRecord[]>(waitingPath, { signal: s })).filter((r) => r.requested_by !== me.email).length : 0), [me.role], () => 20000)
+  const approver = me.role === 'admin' || me.role === 'engineer'
+  // Admins and engineers see how many requests are waiting for them. A failed check just hides the number.
+  const waiting = useLoad(async (s) => (approver ? (await api<RequestRecord[]>(waitingPath, { signal: s })).filter((r) => r.requested_by !== me.email).length : 0), [me.role], () => 20000)
   const count = waiting.data ?? 0
   const reloadWaiting = waiting.reload
   useEffect(() => {
@@ -63,12 +64,16 @@ export function Layout() {
           <Item to="/" icon={List} label="Requests" end />
           <Item to="/new" icon={Plus} label="New request" />
           <Item to="/teams" icon={Users} label="Teams" />
-          {me.role === 'admin' && (
+          {approver && (
             <>
               <Group>Operate</Group>
               <Item to="/admin/approvals" icon={CircleCheck} label="Approvals" name={count > 0 ? `Approvals, ${count} waiting for you` : 'Approvals'}>
                 {count > 0 && <Badge className="ml-auto" aria-hidden="true">{count}</Badge>}
               </Item>
+            </>
+          )}
+          {me.role === 'admin' && (
+            <>
               <Group>Configure</Group>
               <Item to="/admin/integrations" icon={Plug} label="Integrations" />
               <Item to="/admin/blueprints" icon={LayoutTemplate} label="Blueprints" />
