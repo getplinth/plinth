@@ -69,9 +69,9 @@ func (s *Store) enqueue(ctx context.Context, tx pgx.Tx, event string, data map[s
 	return nil
 }
 
-// adminEmails lists administrators' addresses, leaving out one person (the requester).
-func adminEmails(ctx context.Context, tx pgx.Tx, except string) ([]string, error) {
-	rows, err := tx.Query(ctx, `SELECT email FROM users WHERE role = 'admin' AND email LIKE '%@%' AND lower(email) <> lower($1) ORDER BY email`, except)
+// approverEmails lists the addresses of administrators and platform engineers, leaving out one person (the requester).
+func approverEmails(ctx context.Context, tx pgx.Tx, except string) ([]string, error) {
+	rows, err := tx.Query(ctx, `SELECT email FROM users WHERE role IN ('admin', 'engineer') AND email LIKE '%@%' AND lower(email) <> lower($1) ORDER BY email`, except)
 	if err != nil {
 		return nil, err
 	}
@@ -148,11 +148,11 @@ func (s *Store) notifyRequest(ctx context.Context, tx pgx.Tx, event, requestID s
 	var to []string
 	switch event {
 	case EventAwaitingApproval:
-		admins, err := adminEmails(ctx, tx, requester)
+		approvers, err := approverEmails(ctx, tx, requester)
 		if err != nil {
 			return err
 		}
-		to = admins
+		to = approvers
 	case EventApproved, EventRejected, EventSucceeded, EventFailed:
 		to = []string{requester}
 		if developer != "" && !strings.EqualFold(developer, requester) {

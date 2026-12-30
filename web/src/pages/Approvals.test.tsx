@@ -100,7 +100,7 @@ describe('Approvals queue', () => {
     open()
     const own = await screen.findByRole('article', { name: /mine/ })
     expect(within(own).getByRole('button', { name: 'Approve' })).toBeDisabled()
-    expect(within(own).getByText(/Another administrator has to approve it/)).toBeInTheDocument()
+    expect(within(own).getByText(/Another administrator or platform engineer has to approve it/)).toBeInTheDocument()
   })
 
   it('says so when nothing is waiting', async () => {

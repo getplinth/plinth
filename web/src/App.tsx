@@ -46,6 +46,20 @@ function AdminOnly({ children }: { children: JSX.Element }) {
   return children
 }
 
+function ApproverOnly({ children }: { children: JSX.Element }) {
+  const me = useMe()
+  if (me.role !== 'admin' && me.role !== 'engineer') {
+    return (
+      <Empty title="Administrators and platform engineers only">
+        <p>Your account can request projects but cannot approve them.</p>
+        <Button asChild variant="outline">
+          <Link className="no-underline" to="/">Back to requests</Link>
+        </Button></Empty>
+    )
+  }
+  return children
+}
+
 function NotFound() {
   return (
     <Empty title="That page doesn't exist">
@@ -69,7 +83,7 @@ export function App() {
           <Route path="teams/:name" element={<TeamPage />} />
           <Route path="requests/:id" element={<RequestPage />} />
           <Route path="requests" element={<Navigate to="/" replace />} />
-          <Route path="admin/approvals" element={<AdminOnly><ApprovalsPage /></AdminOnly>} />
+          <Route path="admin/approvals" element={<ApproverOnly><ApprovalsPage /></ApproverOnly>} />
           <Route path="admin/integrations" element={<AdminOnly><IntegrationsPage /></AdminOnly>} />
           <Route path="admin/blueprints" element={<AdminOnly><BlueprintsPage /></AdminOnly>} />
           <Route path="admin/tiers" element={<AdminOnly><TiersPage /></AdminOnly>} />

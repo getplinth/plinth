@@ -110,9 +110,9 @@ func New(d Deps) http.Handler {
 	mux.Handle("DELETE /api/v1/blueprints/{name}", s.admin(s.deleteBlueprint))
 	mux.Handle("PUT /api/v1/quota-tiers/{name}", s.admin(s.putTier))
 	mux.Handle("DELETE /api/v1/quota-tiers/{name}", s.admin(s.deleteTier))
-	mux.Handle("POST /api/v1/requests/{id}/approve", s.admin(s.decide(store.DecisionApprove)))
-	mux.Handle("POST /api/v1/requests/{id}/reject", s.admin(s.decide(store.DecisionReject)))
-	mux.Handle("POST /api/v1/requests/{id}/release", s.admin(s.decide(store.DecisionRelease)))
+	mux.Handle("POST /api/v1/requests/{id}/approve", s.approver(s.decide(store.DecisionApprove)))
+	mux.Handle("POST /api/v1/requests/{id}/reject", s.approver(s.decide(store.DecisionReject)))
+	mux.Handle("POST /api/v1/requests/{id}/release", s.approver(s.decide(store.DecisionRelease)))
 	mux.Handle("GET /api/v1/audit", s.admin(s.listAudit))
 	mux.Handle("GET /api/v1/local-users", s.admin(s.listLocalUsers))
 	mux.Handle("POST /api/v1/local-users", s.admin(s.createLocalUser))
@@ -252,6 +252,18 @@ func (s *Server) admin(h handlerFunc) http.Handler {
 	return s.user(func(w http.ResponseWriter, r *http.Request, c caller) {
 		if !c.isAdmin() {
 			writeErr(w, http.StatusForbidden, "administrator role required")
+			return
+		}
+		h(w, r, c)
+	})
+}
+
+// approver lets through those who decide on requests: administrators and
+// platform engineers.
+func (s *Server) approver(h handlerFunc) http.Handler {
+	return s.user(func(w http.ResponseWriter, r *http.Request, c caller) {
+		if !c.worksAcrossTeams() {
+			writeErr(w, http.StatusForbidden, "administrator or platform engineer role required")
 			return
 		}
 		h(w, r, c)

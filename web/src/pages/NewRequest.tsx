@@ -95,7 +95,7 @@ export function NewRequestPage() {
           </CardHeader>
           <CardContent>
           <div className={pair}>
-            <Field id="blueprint" label="Blueprint" error={shown.blueprint} hint={bp ? `Sets up ${bp.environments.join(', ')}${bp.has_registry ? ', with a container registry' : ''}.${bp.requires_approval ? ' An administrator has to approve it first.' : ''}` : 'The combination of systems your projects are created in.'}>
+            <Field id="blueprint" label="Blueprint" error={shown.blueprint} hint={bp ? `Sets up ${bp.environments.join(', ')}${bp.has_registry ? ', with a container registry' : ''}.${bp.requires_approval ? ' An administrator or platform engineer has to approve it first.' : ''}` : 'The combination of systems your projects are created in.'}>
               <NativeSelect className="w-full" id="blueprint" value={form.blueprint} onChange={(e) => setForm({ ...form, blueprint: e.target.value, projects: form.projects.map((p) => ({ ...p, useDb: false, useTemplate: true })) })} {...describe('blueprint', shown.blueprint)}>
                 <NativeSelectOption value="">Choose a blueprint…</NativeSelectOption>
                 {blueprints.data?.map((b) => (

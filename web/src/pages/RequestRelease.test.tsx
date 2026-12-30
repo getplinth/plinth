@@ -7,7 +7,7 @@ import type { RequestRecord } from '../types'
 type Call = { path: string; method: string; body?: unknown }
 const calls: Call[] = []
 let rec: RequestRecord
-let me = { id: 'u-root', email: 'root@example.test', role: 'admin' as 'admin' | 'user' }
+let me = { id: 'u-root', email: 'root@example.test', role: 'admin' as 'admin' | 'engineer' | 'user' }
 
 vi.mock('../api', () => ({
   api: vi.fn(async (path: string, opts: { method?: string; body?: unknown } = {}) => {
@@ -44,6 +44,12 @@ beforeEach(() => {
 })
 
 describe('giving up a failed request', () => {
+  it('is offered to platform engineers', async () => {
+    me = { id: 'u-erin', email: 'erin@example.test', role: 'engineer' }
+    open()
+    expect(await screen.findByRole('button', { name: 'Give up…' })).toBeInTheDocument()
+  })
+
   it('is offered to administrators, warns about leftovers and needs a reason', async () => {
     const user = userEvent.setup()
     open()

@@ -114,7 +114,7 @@ function Editor({ existing, integrations, onDone, onCancel }: { existing?: Bluep
       </div>
 
       <CheckRow id="bp-approval" checked={f.approval} onChange={(on) => setF({ ...f, approval: on })} title="Needs approval">
-        Requests wait until an administrator other than the requester approves them. Nothing is set up before then.
+        Requests wait until an administrator or platform engineer other than the requester approves them. Nothing is set up before then.
       </CheckRow>
 
       <div className="mb-3.5 grid gap-1.5">
