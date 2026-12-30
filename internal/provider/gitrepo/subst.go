@@ -1,4 +1,4 @@
-package gitea
+package gitrepo
 
 import (
 	"bytes"
@@ -22,7 +22,7 @@ func substitute(dir string, files []string, vars map[string]string) ([]string, e
 	keys := make([]string, 0, len(vars))
 	for k := range vars {
 		if k == "" {
-			return nil, fmt.Errorf("gitea: empty template variable name")
+			return nil, fmt.Errorf("empty template variable name")
 		}
 		keys = append(keys, k)
 	}
