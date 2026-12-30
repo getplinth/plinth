@@ -1131,6 +1131,22 @@ func TestApprovals(t *testing.T) {
 		if code, raw := decide(eng, idOf(m), "approve", ""); code != 403 {
 			t.Fatalf("own request: %d %s", code, raw)
 		}
+
+		// The audit log names the request, not just its id.
+		log, _ := e.expect(200, e.admin(), "GET", "/api/v1/audit?limit=500", nil)
+		found := false
+		for _, entry := range log.([]any) {
+			if get(entry, "action") != "request.approve" || get(entry, "target") != id {
+				continue
+			}
+			found = true
+			if get(entry, "team") != "team-eng" || fmt.Sprint(get(entry, "projects")) != "[yes]" {
+				t.Errorf("audit names: %v %v", get(entry, "team"), get(entry, "projects"))
+			}
+		}
+		if !found {
+			t.Error("the approval is not in the audit log")
+		}
 	})
 }
 

@@ -12,6 +12,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/getplinth/plinth/internal/naming"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -190,6 +191,10 @@ type AuditEntry struct {
 	Action string          `json:"action"`
 	Target string          `json:"target"`
 	Detail json.RawMessage `json:"detail,omitempty"`
+	// Team and Projects name the request a "request.*" entry is about. They
+	// are looked up when the log is read, not stored in it.
+	Team     string   `json:"team,omitempty"`
+	Projects []string `json:"projects,omitempty"`
 }
 
 func audit(ctx context.Context, e execer, actor, action, target string, detail any) error {
@@ -211,7 +216,12 @@ func (s *Store) ListAudit(ctx context.Context, limit int) ([]AuditEntry, error) 
 	if limit <= 0 || limit > 1000 {
 		limit = 100
 	}
-	rows, err := s.pool.Query(ctx, `SELECT id, at, actor, action, target, coalesce(detail, 'null'::jsonb) FROM audit_log ORDER BY id DESC LIMIT $1`, limit)
+	rows, err := s.pool.Query(ctx, `SELECT a.id, a.at, a.actor, a.action, a.target, coalesce(a.detail, 'null'::jsonb),
+			coalesce(t.name, ''), ARRAY(SELECT coalesce(p->>'name', '') FROM jsonb_array_elements(r.payload->'projects') p)
+		FROM audit_log a
+		LEFT JOIN requests r ON a.action LIKE 'request.%' AND r.id::text = a.target
+		LEFT JOIN tenants t ON t.id = r.tenant_id
+		ORDER BY a.id DESC LIMIT $1`, limit)
 	if err != nil {
 		return nil, err
 	}
@@ -219,8 +229,11 @@ func (s *Store) ListAudit(ctx context.Context, limit int) ([]AuditEntry, error) 
 	var out []AuditEntry
 	for rows.Next() {
 		var e AuditEntry
-		if err := rows.Scan(&e.ID, &e.At, &e.Actor, &e.Action, &e.Target, &e.Detail); err != nil {
+		if err := rows.Scan(&e.ID, &e.At, &e.Actor, &e.Action, &e.Target, &e.Detail, &e.Team, &e.Projects); err != nil {
 			return nil, err
+		}
+		for i, p := range e.Projects {
+			e.Projects[i] = naming.Normalize(p)
 		}
 		out = append(out, e)
 	}
