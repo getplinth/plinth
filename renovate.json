@@ -9,7 +9,7 @@
     "dependencies"
   ],
   "schedule": [
-    "before 6am on monday"
+    "before 6am on the first day of the month"
   ],
   "timezone": "UTC",
   "prConcurrentLimit": 5,
@@ -18,54 +18,21 @@
   ],
   "packageRules": [
     {
-      "description": "The Kubernetes libraries move together",
-      "matchPackageNames": [
-        "k8s.io/*",
-        "sigs.k8s.io/*"
+      "description": "All small updates arrive together in one pull request",
+      "matchUpdateTypes": [
+        "minor",
+        "patch",
+        "pin",
+        "digest"
       ],
-      "groupName": "kubernetes libraries"
+      "groupName": "small updates"
     },
     {
-      "description": "Go x/ packages together",
-      "matchPackageNames": [
-        "golang.org/x/*"
-      ],
-      "groupName": "golang.org/x"
-    },
-    {
-      "description": "Web build and test tools",
-      "matchManagers": [
-        "npm"
-      ],
-      "matchDepTypes": [
-        "devDependencies"
-      ],
-      "groupName": "web dev tools"
-    },
-    {
-      "description": "React and its router",
-      "matchPackageNames": [
-        "react",
-        "react-dom",
-        "react-router-dom",
-        "@types/react",
-        "@types/react-dom"
-      ],
-      "groupName": "react"
-    },
-    {
-      "description": "GitHub Actions",
-      "matchManagers": [
-        "github-actions"
-      ],
-      "groupName": "github actions"
-    },
-    {
-      "description": "Major updates get their own pull requests and are never grouped",
+      "description": "Major updates wait until ticked in the Dependency Dashboard issue",
       "matchUpdateTypes": [
         "major"
       ],
-      "groupName": null
+      "dependencyDashboardApproval": true
     },
     {
       "description": "Except packages that only install together: React's major updates",
