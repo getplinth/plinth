@@ -37,6 +37,7 @@ A provider hands out a secret at most once. The step that receives it delivers i
 flowchart LR
   I[Registry.EnsureCredential] --> S1[registry credential]
   S1 --> V1["CI variables<br/>REGISTRY_USER, REGISTRY_PASSWORD, DOCKER_AUTH"]
+  I0[Registry.EnsureRepository] --> V0["CI variable<br/>REGISTRY_IMAGE (push to REGISTRY_IMAGE/name)"]
   S1 --> K1["pull secret regcred<br/>in every environment's namespace"]
   I2[Database.EnsureDatabase] --> S2[database credential]
   S2 --> V2["CI variables, environment-scoped<br/>DB_HOST_DEV ... DB_PASS_DEV"]

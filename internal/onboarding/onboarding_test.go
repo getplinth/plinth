@@ -77,7 +77,7 @@ type fakeRegistry struct {
 }
 
 func (r *fakeRegistry) EnsureRepository(_ context.Context, s provider.RegistrySpec) (provider.Outputs, error) {
-	return provider.Outputs{"project": s.Repo}, nil
+	return provider.Outputs{"project": s.Repo, "image_prefix": "reg.example/" + s.Repo}, nil
 }
 func (r *fakeRegistry) EnsureCredential(_ context.Context, s provider.RegistrySpec) (provider.Issued, error) {
 	r.mu.Lock()
@@ -272,6 +272,11 @@ func TestHappyPathProvisionsAndDeliversEverywhere(t *testing.T) {
 		if ns.Quota.Pods != 10 || len(ns.AccessGroups) != 1 || ns.AccessGroups[0] != "oidc:tenants/team-a" {
 			t.Errorf("%s namespace spec: %+v", c.name, ns)
 		}
+	}
+
+	// The image address comes from the registry, and is not a secret.
+	if v, ok := r.git.v("shop", "REGISTRY_IMAGE", ""); !ok || v.Value != "reg.example/team-a-shop" || v.Masked {
+		t.Errorf("REGISTRY_IMAGE: %+v", v)
 	}
 
 	// Registry credential: masked CI variables + a pull secret in EVERY environment.
