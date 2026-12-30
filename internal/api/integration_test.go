@@ -489,11 +489,11 @@ func TestApplication(t *testing.T) {
 			t.Fatalf("admin view: %s", raw)
 		}
 		v, raw := e.expect(200, e.alice(), "GET", "/api/v1/blueprints", nil)
-		if strings.Contains(raw, "git-main") || strings.Contains(raw, "cluster-dev") || strings.Contains(raw, "template") {
+		if strings.Contains(raw, "git-main") || strings.Contains(raw, "cluster-dev") || strings.Contains(raw, "app-template") || strings.Contains(raw, "PROJECT_NAME") {
 			t.Fatalf("user view exposes infrastructure: %s", raw)
 		}
 		first := v.([]any)[0]
-		if get(first, "name") != "standard" || get(first, "has_database") != true {
+		if get(first, "name") != "standard" || get(first, "has_database") != true || get(first, "has_template") == nil {
 			t.Fatalf("summary: %v", first)
 		}
 		e.expect(200, e.alice(), "GET", "/api/v1/quota-tiers", nil)

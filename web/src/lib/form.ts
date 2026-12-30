@@ -10,6 +10,7 @@ export interface ProjectForm {
   isPublic: boolean
   useDb: boolean
   dbType: string
+  useTemplate: boolean
 }
 
 export interface NewRequestForm {
@@ -19,7 +20,7 @@ export interface NewRequestForm {
 }
 
 export function emptyProject(quota = 'bronze', dbType = ''): ProjectForm {
-  return { name: '', description: '', quota, host: '', port: '', isPublic: false, useDb: false, dbType }
+  return { name: '', description: '', quota, host: '', port: '', isPublic: false, useDb: false, dbType, useTemplate: true }
 }
 
 export interface ProjectErrors {
@@ -91,6 +92,7 @@ export function toPayload(f: NewRequestForm): RequestPayload & { blueprint: stri
         out.use_db = true
         out.db_type = p.dbType
       }
+      if (!p.useTemplate) out.skip_template = true
       return out
     }),
   }

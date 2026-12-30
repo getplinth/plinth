@@ -34,11 +34,12 @@ type fakeGit struct {
 	groups []string
 	repos  []string
 	calls  map[string]int
+	specs  map[string]provider.RepoSpec
 	vars   map[string]provider.VariableSpec // "repo/KEY/scope"
 }
 
 func newGit() *fakeGit {
-	return &fakeGit{base: base{provider.KindGitSource, "fake"}, calls: map[string]int{}, vars: map[string]provider.VariableSpec{}}
+	return &fakeGit{base: base{provider.KindGitSource, "fake"}, calls: map[string]int{}, specs: map[string]provider.RepoSpec{}, vars: map[string]provider.VariableSpec{}}
 }
 func (g *fakeGit) EnsureGroup(_ context.Context, s provider.GroupSpec) (provider.Outputs, error) {
 	g.mu.Lock()
@@ -52,6 +53,7 @@ func (g *fakeGit) EnsureRepository(_ context.Context, s provider.RepoSpec) (prov
 	defer g.mu.Unlock()
 	g.calls["repo/"+s.Name]++
 	g.repos = append(g.repos, s.Group.Name+"/"+s.Name)
+	g.specs[s.Name] = s
 	return provider.Outputs{"full_name": s.Group.Name + "/" + s.Name}, nil
 }
 func (g *fakeGit) SetVariable(_ context.Context, r provider.RepoSpec, v provider.VariableSpec) error {
@@ -484,5 +486,20 @@ func TestStepNamesMatchPlan(t *testing.T) {
 				t.Errorf("registry=%v\n StepNames: %s\n Plan:      %s", withRegistry, got, want)
 			}
 		}
+	}
+}
+
+func TestTemplateCanBeSkippedPerProject(t *testing.T) {
+	r := newRig()
+	r.bp.TemplateRepo, r.bp.ExtraBranches = "platform/app", []string{"dev"}
+	req := parse(t, `{"tenant":"team-a","projects":[{"name":"with"},{"name":"without","skip_template":true}]}`)
+	if err := Execute(context.Background(), "req1", r.bp, req, orchestrator.NewState(), &memSaver{}, fast); err != nil {
+		t.Fatal(err)
+	}
+	if s := r.git.specs["with"]; s.TemplateRepo != "platform/app" || len(s.ExtraBranches) != 1 {
+		t.Errorf("with: %+v", s)
+	}
+	if s := r.git.specs["without"]; s.TemplateRepo != "" || s.ExtraBranches != nil || s.TemplateVars != nil {
+		t.Errorf("without: %+v", s)
 	}
 }

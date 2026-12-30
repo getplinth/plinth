@@ -85,6 +85,7 @@ export interface ProjectInput {
   quota?: string
   use_db?: boolean
   db_type?: string
+  skip_template?: boolean
 }
 
 export interface RequestPayload {
@@ -117,6 +118,7 @@ export interface BlueprintSummary {
   has_database: boolean
   database_types: string[]
   has_registry: boolean
+  has_template: boolean
   requires_approval: boolean
 }
 

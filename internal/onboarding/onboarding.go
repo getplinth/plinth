@@ -234,6 +234,10 @@ func projectSteps(bp Blueprint, tenant string, group provider.GroupSpec, p reque
 	if bp.TemplateVars != nil {
 		repo.TemplateVars = bp.TemplateVars(name)
 	}
+	if bool(p.SkipTemplate) {
+		// An empty repository has nothing to branch from either.
+		repo.TemplateRepo, repo.TemplateVars, repo.ExtraBranches = "", nil, nil
+	}
 
 	var steps []orchestrator.Step
 	add := func(stepName string, run func(context.Context, *orchestrator.State) error) {
