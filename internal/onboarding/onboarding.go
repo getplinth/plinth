@@ -387,13 +387,15 @@ func deliverRegistry(ctx context.Context, bp Blueprint, repo provider.RepoSpec, 
 // deliverDatabase puts a database credential into the repository (scoped to
 // the environment) and into that environment's namespace.
 func deliverDatabase(ctx context.Context, bp Blueprint, repo provider.RepoSpec, ns string, env Environment, c provider.Credential) error {
+	// Names are upper case (DB_PASS_DEV). The scope is the environment as the
+	// blueprint spells it, because GitLab matches it case-sensitively.
 	e := strings.ToUpper(env.Name)
 	vars := []provider.VariableSpec{
-		{Key: naming.CIVarDB("host", e), Value: c["host"], Scope: e},
-		{Key: naming.CIVarDB("port", e), Value: c["port"], Scope: e},
-		{Key: naming.CIVarDB("name", e), Value: c["name"], Scope: e},
-		{Key: naming.CIVarDB("user", e), Value: c["user"], Scope: e},
-		{Key: naming.CIVarDB("pass", e), Value: c["password"], Scope: e, Masked: true},
+		{Key: naming.CIVarDB("host", e), Value: c["host"], Scope: env.Name},
+		{Key: naming.CIVarDB("port", e), Value: c["port"], Scope: env.Name},
+		{Key: naming.CIVarDB("name", e), Value: c["name"], Scope: env.Name},
+		{Key: naming.CIVarDB("user", e), Value: c["user"], Scope: env.Name},
+		{Key: naming.CIVarDB("pass", e), Value: c["password"], Scope: env.Name, Masked: true},
 	}
 	for _, v := range vars {
 		if err := bp.Git.SetVariable(ctx, repo, v); err != nil {

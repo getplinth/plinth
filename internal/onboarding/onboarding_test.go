@@ -299,10 +299,10 @@ func TestHappyPathProvisionsAndDeliversEverywhere(t *testing.T) {
 	}
 
 	// Database: env-scoped variables (password masked) and a secret only where the DB lives.
-	if v, ok := r.git.v("shop", "DB_PASS_DEV", "DEV"); !ok || v.Value != "db-secret-1" || !v.Masked {
+	if v, ok := r.git.v("shop", "DB_PASS_DEV", "dev"); !ok || v.Value != "db-secret-1" || !v.Masked {
 		t.Errorf("DB_PASS_DEV: %+v", v)
 	}
-	if v, _ := r.git.v("shop", "DB_NAME_DEV", "DEV"); v.Value != "team-a_shop_dev" {
+	if v, _ := r.git.v("shop", "DB_NAME_DEV", "dev"); v.Value != "team-a_shop_dev" {
 		t.Errorf("DB_NAME_DEV: %+v", v)
 	}
 	if s, ok := r.dev.secrets["team-a-shop/db-credentials"]; !ok || string(s.Data["db-password"]) != "db-secret-1" {
