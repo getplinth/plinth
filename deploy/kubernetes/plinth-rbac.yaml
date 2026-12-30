@@ -4,6 +4,7 @@
 # API server URL and a (short-lived) token:
 #   kubectl apply -f plinth-rbac.yaml
 #   kubectl -n plinth-system create token plinth --duration=24h
+# Plinth renews that token itself once half of its lifetime has passed.
 #
 # This is a highly privileged identity: it can create namespaces and, through
 # `escalate`/`bind`, grant namespace-scoped permissions anywhere. Protect the
@@ -55,6 +56,32 @@ roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: ClusterRole
   name: plinth
+subjects:
+  - kind: ServiceAccount
+    name: plinth
+    namespace: plinth-system
+---
+# Lets Plinth request new tokens for its own ServiceAccount, and no other.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: plinth-token
+  namespace: plinth-system
+rules:
+  - apiGroups: [""]
+    resources: ["serviceaccounts/token"]
+    resourceNames: ["plinth"]
+    verbs: ["create"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: plinth-token
+  namespace: plinth-system
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: plinth-token
 subjects:
   - kind: ServiceAccount
     name: plinth

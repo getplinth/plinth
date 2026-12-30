@@ -136,6 +136,21 @@ func (s *Store) ReplaceIntegrationConfig(ctx context.Context, name string, cfg m
 		WHERE id = $1 RETURNING `+integrationCols, cur.ID, enc, sortedKeys(cfg)))
 }
 
+// ReplaceIntegrationConfigIfUnchanged overwrites the configuration only if the
+// integration was not changed since "read" was loaded, and says whether it did.
+func (s *Store) ReplaceIntegrationConfigIfUnchanged(ctx context.Context, read Integration, cfg map[string]string) (bool, error) {
+	enc, err := s.sealConfig(read.ID, cfg)
+	if err != nil {
+		return false, err
+	}
+	tag, err := s.pool.Exec(ctx, `UPDATE integrations SET config_enc = $2, config_keys = $3, updated_at = now()
+		WHERE id = $1 AND updated_at = $4`, read.ID, enc, sortedKeys(cfg), read.UpdatedAt)
+	if err != nil {
+		return false, mapErr(err)
+	}
+	return tag.RowsAffected() == 1, nil
+}
+
 // DeleteIntegration fails with ErrInUse while a blueprint references it.
 func (s *Store) DeleteIntegration(ctx context.Context, name string) error {
 	tag, err := s.pool.Exec(ctx, `DELETE FROM integrations WHERE name = $1`, name)

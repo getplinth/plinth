@@ -32,7 +32,7 @@ export const driverFields: Record<string, Field[]> = {
   kubernetes: [
     { key: 'server', label: 'API server URL', placeholder: 'https://k8s.example.com:6443', required: true },
     { ...caCert, required: true, help: 'PEM text of the cluster CA. TLS verification cannot be turned off.' },
-    { key: 'token', label: 'Service account token', secret: true, required: true, help: 'Token of the "plinth" service account. Use a short-lived one.' },
+    { key: 'token', label: 'Service account token', secret: true, required: true, help: 'Token of the "plinth" service account. Plinth renews it before it expires; 24 hours is a good lifetime.' },
     adopt,
   ],
   postgres: [
