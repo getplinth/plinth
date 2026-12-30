@@ -85,7 +85,7 @@ export function App() {
           <Route path="requests" element={<Navigate to="/" replace />} />
           <Route path="admin/approvals" element={<ApproverOnly><ApprovalsPage /></ApproverOnly>} />
           <Route path="admin/integrations" element={<AdminOnly><IntegrationsPage /></AdminOnly>} />
-          <Route path="admin/blueprints" element={<AdminOnly><BlueprintsPage /></AdminOnly>} />
+          <Route path="admin/service-bundles" element={<AdminOnly><BlueprintsPage /></AdminOnly>} />
           <Route path="admin/tiers" element={<AdminOnly><TiersPage /></AdminOnly>} />
           <Route path="admin/notifications" element={<AdminOnly><NotificationsPage /></AdminOnly>} />
           <Route path="admin/users" element={<AdminOnly><LocalUsersPage /></AdminOnly>} />

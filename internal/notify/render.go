@@ -76,9 +76,9 @@ func Render(event string, d map[string]any, base string) Message {
 		m.Text = fmt.Sprintf("%s invited %s to the team %s as %s", str(d, "invited_by"), str(d, "email"), team, role)
 	case store.EventAwaitingApproval:
 		m.Subject = fmt.Sprintf("Approval needed: %s for team %s", projects(d), team)
-		m.Body = fmt.Sprintf("%s asked for %s in the team %q using the blueprint %q. Nothing is set up until another administrator approves it.%s",
+		m.Body = fmt.Sprintf("%s asked for %s in the team %q using the service bundle %q. Nothing is set up until another administrator approves it.%s",
 			who, projects(d), team, str(d, "blueprint"), link("/admin/approvals"))
-		m.Text = fmt.Sprintf("%s needs approval: %s for team %s (blueprint %s)", who, projects(d), team, str(d, "blueprint"))
+		m.Text = fmt.Sprintf("%s needs approval: %s for team %s (service bundle %s)", who, projects(d), team, str(d, "blueprint"))
 	case store.EventApproved:
 		m.Subject = fmt.Sprintf("Approved: %s for team %s", projects(d), team)
 		m.Body = fmt.Sprintf("%s approved your request for %s in the team %q. It is being set up now.%s", str(d, "decided_by"), projects(d), team, link(req))

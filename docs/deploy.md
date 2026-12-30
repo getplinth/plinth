@@ -15,7 +15,7 @@ flowchart LR
   P1 --> X["Systems it manages<br/>Git, registry, clusters, databases"]
 ```
 
-The chart does **not** run a database. Use a managed PostgreSQL or an operator, and back it up: it holds requests, blueprints and the encrypted integration settings.
+The chart does **not** run a database. Use a managed PostgreSQL or an operator, and back it up: it holds requests, service bundles and the encrypted integration settings.
 
 ## Before you install
 

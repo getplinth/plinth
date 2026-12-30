@@ -90,12 +90,12 @@ function Editor({ existing, integrations, onDone, onCancel }: { existing?: Bluep
     <form className="mb-4" onSubmit={submit} noValidate>
     <Card>
     <CardHeader>
-      <CardTitle role="heading" aria-level={2}>{existing ? `Edit ${existing.name}` : 'New blueprint'}</CardTitle>
+      <CardTitle role="heading" aria-level={2}>{existing ? `Edit ${existing.name}` : 'New service bundle'}</CardTitle>
     </CardHeader>
     <CardContent>
       <ErrorBanner message={save.error} details={save.details} />
       <div className="grid gap-x-3.5 sm:grid-cols-[repeat(auto-fit,minmax(210px,1fr))]">
-        <Field id="bp-name" label="Name" error={tried ? problems.name : undefined} hint={existing ? 'A blueprint cannot be renamed.' : 'What developers choose in the request form.'}>
+        <Field id="bp-name" label="Name" error={tried ? problems.name : undefined} hint={existing ? 'A service bundle cannot be renamed.' : 'What developers choose in the request form.'}>
           <Input id="bp-name" type="text" autoComplete="off" value={f.name} disabled={!!existing} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="standard" />
         </Field>
         <Field id="bp-git" label="Git host" error={tried ? problems.git : undefined}>{select('bp-git', 'gitsource', f.git_source, (v) => setF({ ...f, git_source: v }))}</Field>
@@ -154,7 +154,7 @@ function Editor({ existing, integrations, onDone, onCancel }: { existing?: Bluep
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <Button disabled={save.busy}>{save.busy ? 'Saving…' : existing ? 'Save changes' : 'Create blueprint'}</Button>
+        <Button disabled={save.busy}>{save.busy ? 'Saving…' : existing ? 'Save changes' : 'Create service bundle'}</Button>
         <Button type="button" variant="ghost" onClick={onCancel}>Cancel</Button>
       </div>
       </CardContent>
@@ -182,7 +182,7 @@ function BlueprintCard({ bp, integrations, onChanged }: { bp: Blueprint; integra
         </div>
       </CardHeader>
       <CardContent>
-        {del.error && <p className="text-sm font-medium text-destructive">{del.error === 'still referenced by other objects' ? 'Requests were made with this blueprint, so it cannot be deleted.' : del.error}</p>}
+        {del.error && <p className="text-sm font-medium text-destructive">{del.error === 'still referenced by other objects' ? 'Requests were made with this service bundle, so it cannot be deleted.' : del.error}</p>}
         <dl className="m-0 grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 [&_dd]:m-0 [&_dd]:break-words [&_dt]:font-mono [&_dt]:text-xs [&_dt]:text-muted-foreground">
           <dt>git host</dt><dd>{bp.git_source}{bp.git_parent ? ` (${bp.git_parent})` : ''}</dd>
           <dt>registry</dt><dd>{bp.registry || 'none'}</dd>
@@ -208,16 +208,16 @@ export function BlueprintsPage() {
     <>
       <div className={pageHead}>
         <div>
-          <h1>Blueprints</h1>
-          <p className={pageSub}>A blueprint is the set of systems a project is created in. Developers pick one by name.</p>
+          <h1>Service bundles</h1>
+          <p className={pageSub}>A service bundle is the set of services a project is created with. Developers pick one by name.</p>
         </div>
-        {!adding && <Button onClick={() => setAdding(true)} disabled={!!(noGit || noCluster)}>New blueprint</Button>}
+        {!adding && <Button onClick={() => setAdding(true)} disabled={!!(noGit || noCluster)}>New service bundle</Button>}
       </div>
-      {bps.error && <Banner title="Could not load blueprints.">{' '}{bps.error}</Banner>}
-      {(noGit || noCluster) && <Banner kind="warn" title="Add integrations first.">{' '}A blueprint needs at least a Git host and a Kubernetes cluster.</Banner>}
+      {bps.error && <Banner title="Could not load service bundles.">{' '}{bps.error}</Banner>}
+      {(noGit || noCluster) && <Banner kind="warn" title="Add integrations first.">{' '}A service bundle needs at least a Git host and a Kubernetes cluster.</Banner>}
       {adding && ints.data && <Editor integrations={ints.data} onCancel={() => setAdding(false)} onDone={() => { setAdding(false); bps.reload() }} />}
       {bps.data?.length === 0 && !adding && !noGit && !noCluster && (
-        <Empty title="No blueprints yet"><p>Combine your integrations into something developers can request.</p></Empty>
+        <Empty title="No service bundles yet"><p>Combine your integrations into something developers can request.</p></Empty>
       )}
       {ints.data && bps.data?.map((b) => <BlueprintCard key={b.name} bp={b} integrations={ints.data!} onChanged={bps.reload} />)}
     </>

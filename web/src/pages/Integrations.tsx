@@ -146,7 +146,7 @@ function CreateForm({ drivers, onDone, onCancel }: { drivers: DriverInfo[]; onDo
             ))}
           </NativeSelect>
         </Field>
-        <Field id="int-name" label="Name" hint="Blueprints refer to it by this name. Lowercase letters, numbers and dashes." error={tried && !name.trim() ? 'Enter a name.' : undefined}>
+        <Field id="int-name" label="Name" hint="Service bundles refer to it by this name. Lowercase letters, numbers and dashes." error={tried && !name.trim() ? 'Enter a name.' : undefined}>
           <Input id="int-name" type="text" autoComplete="off" value={name} onChange={(e) => setName(e.target.value)} placeholder="git-main" />
         </Field>
       </div>
@@ -232,7 +232,7 @@ function Row({ item, onChanged }: { item: Integration; onChanged: () => void }) 
             </p>
           )}
           {check.error && <p className="text-sm font-medium text-destructive">{check.error}</p>}
-          {del.error && <p className="text-sm font-medium text-destructive">{del.error === 'still referenced by other objects' ? 'A blueprint still uses this integration. Remove it from the blueprint first.' : del.error}</p>}
+          {del.error && <p className="text-sm font-medium text-destructive">{del.error === 'still referenced by other objects' ? 'A service bundle still uses this integration. Remove it from the service bundle first.' : del.error}</p>}
         </TableCell>
       </TableRow>
       {editing && (
@@ -257,7 +257,7 @@ export function IntegrationsPage() {
       <div className={pageHead}>
         <div>
           <h1>Integrations</h1>
-          <p className={pageSub}>The systems Plinth connects to. Blueprints combine them.</p>
+          <p className={pageSub}>The systems Plinth connects to. Service bundles combine them.</p>
         </div>
         {!adding && <Button onClick={() => setAdding(true)}>Add an integration</Button>}
       </div>

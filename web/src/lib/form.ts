@@ -49,7 +49,7 @@ const LETTERS = 'Use lowercase letters, numbers and dashes. Underscores and spac
 /** Client-side checks that mirror the server's rules, to fail fast with a hint. */
 export function validate(f: NewRequestForm): FormErrors {
   const errors: FormErrors = { projects: f.projects.map(() => ({})) }
-  if (!f.blueprint) errors.blueprint = 'Choose a blueprint.'
+  if (!f.blueprint) errors.blueprint = 'Choose a service bundle.'
 
   const tenant = normalize(f.tenant)
   if (!f.tenant.trim()) errors.tenant = 'Enter a team name.'

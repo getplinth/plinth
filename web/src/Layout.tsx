@@ -76,7 +76,7 @@ export function Layout() {
             <>
               <Group>Configure</Group>
               <Item to="/admin/integrations" icon={Plug} label="Integrations" />
-              <Item to="/admin/blueprints" icon={LayoutTemplate} label="Blueprints" />
+              <Item to="/admin/service-bundles" icon={LayoutTemplate} label="Service bundles" />
               <Item to="/admin/tiers" icon={Gauge} label="Quota tiers" />
               <Group>Administer</Group>
               <Item to="/admin/users" icon={UserRound} label="Users" />

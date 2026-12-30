@@ -49,7 +49,7 @@ function ApprovalCard({ rec, onDecided }: { rec: RequestRecord; onDecided: (mess
           </CardTitle>
           <p className={facts}>
             <span>Requested by <b>{rec.requested_by}</b>{rec.developer_email && <> for <b>{rec.developer_email}</b></>}</span>
-            <span>Blueprint <b>{rec.blueprint}</b></span>
+            <span>Service bundle <b>{rec.blueprint}</b></span>
             <span title={fullTime(rec.created_at)}>{relativeTime(rec.created_at)}</span>
           </p>
         </CardHeader>
@@ -97,7 +97,7 @@ export function ApprovalsPage() {
       <div className={pageHead}>
         <div>
           <h1>Approvals</h1>
-          <p className={pageSub}>Requests for blueprints that need approval. Nothing is set up until you approve.</p>
+          <p className={pageSub}>Requests for service bundles that need approval. Nothing is set up until you approve.</p>
         </div>
       </div>
       {message && <Banner kind="info">{message}</Banner>}

@@ -8,7 +8,7 @@ It has been tested on a real GitLab. Try it on a test group before real use.
 
 1. Create one parent group, for example `tenants`. On gitlab.com this is required.
 2. Create an access token with the `api` scope whose user or group role can create subgroups and repositories there (Owner).
-3. In Plinth, add a GitLab integration, and put the parent group in the blueprint's group field.
+3. In Plinth, add a GitLab integration, and put the parent group in the service bundle's group field.
 
 ## Integration config
 

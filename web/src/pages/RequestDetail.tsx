@@ -119,7 +119,7 @@ export function RequestPage() {
         <div>
           <h1>{rec.tenant}</h1>
           <p className={facts}>
-            <span>Blueprint <b>{rec.blueprint}</b></span>
+            <span>Service bundle <b>{rec.blueprint}</b></span>
             <span>Requested by <b>{rec.requested_by}</b>{rec.developer_email && <> for <b>{rec.developer_email}</b></>}</span>
             <span title={fullTime(rec.created_at)}>{relativeTime(rec.created_at)}</span>
             {rec.decided_by && rec.status !== 'rejected' && rec.status !== 'cancelled' && rec.status !== 'abandoned' && <span>Approved by <b>{rec.decided_by}</b></span>}
@@ -150,7 +150,7 @@ export function RequestPage() {
       {rec.status === 'awaiting_approval' && (
         <Banner kind="warn" title="Waiting for approval.">
           {' '}
-          This blueprint needs an administrator or platform engineer to approve the request before anything is set up. Nothing has been created yet.
+          This service bundle needs an administrator or platform engineer to approve the request before anything is set up. Nothing has been created yet.
           {(me.role === 'admin' || me.role === 'engineer') && rec.requested_by !== me.email && (
             <> <Link to="/admin/approvals">Review it in Approvals.</Link></>
           )}

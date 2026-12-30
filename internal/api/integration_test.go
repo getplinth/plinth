@@ -493,7 +493,7 @@ func TestApplication(t *testing.T) {
 			t.Fatalf("user view exposes infrastructure: %s", raw)
 		}
 		first := v.([]any)[0]
-		if get(first, "name") != "standard" || get(first, "has_database") != true || get(first, "has_template") == nil {
+		if get(first, "name") != "standard" || get(first, "has_database") != true || get(first, "has_template") == nil || get(first, "git_driver") == nil {
 			t.Fatalf("summary: %v", first)
 		}
 		e.expect(200, e.alice(), "GET", "/api/v1/quota-tiers", nil)

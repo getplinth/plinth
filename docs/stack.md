@@ -1,6 +1,6 @@
 # A complete local stack
 
-`make stack` starts Plinth and the real systems it manages on your machine and **keeps them running**, with the integrations and two blueprints already set up, so you can try everything by hand: request a project, watch a repository, a namespace and a database appear, read the e-mail Plinth sends, invite a colleague, approve a request.
+`make stack` starts Plinth and the real systems it manages on your machine and **keeps them running**, with the integrations and two service bundles already set up, so you can try everything by hand: request a project, watch a repository, a namespace and a database appear, read the e-mail Plinth sends, invite a colleague, approve a request.
 
 It is for local testing: everything listens on `127.0.0.1` over plain http, with generated throwaway passwords.
 
@@ -52,7 +52,7 @@ make stack-down                         # delete everything, data included
 scripts/stack.sh logs [plinth|gitea|postgres|mailpit|keycloak]
 ```
 
-`make stack` is safe to run again: it creates what is missing, starts what is stopped, rebuilds and restarts Plinth from your working tree (so code changes show up), and adds to existing blueprints what you switched on. Harbor and Keycloak, once asked for, stay in the stack until `stack-down`.
+`make stack` is safe to run again: it creates what is missing, starts what is stopped, rebuilds and restarts Plinth from your working tree (so code changes show up), and adds to existing service bundles what you switched on. Harbor and Keycloak, once asked for, stay in the stack until `stack-down`.
 
 ## What you get
 
@@ -68,16 +68,16 @@ scripts/stack.sh logs [plinth|gitea|postgres|mailpit|keycloak]
 
 The passwords are generated on the first start and kept in `.stack/state.env` (readable only by you); `make stack-status` prints them.
 
-Plinth is set up with a cluster (`stack-cluster`), a Git host (`stack-git`), a database server (`stack-db`) and, with Harbor, a registry (`stack-registry`), combined into two blueprints:
+Plinth is set up with a cluster (`stack-cluster`), a Git host (`stack-git`), a database server (`stack-db`) and, with Harbor, a registry (`stack-registry`), combined into two service bundles:
 
 - **standard**: runs at once;
 - **regulated**: waits for an administrator or platform engineer other than the requester to approve it.
 
 ## Things to try
 
-- **A project.** Sign in as `alice`, *New request*, blueprint `standard`, a new team name, a project name, tick the database. Watch the steps; then look at the repository in Gitea, `kubectl get ns`, the database in PostgreSQL and the *Ready* message in Mailpit.
+- **A project.** Sign in as `alice`, *New request*, service bundle `standard`, a new team name, a project name, tick the database. Watch the steps; then look at the repository in Gitea, `kubectl get ns`, the database in PostgreSQL and the *Ready* message in Mailpit.
 - **Teams and invitations.** As `alice`, open the team and add `bob` (works at once) and a new address (an invitation, e-mailed to Mailpit; it is claimed when that address signs in).
-- **Approval.** Request with the blueprint `regulated` as `alice`; as `admin` open *Approvals*. Administrators and platform engineers get an *Approval needed* e-mail, the requester gets *Approved* and then *Ready*.
+- **Approval.** Request with the service bundle `regulated` as `alice`; as `admin` open *Approvals*. Administrators and platform engineers get an *Approval needed* e-mail, the requester gets *Approved* and then *Ready*.
 - **Single sign-on** (`KEYCLOAK=1`). Sign out, *Continue with Keycloak*, sign in as `ada`: you are an administrator because Keycloak puts her in `plinth-admins`. *Sign-in* in the control panel shows the provider; you can turn password sign-in off there and see the recovery switch work (`PLINTH_FORCE_LOCAL_LOGIN`).
 - **A failure.** Stop Gitea (`docker stop plinth-stack-gitea`), make a request, see it fail on the Git step, start Gitea, press *Retry*: finished steps are not repeated.
 - **Key rotation, notifications, releasing names** and the rest of the feature list work the same way as in production; the commands are in the other documents.

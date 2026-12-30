@@ -40,7 +40,7 @@ flowchart LR
 
 ## Domain model
 
-An admin configures **integrations**, then combines them into a **blueprint** with one or more environments. A developer's **request** names a tenant (team) and its projects; the blueprint decides where everything goes.
+An admin configures **integrations**, then combines them into a **service bundle** with one or more environments. A developer's **request** names a tenant (team) and its projects; the service bundle decides where everything goes.
 
 ```mermaid
 erDiagram
@@ -114,7 +114,7 @@ flowchart LR
 | `internal/provider/gitea` | GitSource driver for Gitea / Forgejo (see [drivers/gitea.md](drivers/gitea.md)) |
 | `internal/provider/harbor` | Registry driver for Harbor (see [drivers/harbor.md](drivers/harbor.md)) |
 | `internal/provider/postgres` | Database driver for PostgreSQL (see [drivers/postgres.md](drivers/postgres.md)) |
-| `internal/onboarding` | turns a request + blueprint into steps and delivers credentials (see [onboarding.md](onboarding.md)) |
+| `internal/onboarding` | turns a request + service bundle into steps and delivers credentials (see [onboarding.md](onboarding.md)) |
 | `internal/orchestrator` | step runner with retry and resume |
 | `internal/request` | request model and validation |
 | `internal/naming` | resource naming rules (legacy-compatible defaults) |
@@ -137,5 +137,5 @@ OIDC login, RBAC (admin/user), approval workflow, GitOps mode for cluster resour
 ## Roadmap
 
 1. MVP: one git source, one cluster, one database driver; admin integrations UI; request form; status page.
-2. Blueprints with several environments, a registry driver, optional central secret store, approvals.
+2. Service bundles with several environments, a registry driver, optional central secret store, approvals.
 3. More drivers, deprovision, drift detection, GitOps mode, plugin SDK.

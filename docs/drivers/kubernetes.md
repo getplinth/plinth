@@ -11,7 +11,7 @@ Driver `kubernetes` implements `provider.Cluster` for any conformant Kubernetes 
 | `token` | yes | Bearer token of a dedicated ServiceAccount (not cluster-admin, see below) |
 | `adopt_existing` | no | `"true"` lets Plinth take over namespaces that already exist without its label (use once when migrating legacy tenants) |
 
-Per environment (blueprint): `access_prefix` (OIDC group prefix on that cluster) and `ingress_ns` (where the ingress controller runs).
+Per environment (service bundle): `access_prefix` (OIDC group prefix on that cluster) and `ingress_ns` (where the ingress controller runs).
 
 ## What `EnsureNamespace` applies
 
