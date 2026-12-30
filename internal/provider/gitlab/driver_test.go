@@ -167,6 +167,12 @@ func (f *fake) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			f.deleted++
 			p.MarkedForDeletion = "2030-01-01"
 		}
+		if topics, ok := body["topics"].([]any); ok {
+			p.Topics = nil
+			for _, topic := range topics {
+				p.Topics = append(p.Topics, topic.(string))
+			}
+		}
 		send(202, p)
 	case seg[2] == "repository" && r.Method == "GET":
 		if f.branches[seg[4]] {
@@ -339,5 +345,45 @@ func TestDeleteRepositoryIsIdempotent(t *testing.T) {
 	}
 	if f.deleted != 1 {
 		t.Errorf("deleted %d times", f.deleted)
+	}
+}
+
+func TestAdoptExistingKeepsOtherTopics(t *testing.T) {
+	f, d := newFake(t)
+	d.adopt = true
+	f.projects["tenants/shop/cart"] = &projectInfo{ID: 9, Topics: []string{"java"}}
+	if _, err := d.EnsureRepository(context.Background(), provider.RepoSpec{Group: team, Name: "cart"}); err != nil {
+		t.Fatal(err)
+	}
+	if got := strings.Join(f.projects["tenants/shop/cart"].Topics, ","); got != "java,"+managedTopic {
+		t.Errorf("topics = %s", got)
+	}
+}
+
+func TestTokenIsNotSentAfterARedirect(t *testing.T) {
+	other := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
+		t.Errorf("redirect followed, token header %q", r.Header.Get("PRIVATE-TOKEN"))
+	}))
+	defer other.Close()
+	srv := httptest.NewServer(http.RedirectHandler(other.URL, http.StatusFound))
+	defer srv.Close()
+	d, err := FromConfig(map[string]string{"base_url": srv.URL, "token": testToken, "allow_http": "true"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := d.Validate(context.Background()); err == nil {
+		t.Error("expected an error")
+	}
+}
+
+func TestTokenIsNotPushedToAnotherAddress(t *testing.T) {
+	f, d := newFake(t)
+	for _, clone := range []string{"https" + strings.TrimPrefix(f.url, "http") + "/x.git", "http://other.example.test/x.git"} {
+		f.projects["tenants/shop/cart"] = &projectInfo{ID: 9, EmptyRepo: true, CloneURL: clone, Topics: []string{managedTopic}}
+		f.bare("tenants/shop/cart")
+		_, err := d.EnsureRepository(context.Background(), provider.RepoSpec{Group: team, Name: "cart", TemplateRepo: "platform/app"})
+		if err == nil || !strings.Contains(err.Error(), "does not match base_url") {
+			t.Errorf("%s: %v", clone, err)
+		}
 	}
 }

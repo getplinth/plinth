@@ -216,9 +216,9 @@ func (d *Driver) EnsureRepository(ctx context.Context, spec provider.RepoSpec) (
 
 	populated := false
 	if info.EmptyRepo && spec.TemplateRepo != "" {
-		// The push below carries the token, so only send it to base_url's host.
-		if u, err := url.Parse(info.CloneURL); err != nil || u.Host != d.c.base.Host {
-			return nil, fmt.Errorf("gitlab: clone address %q is not on the host of base_url; set base_url to GitLab's external URL", info.CloneURL)
+		// The push below carries the token, so only send it where base_url points.
+		if u, err := url.Parse(info.CloneURL); err != nil || u.Scheme != d.c.base.Scheme || u.Host != d.c.base.Host {
+			return nil, fmt.Errorf("gitlab: clone address %q does not match base_url; set base_url to GitLab's external URL", info.CloneURL)
 		}
 		head, err := d.source().Populate(ctx, spec.TemplateRepo, info.CloneURL, spec.TemplateVars)
 		if err != nil {

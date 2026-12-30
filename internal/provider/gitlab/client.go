@@ -44,7 +44,10 @@ func newClient(base *url.URL, token string, caPEM string) (*client, error) {
 		}
 		tr.TLSClientConfig = &tls.Config{RootCAs: pool, MinVersion: tls.VersionTLS12}
 	}
-	return &client{base: base, token: token, hc: &http.Client{Transport: tr, Timeout: 30 * time.Second}}, nil
+	// Go forwards custom headers across redirects, which would hand the token to
+	// whatever host a redirect names. Report a redirect as an error instead.
+	noRedirect := func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+	return &client{base: base, token: token, hc: &http.Client{Transport: tr, Timeout: 30 * time.Second, CheckRedirect: noRedirect}}, nil
 }
 
 // do sends a JSON request. path starts with "/" and is already escaped: GitLab
