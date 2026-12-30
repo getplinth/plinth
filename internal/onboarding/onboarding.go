@@ -129,7 +129,7 @@ func (sh Shape) acceptedDBTypes() []string {
 // offered by at least one environment.
 func ValidateRequest(sh Shape, req request.Request) error {
 	if len(sh.EnvDBDrivers) == 0 {
-		return fmt.Errorf("onboarding: blueprint has no environments")
+		return fmt.Errorf("onboarding: service bundle has no environments")
 	}
 	if err := req.Validate(request.Options{Tiers: sh.Tiers, DBTypes: sh.acceptedDBTypes()}); err != nil {
 		return err
@@ -189,7 +189,7 @@ func StepNames(sh Shape, req request.Request) []string {
 // Plan validates the request against the blueprint and returns its steps.
 func Plan(bp Blueprint, req request.Request) ([]orchestrator.Step, error) {
 	if bp.Git == nil {
-		return nil, fmt.Errorf("onboarding: blueprint has no git source")
+		return nil, fmt.Errorf("onboarding: service bundle has no git source")
 	}
 	if err := ValidateRequest(bp.shape(), req); err != nil {
 		return nil, err

@@ -296,7 +296,7 @@ sys.exit(0 if any(x.get("name")==n or x.get("username")==n for x in d) else 1)' 
 
 seed() { # harbor_enabled keycloak_enabled
   load
-  say "setting up Plinth: integrations, blueprints, users"
+  say "setting up Plinth: integrations, service bundles, users"
   if ! has /api/v1/integrations stack-git; then
     local body; body="$(U="http://127.0.0.1:$STACK_GITEA_PORT" T="$GITEA_TOKEN" python3 -c 'import os,json; print(json.dumps({"kind":"gitsource","driver":"gitea","name":"stack-git","config":{"base_url":os.environ["U"],"token":os.environ["T"],"allow_http":"true"}}))')"
     [ "$(api POST /api/v1/integrations "$body")" = 201 ] || die "Gitea integration: $(cat "$DIR/last.json")"
@@ -327,13 +327,13 @@ bp={"name":os.environ["N"],"git_source":"stack-git","git_parent":"tenants","temp
  "environments":[{"name":"dev","cluster":"stack-cluster","database":"stack-db","access_prefix":"oidc:","ingress_namespace":"kube-system"}]}
 if os.environ["R"]: bp["registry"]=os.environ["R"]
 print(json.dumps(bp))')"
-      [ "$(api POST /api/v1/blueprints "$body")" = 201 ] || die "blueprint $name: $(cat "$DIR/last.json")"
+      [ "$(api POST /api/v1/blueprints "$body")" = 201 ] || die "service bundle $name: $(cat "$DIR/last.json")"
     elif [ -n "$registry" ]; then
       # Harbor was switched on after the blueprint was made: give it the registry, leaving everything else as it is.
       api GET "/api/v1/blueprints/$name" >/dev/null
       if [ "$(python3 -c 'import json; print(json.load(open("'"$DIR"'/last.json")).get("registry",""))')" = "" ]; then
         local body; body="$(R="$registry" python3 -c 'import os,json; d=json.load(open("'"$DIR"'/last.json")); d["registry"]=os.environ["R"]; print(json.dumps(d))')"
-        [ "$(api PUT "/api/v1/blueprints/$name" "$body")" = 200 ] || die "blueprint $name: $(cat "$DIR/last.json")"
+        [ "$(api PUT "/api/v1/blueprints/$name" "$body")" = 200 ] || die "service bundle $name: $(cat "$DIR/last.json")"
       fi
     fi
   done

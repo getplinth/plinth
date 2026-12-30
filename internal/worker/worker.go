@@ -206,7 +206,7 @@ func (w *Worker) keepLease(ctx context.Context, abort context.CancelCauseFunc, l
 func (w *Worker) resolve(ctx context.Context, rec store.RequestRecord) (onboarding.Blueprint, error) {
 	rb, err := w.Store.ResolveBlueprint(ctx, rec.Blueprint)
 	if err != nil {
-		return onboarding.Blueprint{}, fmt.Errorf("loading blueprint %q: %w", rec.Blueprint, err)
+		return onboarding.Blueprint{}, fmt.Errorf("loading service bundle %q: %w", rec.Blueprint, err)
 	}
 	tiers, err := w.Store.Tiers(ctx)
 	if err != nil {

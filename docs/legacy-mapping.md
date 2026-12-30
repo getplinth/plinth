@@ -19,7 +19,7 @@ flowchart LR
 The legacy setup used GitLab, Azure Container Registry, Kubernetes and Postgres/MySQL. Those are **drivers**, not part of the model; Plinth's code and interfaces stay product-neutral.
 
 - One pipeline run onboards **one tenant and a list of projects** (`PROJECTS_JSON`), across all environments.
-- `K8S_ENVS` and `DB_ENVS` are platform-wide lists, not per request. Plinth should move them into the blueprint (each environment maps to a cluster integration and a database integration).
+- `K8S_ENVS` and `DB_ENVS` are platform-wide lists, not per request. Plinth should move them into the service bundle (each environment maps to a cluster integration and a database integration).
 - The Plinth schema currently has `requests.project_name` (one project, no tenant or environments). **Change it**: add `tenant` (team) and make the project and environment lists explicit.
 
 ### Naming rules (must be preserved for existing tenants)
@@ -35,7 +35,7 @@ The legacy setup used GitLab, Azure Container Registry, Kubernetes and Postgres/
 | Registry pull secret in ns | `regcred` | `K8S_REGISTRY_SECRET_NAME` |
 | DB secret in ns | `db-credentials` (keys `db-host`, `db-name`, `db-user`, `db-password`) | `secrets_onboard.sh:212` |
 
-Plinth keeps these as **default naming templates in the blueprint**, so new installs can change them.
+Plinth keeps these as **default naming templates in the service bundle**, so new installs can change them.
 
 ## 2. Request schema (from `validate_onboarding_json.py`)
 
@@ -55,7 +55,7 @@ Plinth keeps these as **default naming templates in the blueprint**, so new inst
 }
 ```
 
-The quota tiers (`scripts/quota.json`) become seed data for a `quota_tiers` table or blueprint field: pods, requests/limits CPU+memory, and a LimitRange (min/max/default/defaultRequest) per tier. The legacy validator never checks `host_url` or `application_port`, so Plinth should (hostname syntax, port range, uniqueness of host across projects).
+The quota tiers (`scripts/quota.json`) become seed data for a `quota_tiers` table or service bundle field: pods, requests/limits CPU+memory, and a LimitRange (min/max/default/defaultRequest) per tier. The legacy validator never checks `host_url` or `application_port`, so Plinth should (hostname syntax, port range, uniqueness of host across projects).
 
 ## 3. Step-by-step mapping
 
@@ -154,8 +154,8 @@ Status: items 1, 2 and 4 are implemented in code; 3 is still open.
 
 1. **Credential creation is split from delivery** (done). Providers return an `Issued` value whose `Credential` is held in memory, redacted when printed, and set only when newly created or rotated (this fixes the "password changes on every run" behaviour). Delivery uses `GitSource.SetVariable` and `Cluster.EnsureSecret`; `SecretStore` is an optional central backend. Open question: a crash between creating and delivering a credential. Plan: create and deliver in the same step, and let a retry recreate or rotate.
 2. **Interfaces extended** (done): `GitSource.EnsureGroup`, `GitSource.SetVariable`, `Registry.EnsureCredential`, `Cluster.EnsureSecret`. A CI variable maps to the git host's equivalent (for example repository secrets/variables with environment scoping for per-env DB values).
-3. **Cluster resources are data, not code** (open). The Role rules, NetworkPolicy and LimitRange become templates in the blueprint, with the quota tiers as inputs. This also makes a GitOps mode (commit manifests to a config repo) straightforward.
-4. **Request model** (done in `internal/request`, schema in `0001_init.sql`): `tenant` + `projects[]`, environments from the blueprint, per-step results in the request state. Validation rules were ported with tests; deliberate tightenings: names must be DNS labels (legacy allowed `_`, which Kubernetes rejects), duplicate projects are rejected, and host and port are checked.
+3. **Cluster resources are data, not code** (open). The Role rules, NetworkPolicy and LimitRange become templates in the service bundle, with the quota tiers as inputs. This also makes a GitOps mode (commit manifests to a config repo) straightforward.
+4. **Request model** (done in `internal/request`, schema in `0001_init.sql`): `tenant` + `projects[]`, environments from the service bundle, per-step results in the request state. Validation rules were ported with tests; deliberate tightenings: names must be DNS labels (legacy allowed `_`, which Kubernetes rejects), duplicate projects are rejected, and host and port are checked.
 5. **Statuses** match the legacy summary tables: created / exists / skipped / unsupported / failed per project and environment. Store them as step results.
 6. **Variable inventory to migrate.** Everything in `VARIABLES_DOCUMENTATION.md` (and the real names used in the code, which differ in places) becomes integration config, encrypted at rest. See the comparison:
 
@@ -165,7 +165,7 @@ Status: items 1, 2 and 4 are implemented in code; 3 is still open.
 | Cluster creds | `K8S_{CA_CERT,API_SERVER,CLIENT_CERT,CLIENT_KEY}_{ENV}` | `AKS_{CA,SERVER,TOKEN}_{ENV}` | `cluster/kubernetes` integration |
 | DB admin | `{MYSQL,PGSQL}_DB_{HOST,ADMIN,ADMINPASS}_{ENV}` | same | `database/*` integration |
 | GitLab | `GITLAB_API_TOKEN`, `GITLAB_BASE_URL`, `PARENT_GROUP` (default `tenants`), `TEMPLATE_REPO_URL` | same | `gitsource/gitlab` integration |
-| Behaviour | `K8S_ENVS`, `DB_ENVS`, `USE_AZURE_ACR`, `K8S_QUOTA_FILE`, `K8S_*_SUFFIX`, `K8S_INGRESS_NS`, `GITLAB_DOCKER_AUTH_VAR_NAME`, `K8S_REGISTRY_SECRET_NAME`, `ACR_INIT_IMAGE` | partly | blueprint |
+| Behaviour | `K8S_ENVS`, `DB_ENVS`, `USE_AZURE_ACR`, `K8S_QUOTA_FILE`, `K8S_*_SUFFIX`, `K8S_INGRESS_NS`, `GITLAB_DOCKER_AUTH_VAR_NAME`, `K8S_REGISTRY_SECRET_NAME`, `ACR_INIT_IMAGE` | partly | service bundle |
 
 ## 5. Suggested port order
 

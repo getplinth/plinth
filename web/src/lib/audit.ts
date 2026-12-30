@@ -21,9 +21,9 @@ const actions: Record<string, string> = {
   'integration.delete': 'Deleted an integration',
   'integration.validate': 'Checked a connection',
   'integration.token_renewed': 'Renewed a connection token',
-  'blueprint.create': 'Added a blueprint',
-  'blueprint.update': 'Changed a blueprint',
-  'blueprint.delete': 'Deleted a blueprint',
+  'blueprint.create': 'Added a service bundle',
+  'blueprint.update': 'Changed a service bundle',
+  'blueprint.delete': 'Deleted a service bundle',
   'quota_tier.create': 'Added a quota tier',
   'quota_tier.update': 'Changed a quota tier',
   'quota_tier.delete': 'Deleted a quota tier',
@@ -64,7 +64,7 @@ export function describeTarget(e: AuditEntry): Target {
   }
   if (group === 'tenant') return { kind: 'Team', name: e.target, to: `/teams/${encodeURIComponent(e.target)}` }
   if (e.action === 'auth.settings') return { kind: 'Setting', name: e.target === 'local_login' ? 'Password sign-in' : e.target }
-  const kinds: Record<string, string> = { auth: 'User', local_user: 'User', oidc_provider: 'Sign-in provider', integration: 'Integration', blueprint: 'Blueprint', quota_tier: 'Quota tier' }
+  const kinds: Record<string, string> = { auth: 'User', local_user: 'User', oidc_provider: 'Sign-in provider', integration: 'Integration', blueprint: 'Service bundle', quota_tier: 'Quota tier' }
   return { kind: kinds[group] ?? '', name: e.target }
 }
 
@@ -96,7 +96,7 @@ const lines: Record<string, (v: unknown) => string> = {
   until: (v) => `Locked until: ${new Date(String(v)).toLocaleString()}`,
   issuer: (v) => `Address: ${v}`,
   tenant: (v) => `Team: ${v}`,
-  blueprint: (v) => `Blueprint: ${v}`,
+  blueprint: (v) => `Service bundle: ${v}`,
   projects: (v) => `Projects: ${v}`,
   needs_approval: (v) => `Needs approval: ${yesNo(v)}`,
   developer: (v) => `For: ${v}`,

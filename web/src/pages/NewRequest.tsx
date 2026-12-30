@@ -6,6 +6,7 @@ import { useAction, useLoad } from '../hooks'
 import { useMe } from '../session'
 import { databaseTitle } from '../lib/drivers'
 import { emptyProject, hasErrors, toPayload, validate, type FormErrors, type NewRequestForm, type ProjectForm } from '../lib/form'
+import { BundleInfo } from '../bundle-info'
 import { namespaceOf, normalize } from '../lib/naming'
 import type { BlueprintSummary, QuotaTier, RequestRecord, Team } from '../types'
 import { Button } from '@/ui/button'
@@ -68,7 +69,7 @@ export function NewRequestPage() {
         <CardHeader className="w-full">
           <CardTitle role="heading" aria-level={2}>Nothing to request yet</CardTitle>
         </CardHeader>
-        <CardContent className="text-muted-foreground">An administrator has to create a blueprint before projects can be requested.</CardContent>
+        <CardContent className="text-muted-foreground">An administrator has to create a service bundle before projects can be requested.</CardContent>
       </Card>
     )
   }
@@ -83,25 +84,29 @@ export function NewRequestPage() {
       </div>
 
       <form onSubmit={onSubmit} noValidate>
-        {blueprints.error && <Banner title="Could not load blueprints.">{' '}{blueprints.error}</Banner>}
+        {blueprints.error && <Banner title="Could not load service bundles.">{' '}{blueprints.error}</Banner>}
         <div ref={summaryRef} tabIndex={-1}>
           {problemCount > 0 && <Banner title={`${problemCount} ${problemCount === 1 ? 'thing needs' : 'things need'} fixing below.`} />}
           <ErrorBanner message={submit.error} details={submit.details} />
         </div>
 
-        <Card className="mb-4">
+        {/* Not clipped, so that the service bundle's details can hang below the card. */}
+        <Card className="mb-4 overflow-visible">
           <CardHeader>
             <CardTitle role="heading" aria-level={2}>Team</CardTitle>
           </CardHeader>
           <CardContent>
           <div className={pair}>
-            <Field id="blueprint" label="Blueprint" error={shown.blueprint} hint={bp ? `Sets up ${bp.environments.join(', ')}${bp.has_registry ? ', with a container registry' : ''}.${bp.requires_approval ? ' An administrator or platform engineer has to approve it first.' : ''}` : 'The combination of systems your projects are created in.'}>
-              <NativeSelect className="w-full" id="blueprint" value={form.blueprint} onChange={(e) => setForm({ ...form, blueprint: e.target.value, projects: form.projects.map((p) => ({ ...p, useDb: false, useTemplate: true })) })} {...describe('blueprint', shown.blueprint)}>
-                <NativeSelectOption value="">Choose a blueprint…</NativeSelectOption>
-                {blueprints.data?.map((b) => (
-                  <NativeSelectOption key={b.name} value={b.name}>{b.name}</NativeSelectOption>
-                ))}
-              </NativeSelect>
+            <Field id="blueprint" label="Service bundle" error={shown.blueprint} hint={bp ? `Sets up ${bp.environments.join(', ')}${bp.has_registry ? ', with a container registry' : ''}.${bp.requires_approval ? ' An administrator or platform engineer has to approve it first.' : ''}` : 'The set of services your projects get.'}>
+              <div className="flex items-center gap-1.5">
+                <NativeSelect className="w-full" id="blueprint" value={form.blueprint} onChange={(e) => setForm({ ...form, blueprint: e.target.value, projects: form.projects.map((p) => ({ ...p, useDb: false, useTemplate: true })) })} {...describe('blueprint', shown.blueprint)}>
+                  <NativeSelectOption value="">Choose a service bundle…</NativeSelectOption>
+                  {blueprints.data?.map((b) => (
+                    <NativeSelectOption key={b.name} value={b.name}>{b.name}</NativeSelectOption>
+                  ))}
+                </NativeSelect>
+                {bp && <BundleInfo key={bp.name} bundle={bp} />}
+              </div>
             </Field>
             <Field id="tenant" label="Team name" error={shown.tenant} hint={myTeam ? `You are in this team (${myTeam.role}). The project is added to it.` : `Lowercase letters, numbers and dashes. A new name creates the team and makes ${form.developerEmail?.trim() ? 'the developer' : 'you'} its owner.`}>
               <Input id="tenant" type="text" list="my-teams" autoComplete="off" value={form.tenant} onChange={(e) => setForm({ ...form, tenant: e.target.value })} placeholder="payments" {...describe('tenant', shown.tenant, 'x')} />
@@ -180,11 +185,11 @@ export function NewRequestPage() {
                   )}
                 </>
               ) : (
-                form.blueprint && <p className="mb-3.5 text-sm text-muted-foreground">This blueprint has no database servers.</p>
+                form.blueprint && <p className="mb-3.5 text-sm text-muted-foreground">This service bundle has no database servers.</p>
               )}
               {bp?.has_template && (
                 <CheckRow id={`${id}-template`} checked={p.useTemplate} onChange={(on) => setProject(i, { useTemplate: on })} title="Start from the template">
-                  Untick for a completely empty repository, without the blueprint's starter files or extra branches.
+                  Untick for a completely empty repository, without the service bundle's starter files or extra branches.
                 </CheckRow>
               )}
               <CheckRow id={`${id}-public`} checked={p.isPublic} onChange={(on) => setProject(i, { isPublic: on })} title="Public repository">

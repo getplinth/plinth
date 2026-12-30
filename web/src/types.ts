@@ -119,6 +119,9 @@ export interface RequestRecord {
 
 export interface BlueprintSummary {
   name: string
+  /** Which products the bundle uses, e.g. "gitlab" and "acr". */
+  git_driver: string
+  registry_driver: string
   environments: string[]
   has_database: boolean
   database_types: string[]

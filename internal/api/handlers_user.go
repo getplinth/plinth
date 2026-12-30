@@ -15,10 +15,12 @@ import (
 
 // ---- blueprints ---------------------------------------------------------------------------
 
-// blueprintSummary is what ordinary users see: enough to choose a blueprint,
-// without naming the underlying systems.
+// blueprintSummary is what ordinary users see: enough to choose a blueprint.
+// It names the products used, never the integrations or their settings.
 type blueprintSummary struct {
 	Name             string   `json:"name"`
+	GitDriver        string   `json:"git_driver"`
+	RegistryDriver   string   `json:"registry_driver"`
 	Environments     []string `json:"environments"`
 	HasDatabase      bool     `json:"has_database"`
 	DatabaseTypes    []string `json:"database_types"`
@@ -27,8 +29,9 @@ type blueprintSummary struct {
 	RequiresApproval bool     `json:"requires_approval"`
 }
 
-func summarize(b store.Blueprint, dbTypes []string) blueprintSummary {
-	s := blueprintSummary{Name: b.Name, HasRegistry: b.Registry != "", HasTemplate: b.TemplateRepo != "", Environments: []string{}, DatabaseTypes: dbTypes, RequiresApproval: b.RequiresApproval}
+func summarize(b store.Blueprint, drivers map[string]string) blueprintSummary {
+	dbTypes := dbTypesOf(b, drivers)
+	s := blueprintSummary{Name: b.Name, GitDriver: drivers[b.GitSource], RegistryDriver: drivers[b.Registry], HasRegistry: b.Registry != "", HasTemplate: b.TemplateRepo != "", Environments: []string{}, DatabaseTypes: dbTypes, RequiresApproval: b.RequiresApproval}
 	if s.DatabaseTypes == nil {
 		s.DatabaseTypes = []string{}
 	}
@@ -62,7 +65,7 @@ func (s *Server) listBlueprints(w http.ResponseWriter, r *http.Request, c caller
 	}
 	out := make([]blueprintSummary, 0, len(list))
 	for _, b := range list {
-		out = append(out, summarize(b, dbTypesOf(b, drivers)))
+		out = append(out, summarize(b, drivers))
 	}
 	writeJSON(w, http.StatusOK, out)
 }
@@ -82,7 +85,7 @@ func (s *Server) getBlueprint(w http.ResponseWriter, r *http.Request, c caller) 
 		s.storeError(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, summarize(b, dbTypesOf(b, drivers)))
+	writeJSON(w, http.StatusOK, summarize(b, drivers))
 }
 
 // integrationDrivers maps integration name to driver name.
@@ -307,7 +310,7 @@ func (s *Server) submitRequest(w http.ResponseWriter, r *http.Request, c caller)
 	bp, err := s.d.Store.GetBlueprint(r.Context(), b.Blueprint)
 	if err != nil {
 		if errors.Is(err, store.ErrNotFound) {
-			writeErr(w, http.StatusUnprocessableEntity, "unknown blueprint")
+			writeErr(w, http.StatusUnprocessableEntity, "unknown service bundle")
 			return
 		}
 		s.storeError(w, err)

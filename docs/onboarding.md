@@ -1,10 +1,10 @@
 # Onboarding: from request to running steps
 
-`internal/onboarding` turns a validated request and a **blueprint** into ordered, idempotent steps, runs them through the orchestrator, and delivers the credentials the steps create. Nothing in it names a product: it only talks to the generic provider interfaces.
+`internal/onboarding` turns a validated request and a **service bundle** into ordered, idempotent steps, runs them through the orchestrator, and delivers the credentials the steps create. Nothing in it names a product: it only talks to the generic provider interfaces.
 
-## Blueprint
+## Service bundle
 
-A blueprint is the resolved set of systems a request is built on:
+A service bundle is the resolved set of systems a request is built on:
 
 | Field | Meaning |
 |---|---|
@@ -79,7 +79,7 @@ Submitting the same request again changes nothing: every provider call is idempo
 
 | Level | Command | Covers |
 |---|---|---|
-| Unit, fake providers | `make test` | step order, delivery to every destination, no secrets in state, rotation after a failed delivery, resume, validation against the blueprint |
+| Unit, fake providers | `make test` | step order, delivery to every destination, no secrets in state, rotation after a failed delivery, resume, validation against the service bundle |
 | End to end, real drivers | `make e2e` | the same request through two Kubernetes clusters, PostgreSQL, Gitea and Harbor; see below |
 
 `make e2e` (`scripts/e2e.sh`) starts a disposable stack, then runs `TestEndToEnd`, which onboards a tenant with two projects (one with a database), injects a delivery failure into one cluster, and verifies in the real systems: populated private repositories with extra branches and the template placeholder replaced, variables and secrets, namespaces with the right quota tier in both clusters, a registry credential limited to its own project, the same credential in every environment after the retry, a working and isolated database login, no secret in the persisted state, and that submitting the request again is a no-op. Everything is deleted afterwards.

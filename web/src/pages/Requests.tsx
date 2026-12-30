@@ -75,7 +75,7 @@ export function RequestsPage() {
               <TableRow>
                 <TableHead scope="col" className={stacked.head}>Progress</TableHead>
                 <TableHead scope="col" className={stacked.head}>Team and projects</TableHead>
-                <TableHead scope="col" className={stacked.head}>Blueprint</TableHead>
+                <TableHead scope="col" className={stacked.head}>Service bundle</TableHead>
                 <TableHead scope="col" className={stacked.head}>Submitted</TableHead>
               </TableRow>
             </TableHeader>
@@ -97,7 +97,7 @@ export function RequestsPage() {
                       <Link className={titleLink} to={`/requests/${r.id}`}>{r.tenant}</Link>
                       <div className={sub}>{listProjects(r.payload.projects.map((x) => x.name))}{r.requested_by !== me.email && !everyone ? ` · by ${r.requested_by}` : ''}{r.developer_email && !everyone ? ` · for ${r.developer_email}` : ''}</div>
                     </TableCell>
-                    <TableCell className={stacked.cell} data-label="Blueprint">{r.blueprint}</TableCell>
+                    <TableCell className={stacked.cell} data-label="Service bundle">{r.blueprint}</TableCell>
                     <TableCell className={stacked.cell} data-label="Submitted">
                       <span title={fullTime(r.created_at)}>{relativeTime(r.created_at)}</span>
                       {everyone && <div className={sub}>{r.requested_by}{r.developer_email ? ` for ${r.developer_email}` : ''}</div>}

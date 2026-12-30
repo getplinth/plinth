@@ -163,7 +163,7 @@ func run(log *slog.Logger) error {
 		"  Open   http://%s\n"+
 		"  Sign in as Alice or Bob to request a project, or as Root or Ada to administer.\n"+
 		"%s"+
-		"  Try    the \"regulated\" blueprint waits for an administrator other than the requester.\n"+
+		"  Try    the \"regulated\" service bundle waits for an administrator other than the requester.\n"+
 		"  Tip    a tenant name containing \"fail\" fails once so you can try Retry.\n"+
 		"%s\n"+
 		"Press Ctrl+C to stop.\n\n", appAddr, adminNote, mailNote)
