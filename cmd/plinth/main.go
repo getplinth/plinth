@@ -130,6 +130,12 @@ func run(log *slog.Logger) error {
 	}()
 
 	wg.Add(1)
+	go func() { // credentials close to expiry
+		defer wg.Done()
+		(&worker.Renewer{Store: st, Log: log}).Run(ctx)
+	}()
+
+	wg.Add(1)
 	go func() { // expired sessions
 		defer wg.Done()
 		tick := time.NewTicker(time.Hour)

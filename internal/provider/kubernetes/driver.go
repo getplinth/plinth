@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"strconv"
+	"time"
 
 	corev1 "k8s.io/api/core/v1"
 	networkingv1 "k8s.io/api/networking/v1"
@@ -33,13 +34,15 @@ func init() {
 type Driver struct {
 	cs            k8s.Interface
 	adoptExisting bool
+	cfg           map[string]string // what FromConfig was given; used by Renew
+	now           func() time.Time
 }
 
 var _ provider.Cluster = (*Driver)(nil)
 
 // New wraps an existing client (used by tests and in-cluster setups).
 func New(cs k8s.Interface, adoptExisting bool) *Driver {
-	return &Driver{cs: cs, adoptExisting: adoptExisting}
+	return &Driver{cs: cs, adoptExisting: adoptExisting, now: time.Now}
 }
 
 // FromConfig builds a driver from an integration's decrypted configuration.
@@ -70,7 +73,9 @@ func FromConfig(cfg map[string]string) (*Driver, error) {
 		return nil, fmt.Errorf("kubernetes: %w", err)
 	}
 	adopt, _ := strconv.ParseBool(cfg["adopt_existing"])
-	return New(cs, adopt), nil
+	d := New(cs, adopt)
+	d.cfg = cfg
+	return d, nil
 }
 
 func (*Driver) Kind() provider.Kind { return provider.KindCluster }

@@ -91,6 +91,10 @@ func createOrReplace(ctx context.Context, cs k8s.Interface, obj runtime.Object) 
 			_ = cs.RbacV1().ClusterRoleBindings().Delete(ctx, o.Name, metav1.DeleteOptions{})
 			_, err = cs.RbacV1().ClusterRoleBindings().Create(ctx, o, metav1.CreateOptions{})
 		}
+	case *rbacv1.Role:
+		_, err = cs.RbacV1().Roles(o.Namespace).Create(ctx, o, metav1.CreateOptions{})
+	case *rbacv1.RoleBinding:
+		_, err = cs.RbacV1().RoleBindings(o.Namespace).Create(ctx, o, metav1.CreateOptions{})
 	default:
 		return fmt.Errorf("unsupported %T", obj)
 	}
@@ -140,6 +144,29 @@ func TestKubernetesDriverAgainstRealCluster(t *testing.T) {
 	if err := drv.Validate(ctx); err != nil {
 		t.Fatalf("Validate as plinth SA: %v", err)
 	}
+
+	t.Run("the token renews itself", func(t *testing.T) {
+		if next, err := drv.Renew(ctx); err != nil || next != nil {
+			t.Fatalf("a fresh token needs no renewal: %v %v", next != nil, err)
+		}
+		drv.now = func() time.Time { return time.Now().Add(6 * time.Minute) } // past half of 10
+		next, err := drv.Renew(ctx)
+		if err != nil || next == nil || next["token"] == tok.Status.Token {
+			t.Fatalf("not renewed: %v", err)
+		}
+		renewed, err := FromConfig(next)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := renewed.Validate(ctx); err != nil {
+			t.Fatalf("new token rejected: %v", err)
+		}
+		if _, err := drv.cs.CoreV1().ServiceAccounts("plinth-system").CreateToken(ctx, "default",
+			&authnv1.TokenRequest{}, metav1.CreateOptions{}); !apierrors.IsForbidden(err) {
+			t.Errorf("must not get tokens for other accounts: %v", err)
+		}
+		drv.now = time.Now
+	})
 
 	name := fmt.Sprintf("itest-%06d", rand.Intn(1_000_000))
 	t.Cleanup(func() {

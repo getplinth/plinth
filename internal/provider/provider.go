@@ -41,6 +41,13 @@ type Provider interface {
 	Validate(ctx context.Context) error
 }
 
+// Renewer is implemented by drivers that can replace their own credential
+// before it expires. Renew returns the configuration to store instead of the
+// current one, or nil when there is nothing to do.
+type Renewer interface {
+	Renew(ctx context.Context) (map[string]string, error)
+}
+
 // Outputs are non-secret values a step produces (URLs, names, ids).
 type Outputs map[string]string
 
