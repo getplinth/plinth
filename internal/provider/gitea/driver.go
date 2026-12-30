@@ -26,6 +26,7 @@ import (
 	"time"
 
 	"github.com/getplinth/plinth/internal/provider"
+	"github.com/getplinth/plinth/internal/provider/gitrepo"
 )
 
 const managedTopic = "managed-by-plinth"
@@ -176,8 +177,8 @@ func (d *Driver) EnsureRepository(ctx context.Context, spec provider.RepoSpec) (
 		return nil, err
 	}
 	if spec.TemplateRepo != "" { // fail on bad input before creating anything
-		if _, _, err := templateURL(d.c.base, spec.TemplateRepo); err != nil {
-			return nil, err
+		if _, _, err := d.source().TemplateURL(spec.TemplateRepo); err != nil {
+			return nil, fmt.Errorf("gitea: %w", err)
 		}
 	}
 	for _, b := range spec.ExtraBranches {
@@ -222,9 +223,9 @@ func (d *Driver) EnsureRepository(ctx context.Context, spec provider.RepoSpec) (
 
 	populated := false
 	if info.Empty && spec.TemplateRepo != "" {
-		head, err := d.populate(ctx, spec.TemplateRepo, info.CloneURL, spec.TemplateVars)
+		head, err := d.source().Populate(ctx, spec.TemplateRepo, info.CloneURL, spec.TemplateVars)
 		if err != nil {
-			return nil, err
+			return nil, fmt.Errorf("gitea: %w", err)
 		}
 		if head != "" && head != info.DefaultBranch {
 			if err := d.c.do(ctx, "PATCH", path, map[string]any{"default_branch": head}, nil); err != nil {
@@ -261,6 +262,11 @@ func (d *Driver) EnsureRepository(ctx context.Context, spec provider.RepoSpec) (
 		"full_name": info.FullName, "html_url": info.HTMLURL, "clone_url": info.CloneURL,
 		"default_branch": info.DefaultBranch,
 	}, nil
+}
+
+// source is what copying a template needs to know about this instance.
+func (d *Driver) source() gitrepo.Source {
+	return gitrepo.Source{Base: d.c.base, Token: d.c.token, AuthHeader: "Authorization: token " + d.c.token, CAPEM: d.caPEM}
 }
 
 // waitNotEmpty polls until the repository reports content (up to 30s).

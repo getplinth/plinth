@@ -1,4 +1,6 @@
-package gitea
+// Package gitrepo holds what Git host drivers share: copying a template
+// repository into a new one over http(s).
+package gitrepo
 
 import (
 	"bytes"
@@ -9,42 +11,60 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"strings"
 )
 
-// templateURL turns a template reference into a clone URL and says whether
-// the instance token may be sent to it. A reference is either "owner/name"
-// on the same Gitea instance, or a full http(s) URL. The token is only ever
-// sent to the Gitea host itself, never to a third-party template host.
-func templateURL(base *url.URL, ref string) (cloneURL string, sendToken bool, err error) {
+var segmentRe = regexp.MustCompile(`^[a-zA-Z0-9][a-zA-Z0-9_-]{0,99}$`)
+
+// Source says how to reach the Git host a template is copied to.
+type Source struct {
+	Base  *url.URL // the host's address
+	Token string
+	// AuthHeader is the HTTP header git sends to Base, e.g. "Authorization: token x".
+	AuthHeader string
+	CAPEM      string // optional PEM CA bundle
+	// Nested allows references deeper than owner/name, for hosts with subgroups.
+	Nested bool
+}
+
+// TemplateURL turns a template reference into a clone URL and says whether
+// the host's token may be sent to it. A reference is either a path on the
+// same host, or a full http(s) URL. The token is only ever sent to the host
+// itself, never to a third-party template host.
+func (src Source) TemplateURL(ref string) (cloneURL string, sendToken bool, err error) {
 	ref = strings.TrimSpace(ref)
 	if ref == "" {
-		return "", false, errors.New("gitea: empty template reference")
+		return "", false, errors.New("empty template reference")
 	}
 	if !strings.Contains(ref, "://") {
 		parts := strings.Split(ref, "/")
-		if len(parts) != 2 || !nameRe.MatchString(parts[0]) || !nameRe.MatchString(parts[1]) {
-			return "", false, fmt.Errorf("gitea: invalid template reference %q (want owner/name or an http(s) URL)", ref)
+		valid := len(parts) == 2 || (src.Nested && len(parts) > 2)
+		for _, p := range parts {
+			valid = valid && segmentRe.MatchString(p)
 		}
-		u := *base
-		u.Path = strings.TrimRight(base.Path, "/") + "/" + ref + ".git"
+		if !valid {
+			return "", false, fmt.Errorf("invalid template reference %q (want owner/name or an http(s) URL)", ref)
+		}
+		u := *src.Base
+		u.Path = strings.TrimRight(src.Base.Path, "/") + "/" + ref + ".git"
 		return u.String(), true, nil
 	}
 	u, err := url.Parse(ref)
 	if err != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Host == "" {
-		return "", false, fmt.Errorf("gitea: template URL must be http(s): %q", ref)
+		return "", false, fmt.Errorf("template URL must be http(s): %q", ref)
 	}
 	if u.User != nil {
-		return "", false, errors.New("gitea: template URL must not contain credentials")
+		return "", false, errors.New("template URL must not contain credentials")
 	}
-	return u.String(), u.Host == base.Host, nil
+	return u.String(), u.Host == src.Base.Host, nil
 }
 
 type gitRunner struct {
-	home     string
-	token    string
-	caFile   string
-	sendAuth bool
+	home       string
+	token      string
+	authHeader string
+	caFile     string
 }
 
 func (g *gitRunner) env(withAuth bool) []string {
@@ -65,7 +85,7 @@ func (g *gitRunner) env(withAuth bool) []string {
 	// Credentials travel in an environment variable, not in a URL or argv,
 	// so they never show up in process listings or git's own messages.
 	if withAuth && g.token != "" {
-		add("http.extraHeader", "Authorization: token "+g.token)
+		add("http.extraHeader", g.authHeader)
 	}
 	if g.caFile != "" {
 		add("http.sslCAInfo", g.caFile)
@@ -96,14 +116,14 @@ func (g *gitRunner) run(ctx context.Context, dir string, withAuth bool, args ...
 	return strings.TrimSpace(out.String()), nil
 }
 
-// populate copies a template repository (all branches and tags, with
+// Populate copies a template repository (all branches and tags, with
 // history) into an empty target repository, applying vars to text files on
 // every branch. It returns the template's default branch.
-func (d *Driver) populate(ctx context.Context, template, targetCloneURL string, vars map[string]string) (string, error) {
+func (src Source) Populate(ctx context.Context, template, targetCloneURL string, vars map[string]string) (string, error) {
 	if _, err := exec.LookPath("git"); err != nil {
-		return "", errors.New("gitea: the git binary is required to populate repositories from a template")
+		return "", errors.New("the git binary is required to populate repositories from a template")
 	}
-	srcURL, sendToken, err := templateURL(d.c.base, template)
+	srcURL, sendToken, err := src.TemplateURL(template)
 	if err != nil {
 		return "", err
 	}
@@ -114,21 +134,21 @@ func (d *Driver) populate(ctx context.Context, template, targetCloneURL string, 
 	}
 	defer os.RemoveAll(tmp)
 
-	g := &gitRunner{home: tmp, token: d.c.token}
-	if d.caPEM != "" {
+	g := &gitRunner{home: tmp, token: src.Token, authHeader: src.AuthHeader}
+	if src.CAPEM != "" {
 		g.caFile = filepath.Join(tmp, "ca.pem")
-		if err := os.WriteFile(g.caFile, []byte(d.caPEM), 0o600); err != nil {
+		if err := os.WriteFile(g.caFile, []byte(src.CAPEM), 0o600); err != nil {
 			return "", err
 		}
 	}
 	work := filepath.Join(tmp, "work")
 
 	if _, err := g.run(ctx, tmp, sendToken, "clone", "--quiet", srcURL, work); err != nil {
-		return "", fmt.Errorf("gitea: clone template: %w", err)
+		return "", fmt.Errorf("clone template: %w", err)
 	}
 	head, err := g.run(ctx, work, false, "symbolic-ref", "--short", "refs/remotes/origin/HEAD")
 	if err != nil {
-		return "", fmt.Errorf("gitea: template has no default branch (is it empty?): %w", err)
+		return "", fmt.Errorf("template has no default branch (is it empty?): %w", err)
 	}
 	head = strings.TrimPrefix(head, "origin/")
 
@@ -167,10 +187,10 @@ func (d *Driver) populate(ctx context.Context, template, targetCloneURL string, 
 		return "", err
 	}
 	if _, err := g.run(ctx, work, true, "push", "--quiet", "origin", "--all"); err != nil {
-		return "", fmt.Errorf("gitea: push branches: %w", err)
+		return "", fmt.Errorf("push branches: %w", err)
 	}
 	if _, err := g.run(ctx, work, true, "push", "--quiet", "origin", "--tags"); err != nil {
-		return "", fmt.Errorf("gitea: push tags: %w", err)
+		return "", fmt.Errorf("push tags: %w", err)
 	}
 	return head, nil
 }
