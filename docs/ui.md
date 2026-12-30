@@ -13,7 +13,7 @@ Open <http://127.0.0.1:8080> and sign in as **Alice** or **Bob** (developers) or
 Things to try:
 - **Approval.** The `regulated` blueprint needs approval: ask for a project as Alice, then approve it as Root. Root cannot approve Root's own request; Ada can.
 - **Teams.** As Alice, request a project for a new team, add `bob@example.test` on the team page, then sign in as Bob and open Requests: the team's requests are there, and Bob can request for the team too. Add `newcomer@example.test` instead and the page says they are invited; they join when they first sign in with that address, and an owner can revoke the invitation before then.
-- **Notifications.** `make demo` also starts Mailpit. Open <http://127.0.0.1:8025> while you try the two flows above: administrators get *Approval needed*, the requester gets *Approved* or *Rejected* and then *Ready*, and the invited address gets its invitation. As Root, the Notifications page lists what was sent. (Sign each person in once first: administrators are only e-mailed after they have signed in.)
+- **Notifications.** `make demo` also starts Mailpit. Open <http://127.0.0.1:8025> while you try the two flows above: administrators and platform engineers get *Approval needed*, the requester gets *Approved* or *Rejected* and then *Ready*, and the invited address gets its invitation. As Root, the Notifications page lists what was sent. (Sign each person in once first: approvers are only e-mailed after they have signed in.)
 
 For UI development run `make demo` in one terminal and `cd web && npm run dev` in another (the dev server proxies `/api` to the demo).
 
@@ -23,7 +23,7 @@ For UI development run `make demo` in one terminal and `cd web && npm run dev` i
 |---|---|---|
 | Requests | everyone | your requests and your teams' with progress and status; filter by team; admins can switch to everyone's |
 | Teams | everyone | the teams you belong to (administrators can show every team); a team page lists its people and projects, and lets owners add people by e-mail, change roles, remove people, with **Leave team** for yourself |
-| Request detail | owner, admins | every step as a course of stone, live while it runs; the reason for a failure; **Retry failed steps** |
+| Request detail | owner, admins, platform engineers | every step as a course of stone, live while it runs; the reason for a failure; **Retry failed steps** |
 | New request | everyone | choose a blueprint (the form says when one needs approval), name the team, add projects; shows the exact names that will be created before you submit |
 | Approvals | admins, platform engineers | requests waiting for a decision, what each would create, with Approve and Reject (a reason is required to reject); the navigation shows how many wait for you |
 | Integrations | admins | add, check, replace and delete connections to Git, registry, clusters and databases |
