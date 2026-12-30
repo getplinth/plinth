@@ -81,12 +81,12 @@ export function RequestsPage() {
                     </td>
                     <td data-label="Team and projects">
                       <Link className="title" to={`/requests/${r.id}`}>{r.tenant}</Link>
-                      <div className="sub">{listProjects(r.payload.projects.map((x) => x.name))}{r.requested_by !== me.email && !everyone ? ` · by ${r.requested_by}` : ''}</div>
+                      <div className="sub">{listProjects(r.payload.projects.map((x) => x.name))}{r.requested_by !== me.email && !everyone ? ` · by ${r.requested_by}` : ''}{r.developer_email && !everyone ? ` · for ${r.developer_email}` : ''}</div>
                     </td>
                     <td data-label="Blueprint">{r.blueprint}</td>
                     <td data-label="Submitted">
                       <span title={fullTime(r.created_at)}>{relativeTime(r.created_at)}</span>
-                      {everyone && <div className="sub">{r.requested_by}</div>}
+                      {everyone && <div className="sub">{r.requested_by}{r.developer_email ? ` for ${r.developer_email}` : ''}</div>}
                     </td>
                   </tr>
                 )

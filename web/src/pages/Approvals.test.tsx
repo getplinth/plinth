@@ -52,6 +52,13 @@ describe('Approvals queue', () => {
     expect(within(card).getByText(/silver · postgres database · checkout.example.com/)).toBeInTheDocument()
   })
 
+  it('names the developer a request was made for', async () => {
+    queue = [{ ...waiting('r1', 'erin@example.test', 'payments'), developer_email: 'dana@example.test' }]
+    open()
+    const card = await screen.findByRole('article', { name: /payments/ })
+    expect(within(card).getByText('dana@example.test')).toBeInTheDocument()
+  })
+
   it('approves with the note and refreshes', async () => {
     const user = userEvent.setup()
     open()

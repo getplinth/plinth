@@ -44,7 +44,7 @@ function Card({ rec, onDecided }: { rec: RequestRecord; onDecided: (message: str
             <Link to={`/requests/${rec.id}`} className="title">{rec.tenant}</Link>
           </h2>
           <p className="facts">
-            <span>Requested by <b>{rec.requested_by}</b></span>
+            <span>Requested by <b>{rec.requested_by}</b>{rec.developer_email && <> for <b>{rec.developer_email}</b></>}</span>
             <span>Blueprint <b>{rec.blueprint}</b></span>
             <span title={fullTime(rec.created_at)}>{relativeTime(rec.created_at)}</span>
           </p>
