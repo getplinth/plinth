@@ -2,7 +2,7 @@
 
 Driver `gitlab` implements `provider.GitSource` for gitlab.com and self-managed GitLab.
 
-It has been tested against a pretend GitLab only. Try it on a test group before real use.
+It has been tested on a real GitLab. Try it on a test group before real use.
 
 ## Set up in GitLab
 
