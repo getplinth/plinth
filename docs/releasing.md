@@ -63,11 +63,11 @@ These are configured on `getplinth/plinth` (Settings), and are written down here
 - **Private vulnerability reporting**, **secret scanning with push protection**, and **Dependabot** alerts and security updates are on.
   [SECURITY.md](../SECURITY.md) depends on the first.
 - **Ruleset "protect main"** on the default branch: no deletion, no force-push, changes only through a pull request with resolved review
-  threads, and the checks `go`, `web`, `helm`, `integration`, `repo` and `dco` must pass. No approval is required, because a sole
+  threads, and the checks `go`, `web`, `helm` and `integration` must pass. No approval is required, because a sole
   maintainer cannot approve their own pull request. Nobody can bypass the ruleset, admins included.
 - **Ruleset "protect-release-tags"**: `v*` tags cannot be moved or deleted, with no bypass.
 - **Immutable releases** are on: the tag and the files of a published release cannot be changed.
-- **Merging**: squash only, the branch is deleted after merge, and the squash keeps the commit messages (so sign-offs survive).
+- **Merging**: squash only, the branch is deleted after merge, and the squash keeps the commit messages.
 - **Pull requests from outside contributors** do not run workflows until a maintainer approves the run. Workflows get a read-only token by default.
 - **Discussions** are on (the issue templates link to them) and the labels `driver`, `dependencies` and `security` exist next to GitHub's defaults.
 
