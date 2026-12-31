@@ -1,6 +1,6 @@
 # Releasing
 
-How a release is made, and what to do once before the repository becomes public. Releases are made by maintainers.
+How a release is made. Releases are made by maintainers.
 
 ## Versions
 
@@ -79,7 +79,3 @@ These are configured on `getplinth/plinth` (Settings), and are written down here
 
 - [ ] After the first release, make the **packages** on `ghcr.io` (the image and the chart) public so they can be pulled without signing in.
 - [ ] Add a second maintainer when there is one, and then require an approval in the ruleset.
-
-The author name and e-mail address on the commits became public with the repository. Rewriting the history now would not remove copies that
-others have already fetched, so only do it if you must, and expect to disable the "protect main" ruleset
-for the force-push.

@@ -1,6 +1,6 @@
 # Gitea git source driver
 
-Driver `gitea` implements `provider.GitSource` for Gitea and compatible forks such as Forgejo. It ports `gitlab_onboard.sh` (group, repository, template, variables). The [GitLab driver](gitlab.md) implements the same interface.
+Driver `gitea` implements `provider.GitSource` for Gitea and compatible forks such as Forgejo. The [GitLab driver](gitlab.md) implements the same interface.
 
 ## Integration config
 
@@ -50,26 +50,12 @@ Population is keyed on "the repository is empty", not on "was just created". A c
 - Template variables are replaced literally (no regular expressions or shell). Binary files, symlinks and files over 1 MiB are skipped. Only tracked files are touched, never `.git`.
 - Errors and logs never contain the token or variable values.
 
-## Differences from the legacy script
-
-| Legacy | Now |
-|---|---|
-| Admin token embedded in the push URL (`oauth2:TOKEN@`) | Token in an environment-supplied header |
-| `sed` over `find . -type f`, which also walks `.git/` | Only tracked text files, literal replacement |
-| Substitution edited the working tree but **never committed**, so (reading the script) it had no effect on what was pushed | Substitution is committed on every branch |
-| The template contains no `PROJECT_NAME`; it uses `$CI_PROJECT_NAME` resolved by the CI system | Variables are optional and generic, so a template without placeholders works unchanged |
-| "Exists" meant leave alone, even if a previous run died half-way | Empty managed repositories are completed on retry |
-| Only the `main` branch exists, yet the pipeline expects `develop` and `staging` | `RepoSpec.ExtraBranches` creates them from the default branch |
-| Repo creation, template push and CI variables in one run-once block | Separate idempotent calls |
-
 ## Known limits
 
-- The current golden template ships a `.gitlab-ci.yml`, so it only works on GitLab CI. Gitea (and GitHub) need a template with their own workflow files; the driver only copies what the template contains.
+- The driver only copies what the template contains, so a Gitea template needs Gitea Actions workflow files.
 - No environment-scoped variables and no file-type variables (see mapping).
-- No repository membership or team management yet. Access to workloads is granted in the cluster through the OIDC group binding, as before.
+- No repository membership or team management yet. Access to workloads is granted in the cluster through the OIDC group binding.
 
 ## Tests
 
 `make itest-git` starts a disposable `gitea/gitea` container (override with `PLINTH_TEST_GITEA_VERSIONS`), creates an admin and token, builds a template with two branches, a tag and a binary file, and verifies: organization created once, population of all branches and tags with substitution (binary untouched), extra branches, re-runs that never touch developer work, recovery of a half-created repository, refusal and adoption of pre-existing repositories, variable and secret upserts, no token or secret in errors, and idempotent delete. The container is removed afterwards.
-
-It found a real bug on its first run: Gitea updates its "empty" flag asynchronously after a push, so creating extra branches immediately failed. The driver now waits for the flag.

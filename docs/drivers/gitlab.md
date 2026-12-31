@@ -24,7 +24,7 @@ It has been tested on a real GitLab. Try it on a test group before real use.
 
 | Plinth | GitLab |
 |---|---|
-| team | subgroup of the parent group, private |
+| application | subgroup of the parent group, private |
 | project | repository in that subgroup, with the topic `managed-by-plinth` |
 | variable | CI/CD variable of the repository, limited to one environment for database values |
 
@@ -37,7 +37,7 @@ A repository template is `group/name` (subgroups allowed) on the same GitLab, or
 - **Short values are not masked.** GitLab cannot hide values shorter than 8 characters. A short user name is stored unmasked; a
   short password or token is refused.
 - **The first pipeline may start before the variables are set**, because copying the template is a push.
-- **A public project needs a public parent group.** The team's subgroup is private.
+- **A public project needs a public parent group.** The application's subgroup is private.
 - **Deleting may be delayed.** GitLab can keep a deleted repository for some days, and its name stays taken.
 
 ## Testing against a real GitLab

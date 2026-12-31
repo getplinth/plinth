@@ -2,7 +2,7 @@
 
 ## Set up
 
-You need Go (the version in `go.mod`), Node 22 for the web interface, and Docker for the integration tests. `helm` is needed for the
+You need Go (the version in `go.mod`), Node 26 for the web interface, and Docker for the integration tests. `helm` is needed for the
 chart tests, and `k3d` or `kind` to create a cluster for the Kubernetes test.
 
 ```bash
@@ -11,7 +11,8 @@ make test          # Go and web unit tests: fast, no Docker
 make demo          # the interface with simulated systems, to look around
 ```
 
-The web interface lives in `web/` (`cd web && npm ci && npm run dev` proxies to `make demo`).
+The web interface lives in `web/` (`cd web && npm ci && npm run dev` proxies to `make demo`). Where the code is:
+[docs/architecture.md](docs/architecture.md#code-map).
 
 ## Test commands
 

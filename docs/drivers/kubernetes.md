@@ -1,6 +1,6 @@
 # Kubernetes cluster driver
 
-Driver `kubernetes` implements `provider.Cluster` for any conformant Kubernetes distribution (managed cloud, on-prem, k3s, kind...). It ports `k8s_onboard.sh` from the legacy scripts.
+Driver `kubernetes` implements `provider.Cluster` for any conformant Kubernetes distribution (managed cloud, on-prem, k3s, kind...).
 
 ## Integration config
 
@@ -9,7 +9,7 @@ Driver `kubernetes` implements `provider.Cluster` for any conformant Kubernetes 
 | `server` | yes | API server URL |
 | `ca_cert` | yes | PEM CA bundle. TLS verification cannot be disabled. |
 | `token` | yes | Bearer token of a dedicated ServiceAccount (not cluster-admin, see below) |
-| `adopt_existing` | no | `"true"` lets Plinth take over namespaces that already exist without its label (use once when migrating legacy tenants) |
+| `adopt_existing` | no | `"true"` lets Plinth take over namespaces that already exist without its label |
 
 Per environment (service bundle): `access_prefix` (OIDC group prefix on that cluster) and `ingress_ns` (where the ingress controller runs).
 
@@ -27,16 +27,8 @@ flowchart TB
 
 All objects use server-side apply (field manager `plinth`), so re-running converges to the desired state and reports `created=false`.
 
-## Differences from the legacy manifests
-
-| Legacy | Now | Why |
-|---|---|---|
-| RoleBinding ServiceAccount subject had no `namespace` | set | required by the API |
-| `roleRef` had no `apiGroup` | set | required by the API |
-| Role had no PVC access | adds `persistentvolumeclaims`, `statefulsets`, pod logs, events and replicasets (read) | the app template ships a PVC |
-| Role used the removed `extensions` API group | dropped | removed from Kubernetes |
-| Tenants could not touch isolation (not granted) | still true, tested | tenants must not weaken NetworkPolicy, quota or RBAC |
-| Role gives full access to Secrets | **unchanged** | the app template deploys a Secret; revisit when secrets move to an external store |
+Tenants get full access to Secrets in their namespace, because applications deploy their own. They cannot change the
+NetworkPolicy, quota or role bindings.
 
 ## Safety rules
 
@@ -55,7 +47,7 @@ Apply [`deploy/kubernetes/plinth-rbac.yaml`](../../deploy/kubernetes/plinth-rbac
 - secrets: create, patch (**no read**: Plinth writes credentials but never reads them back)
 - roles: `escalate` and `bind`, so it can create the tenant Role without holding every permission itself
 
-This is still a **highly privileged identity**: `escalate`/`bind` let it grant namespace permissions anywhere. Treat its token like a cluster-admin credential and keep it short-lived. A GitOps mode (commit manifests, let the cluster pull them) would remove this credential entirely.
+This is still a **highly privileged identity**: `escalate`/`bind` let it grant namespace permissions anywhere. Treat its token like a cluster-admin credential and keep it short-lived.
 
 ## Token renewal
 

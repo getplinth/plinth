@@ -8,7 +8,7 @@ dependency.
 
 | Component | Licence | Copyright |
 |---|---|---|
-| [React](https://react.dev) and React DOM 18 | MIT | Copyright (c) Facebook, Inc. and its affiliates |
+| [React](https://react.dev) and React DOM 19 | MIT | Copyright (c) Facebook, Inc. and its affiliates |
 | [React Router](https://reactrouter.com) 7 | MIT | Copyright (c) React Training LLC 2015-2019, Remix Software Inc. 2020-2021 |
 | [oidc-client-ts](https://github.com/authts/oidc-client-ts) | Apache-2.0 | Copyright authors of oidc-client-ts |
 | [shadcn/ui](https://ui.shadcn.com) components (copied into `web/src/ui`) and [cn](https://github.com/shadcn-ui/cn) | MIT | Copyright (c) 2023 shadcn |

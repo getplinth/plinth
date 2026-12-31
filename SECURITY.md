@@ -55,7 +55,7 @@ This is the design you can expect, so a deviation from it is a bug worth reporti
 
 - **Integration credentials are encrypted at rest** (envelope encryption: a data key per record, AES-GCM, bound to the record),
   with a master key that you supply, can rotate without downtime, and that is never stored in the database or printed.
-- **Credentials created for a project** (a registry robot, a database role) are delivered to their destination once and are
+- **Credentials created for a project** (a registry token, a database role) are delivered to their destination once and are
   **not stored**: the request state, API responses, audit log and notifications do not contain them.
 - **Sign-in:** passwords are stored as argon2id hashes, guessing is throttled and locks accounts, sessions are opaque tokens
   stored only as digests with idle and absolute limits, identity provider tokens are verified against the issuer named in
