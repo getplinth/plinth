@@ -60,6 +60,11 @@ function Editor({ existing, integrations, onDone, onCancel }: { existing?: Bluep
   }, [f, existing, onDone])
   const save = useAction(send)
 
+  // A project has one namespace name, so environments cannot share a cluster.
+  const clash = f.envs.find((e, i) => e.cluster && f.envs.findIndex((o) => o.cluster === e.cluster) !== i)
+  const first = clash && f.envs.find((e) => e.cluster === clash.cluster)
+  const shared = clash && `Environments “${first!.name}” and “${clash.name}” both use cluster “${clash.cluster}”: each needs its own cluster.`
+
   const problems = {
     name: !f.name.trim() ? 'Enter a name.' : !/^[a-z0-9][a-z0-9-]*$/.test(f.name.trim()) ? 'Use lowercase letters, numbers and dashes.' : undefined,
     git: !f.git_source ? 'Choose the Git host.' : undefined,
@@ -68,7 +73,7 @@ function Editor({ existing, integrations, onDone, onCancel }: { existing?: Bluep
   const submit = async (e: FormEvent) => {
     e.preventDefault()
     setTried(true)
-    if (problems.name || problems.git || problems.envs) return
+    if (problems.name || problems.git || problems.envs || shared) return
     await save.run()
   }
   const setEnv = (i: number, patch: Partial<BlueprintEnv>) => setF({ ...f, envs: f.envs.map((e, j) => (j === i ? { ...e, ...patch } : e)) })
@@ -136,6 +141,7 @@ function Editor({ existing, integrations, onDone, onCancel }: { existing?: Bluep
         <span className="text-sm font-medium">Environments</span>
         <p className="text-sm text-muted-foreground">Created in this order. Each has its own cluster, and a database server if it needs databases.</p>
         {tried && problems.envs && <p className="text-sm font-medium text-destructive">{problems.envs}</p>}
+        {shared && <p className="text-sm font-medium text-destructive" role="alert">{shared}</p>}
         {f.envs.map((e, i) => (
           <div className="grid grid-cols-2 items-end gap-2 [&>div]:mb-0 min-[860px]:grid-cols-[0.8fr_1fr_1fr_0.8fr_0.8fr_auto]" key={i}>
             <Field id={`env-${i}-name`} label="Name"><Input id={`env-${i}-name`} type="text" value={e.name} onChange={(ev) => setEnv(i, { name: ev.target.value })} placeholder="dev" /></Field>

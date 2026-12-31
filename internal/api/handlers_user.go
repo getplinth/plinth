@@ -2,6 +2,7 @@ package api
 
 import (
 	"errors"
+	"fmt"
 	"net/http"
 	"sort"
 	"strconv"
@@ -173,7 +174,9 @@ func validBlueprint(b *store.Blueprint) string {
 	case len(b.TemplateVars) > 50 || len(b.ExtraBranches) > 20:
 		return "too many template_vars or extra_branches"
 	}
-	seen := map[string]bool{}
+	// A project has one namespace name, so two environments on one cluster would
+	// set up the same namespace and overwrite each other's secrets.
+	seen, onCluster := map[string]bool{}, map[string]string{}
 	for _, e := range b.Environments {
 		if !nameRe.MatchString(e.Name) || e.Cluster == "" {
 			return "every environment needs a name (lowercase letters, digits, dashes) and a cluster"
@@ -182,6 +185,10 @@ func validBlueprint(b *store.Blueprint) string {
 			return "duplicate environment " + e.Name
 		}
 		seen[e.Name] = true
+		if other := onCluster[e.Cluster]; other != "" {
+			return fmt.Sprintf("environments %q and %q both use cluster %q: each needs its own cluster", other, e.Name, e.Cluster)
+		}
+		onCluster[e.Cluster] = e.Name
 	}
 	return ""
 }

@@ -479,6 +479,11 @@ func TestApplication(t *testing.T) {
 		e.expect(400, e.admin(), "POST", "/api/v1/blueprints", bp(map[string]any{"environments": []map[string]any{}}))
 		e.expect(400, e.admin(), "POST", "/api/v1/blueprints", bp(map[string]any{"environments": []map[string]any{
 			{"name": "dev", "cluster": "cluster-dev"}, {"name": "dev", "cluster": "cluster-prod"}}}))
+		_, shared := e.expect(400, e.admin(), "POST", "/api/v1/blueprints", bp(map[string]any{"environments": []map[string]any{
+			{"name": "dev", "cluster": "cluster-dev"}, {"name": "prod", "cluster": "cluster-dev"}}}))
+		if !strings.Contains(shared, "each needs its own cluster") {
+			t.Errorf("shared cluster: %s", shared)
+		}
 		e.expect(201, e.admin(), "POST", "/api/v1/blueprints", bp(nil))
 		e.expect(409, e.admin(), "POST", "/api/v1/blueprints", bp(nil))
 
