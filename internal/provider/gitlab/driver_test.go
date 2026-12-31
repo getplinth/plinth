@@ -7,6 +7,7 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/cgi"
 	"net/http/httptest"
@@ -253,6 +254,10 @@ func TestEnsureGroupRefusesAGroupItDidNotMake(t *testing.T) {
 	if _, err := d.EnsureGroup(ctx, team); err == nil || !strings.Contains(err.Error(), "not made by Plinth") {
 		t.Fatalf("unmarked group: %v", err)
 	}
+	var taken provider.TakenError
+	if err := d.CheckRepository(ctx, provider.RepoSpec{Group: team, Name: "cart"}); !errors.As(err, &taken) {
+		t.Errorf("check of an unmarked group: %v", err)
+	}
 	f.descriptions["tenants/shop"] = "Shop team, " + managedTopic
 	out, err := d.EnsureGroup(ctx, team)
 	if err != nil || out["created"] != "false" {
@@ -307,6 +312,14 @@ func TestUnmanagedRepositoryIsLeftAlone(t *testing.T) {
 	repo := provider.RepoSpec{Group: team, Name: "cart"}
 	if _, err := d.EnsureRepository(ctx, repo); err == nil {
 		t.Error("expected refusal")
+	}
+	f.groups["tenants/shop"], f.descriptions["tenants/shop"] = 7, managedTopic
+	var taken provider.TakenError
+	if err := d.CheckRepository(ctx, repo); !errors.As(err, &taken) {
+		t.Errorf("check of an unmanaged repository: %v", err)
+	}
+	if err := d.CheckRepository(ctx, provider.RepoSpec{Group: team, Name: "free"}); err != nil {
+		t.Errorf("check of a free name: %v", err)
 	}
 	if err := d.SetVariable(ctx, repo, provider.VariableSpec{Key: "HOST", Value: "h"}); err == nil {
 		t.Error("variables must not be written")

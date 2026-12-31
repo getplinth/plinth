@@ -8,6 +8,7 @@ package postgres
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"math/rand"
 	"os"
@@ -240,6 +241,13 @@ func runSuite(t *testing.T, host string, port int) {
 		}
 		if err := d.DeleteDatabase(ctx, provider.DatabaseSpec{Name: legacy}); err == nil {
 			t.Fatal("must not drop an unmanaged database")
+		}
+		var taken provider.TakenError
+		if err := d.CheckDatabase(ctx, provider.DatabaseSpec{Name: legacy}); !errors.As(err, &taken) {
+			t.Fatalf("check of an unmanaged database: %v", err)
+		}
+		if err := d.CheckDatabase(ctx, provider.DatabaseSpec{Name: "free_app_dev"}); err != nil {
+			t.Fatalf("check of a free name: %v", err)
 		}
 
 		is, err := newDriver(t, host, port, true).EnsureDatabase(ctx, provider.DatabaseSpec{Name: legacy})

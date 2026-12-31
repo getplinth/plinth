@@ -50,9 +50,23 @@ type fakeWorld struct {
 	namespaces map[string][]string // cluster -> namespaces
 	issued     map[string]int
 	hold       map[string]func(context.Context) error // namespace -> runs inside EnsureNamespace
+	taken      map[string]bool                        // "kind/name" -> it exists and Plinth did not make it
+	down       map[string]bool                        // "kind/name" -> the system cannot be asked about it
 }
 
-var world = &fakeWorld{calls: map[string]int{}, failNS: map[string]bool{}, namespaces: map[string][]string{}, issued: map[string]int{}, hold: map[string]func(context.Context) error{}}
+func (w *fakeWorld) check(_ map[string]string, key string) error {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	if w.down[key] {
+		return fmt.Errorf("dial tcp 10.0.0.1: connection refused")
+	}
+	if w.taken[key] {
+		return provider.Taken("%s exists but is not managed by Plinth", key)
+	}
+	return nil
+}
+
+var world = &fakeWorld{calls: map[string]int{}, failNS: map[string]bool{}, namespaces: map[string][]string{}, issued: map[string]int{}, hold: map[string]func(context.Context) error{}, taken: map[string]bool{}, down: map[string]bool{}}
 
 func (w *fakeWorld) count(key string) int { w.mu.Lock(); defer w.mu.Unlock(); return w.calls[key] }
 func (w *fakeWorld) bump(key string)      { w.mu.Lock(); defer w.mu.Unlock(); w.calls[key]++ }
@@ -81,6 +95,9 @@ func (g fGit) EnsureRepository(_ context.Context, s provider.RepoSpec) (provider
 	world.bump("repo/" + s.Group.Name + "/" + s.Name)
 	return provider.Outputs{"full_name": s.Group.Name + "/" + s.Name}, nil
 }
+func (g fGit) CheckRepository(_ context.Context, s provider.RepoSpec) error {
+	return world.check(g.cfg, "repo/"+s.Group.Name+"/"+s.Name)
+}
 func (g fGit) SetVariable(context.Context, provider.RepoSpec, provider.VariableSpec) error {
 	return nil
 }
@@ -90,6 +107,9 @@ type fReg struct{ base }
 
 func (r fReg) EnsureRepository(_ context.Context, s provider.RegistrySpec) (provider.Outputs, error) {
 	return provider.Outputs{"project": s.Repo}, nil
+}
+func (r fReg) CheckRepository(_ context.Context, s provider.RegistrySpec) error {
+	return world.check(r.cfg, "registry/"+s.Repo)
 }
 func (r fReg) EnsureCredential(_ context.Context, s provider.RegistrySpec) (provider.Issued, error) {
 	world.mu.Lock()
@@ -122,6 +142,9 @@ func (c fCluster) EnsureNamespace(ctx context.Context, s provider.NamespaceSpec)
 	world.namespaces[c.cfg["name"]] = append(world.namespaces[c.cfg["name"]], s.Name)
 	return provider.Outputs{"namespace": s.Name}, nil
 }
+func (c fCluster) CheckNamespace(_ context.Context, name string) error {
+	return world.check(c.cfg, "namespace/"+name)
+}
 func (c fCluster) EnsureSecret(context.Context, provider.SecretSpec) error { return nil }
 func (c fCluster) DeleteNamespace(context.Context, string) error           { return nil }
 
@@ -130,6 +153,9 @@ type fDB struct{ base }
 // Type reports the real driver's name so requests asking for "postgresql" match.
 func (fDB) Type() string { return "postgres" }
 
+func (d fDB) CheckDatabase(_ context.Context, s provider.DatabaseSpec) error {
+	return world.check(d.cfg, "database/"+s.Name)
+}
 func (d fDB) EnsureDatabase(_ context.Context, s provider.DatabaseSpec) (provider.Issued, error) {
 	world.mu.Lock()
 	defer world.mu.Unlock()
@@ -1220,6 +1246,48 @@ func TestRequestAccess(t *testing.T) {
 	t.Run("there are no members to manage", func(t *testing.T) {
 		e.expect(404, e.admin(), "POST", "/api/v1/tenants/team-t/members", `{"email":"bob@example.test","role":"member"}`)
 	})
+}
+
+func TestNameCheck(t *testing.T) {
+	e := newEnv(t)
+	alice := e.alice()
+	e.expect(201, e.admin(), "POST", "/api/v1/integrations", map[string]any{"kind": "gitsource", "driver": "fake", "name": "git", "config": map[string]string{"a": "b"}})
+	e.expect(201, e.admin(), "POST", "/api/v1/integrations", map[string]any{"kind": "registry", "driver": "fake", "name": "reg", "config": map[string]string{"a": "b"}})
+	e.expect(201, e.admin(), "POST", "/api/v1/integrations", map[string]any{"kind": "cluster", "driver": "fake", "name": "cl", "config": map[string]string{"name": "dev"}})
+	e.expect(201, e.admin(), "POST", "/api/v1/integrations", map[string]any{"kind": "database", "driver": "postgres", "name": "db", "config": map[string]string{"a": "b"}})
+	e.expect(201, e.admin(), "POST", "/api/v1/blueprints", map[string]any{
+		"name": "full", "git_source": "git", "registry": "reg",
+		"environments": []map[string]any{{"name": "dev", "cluster": "cl", "database": "db"}}})
+	const body = `{"blueprint":"full","tenant":"chk","projects":[{"name":"app","use_db":true,"db_type":"postgresql"}]}`
+	set := func(m map[string]bool, key string, on bool) {
+		world.mu.Lock()
+		m[key] = on
+		world.mu.Unlock()
+	}
+	nothingKept := func() {
+		t.Helper()
+		if n := e.rawQuery(`SELECT count(*)::text FROM tenants WHERE name = 'chk'`); n != "0" {
+			t.Errorf("a refused request left a team behind (%s)", n)
+		}
+	}
+
+	for _, key := range []string{"repo/chk/app", "registry/chk-app", "namespace/chk-app", "database/chk_app_dev"} {
+		set(world.taken, key, true)
+		_, raw := e.expect(409, alice, "POST", "/api/v1/requests", body)
+		if !strings.Contains(raw, key) {
+			t.Errorf("%s: the message should name what is taken: %s", key, raw)
+		}
+		set(world.taken, key, false)
+
+		set(world.down, key, true)
+		_, raw = e.expect(503, alice, "POST", "/api/v1/requests", body)
+		if !strings.Contains(raw, "could not check") || strings.Contains(raw, "10.0.0.1") {
+			t.Errorf("%s: say what could not be checked, without internal details: %s", key, raw)
+		}
+		set(world.down, key, false)
+		nothingKept()
+	}
+	e.expect(202, alice, "POST", "/api/v1/requests", body)
 }
 
 func TestMasterKeyRotation(t *testing.T) {

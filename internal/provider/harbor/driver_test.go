@@ -3,6 +3,7 @@ package harbor
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -168,6 +169,13 @@ func TestProjectsOfOthersAreRefusedUnlessAdopted(t *testing.T) {
 	}
 	if err := d.DeleteRepository(ctx, provider.RegistrySpec{Repo: "theirs"}); err == nil {
 		t.Fatal("must not delete an unmanaged project")
+	}
+	var taken provider.TakenError
+	if err := d.CheckRepository(ctx, provider.RegistrySpec{Repo: "theirs"}); !errors.As(err, &taken) {
+		t.Errorf("check: %v", err)
+	}
+	if err := d.CheckRepository(ctx, provider.RegistrySpec{Repo: "free"}); err != nil {
+		t.Errorf("check of a free name: %v", err)
 	}
 	d.adopt = true
 	if _, err := d.EnsureRepository(ctx, provider.RegistrySpec{Repo: "theirs"}); err != nil {

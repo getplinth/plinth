@@ -1,17 +1,22 @@
 package api
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"net/http"
 	"sort"
 	"strconv"
 	"strings"
+	"time"
 
+	"github.com/getplinth/plinth/internal/naming"
 	"github.com/getplinth/plinth/internal/onboarding"
+	"github.com/getplinth/plinth/internal/provider"
 	"github.com/getplinth/plinth/internal/quota"
 	"github.com/getplinth/plinth/internal/request"
 	"github.com/getplinth/plinth/internal/store"
+	"github.com/getplinth/plinth/internal/worker"
 )
 
 // ---- blueprints ---------------------------------------------------------------------------
@@ -293,6 +298,40 @@ func (s *Server) withPlans(r *http.Request, recs ...store.RequestRecord) []store
 	return recs
 }
 
+// checkTimeout bounds how long submitting waits for the systems to answer.
+const checkTimeout = 20 * time.Second
+
+// namesAvailable asks the systems of the service bundle whether the names of
+// the request are free, and answers the caller itself when they are not or a
+// system cannot be asked. The job checks again when it runs.
+func (s *Server) namesAvailable(w http.ResponseWriter, r *http.Request, blueprint string, tiers quota.Tiers, req request.Request) bool {
+	rb, err := s.d.Store.ResolveBlueprint(r.Context(), blueprint)
+	if err != nil {
+		s.storeError(w, err)
+		return false
+	}
+	bp, err := worker.Build(rb, tiers, naming.Normalize(req.Tenant))
+	if err == nil {
+		ctx, cancel := context.WithTimeout(r.Context(), checkTimeout)
+		defer cancel()
+		err = onboarding.CheckNames(ctx, bp, req)
+	}
+	var taken provider.TakenError
+	var down onboarding.Unreachable
+	switch {
+	case err == nil:
+		return true
+	case errors.As(err, &taken):
+		writeErr(w, http.StatusConflict, taken.Error())
+	case errors.As(err, &down):
+		s.d.Log.Warn("checking names failed", "blueprint", blueprint, "err", down.Err)
+		writeErr(w, http.StatusServiceUnavailable, "could not check the names in "+down.What+": try again later, or ask an administrator")
+	default:
+		s.storeError(w, err)
+	}
+	return false
+}
+
 func (s *Server) submitRequest(w http.ResponseWriter, r *http.Request, c caller) {
 	if !s.limiters.allow(c.ID) {
 		w.Header().Set("Retry-After", "6")
@@ -330,6 +369,9 @@ func (s *Server) submitRequest(w http.ResponseWriter, r *http.Request, c caller)
 	}
 	if err := onboarding.ValidateRequest(sh, b.Request); err != nil {
 		s.storeError(w, err)
+		return
+	}
+	if !s.namesAvailable(w, r, b.Blueprint, sh.Tiers, b.Request) {
 		return
 	}
 	rec, err := s.d.Store.SubmitRequest(r.Context(), store.Submit{

@@ -2,6 +2,7 @@ package kubernetes
 
 import (
 	"context"
+	"errors"
 	"strings"
 	"testing"
 
@@ -51,6 +52,13 @@ func TestUnmanagedNamespaceNotTakenOverByDefault(t *testing.T) {
 
 	if _, err := New(cs, false).EnsureNamespace(ctx, spec()); err == nil || !strings.Contains(err.Error(), "not managed") {
 		t.Fatalf("expected refusal, got %v", err)
+	}
+	var taken provider.TakenError
+	if err := New(cs, false).CheckNamespace(ctx, "team-a-shop"); !errors.As(err, &taken) {
+		t.Errorf("check: %v", err)
+	}
+	if err := New(cs, false).CheckNamespace(ctx, "free"); err != nil {
+		t.Errorf("check of a free name: %v", err)
 	}
 	if _, err := New(cs, true).EnsureNamespace(ctx, spec()); err != nil {
 		t.Fatalf("adopt_existing should allow takeover: %v", err)

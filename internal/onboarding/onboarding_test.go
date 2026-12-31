@@ -503,3 +503,12 @@ func TestTemplateCanBeSkippedPerProject(t *testing.T) {
 		t.Errorf("without: %+v", s)
 	}
 }
+
+func (g *fakeGit) CheckRepository(context.Context, provider.RepoSpec) error { return nil }
+func (r *fakeRegistry) CheckRepository(context.Context, provider.RegistrySpec) error {
+	return nil
+}
+func (c *fakeCluster) CheckNamespace(context.Context, string) error { return nil }
+func (d *fakeDB) CheckDatabase(context.Context, provider.DatabaseSpec) error {
+	return nil
+}

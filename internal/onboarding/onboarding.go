@@ -23,6 +23,7 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"strconv"
 	"strings"
@@ -411,6 +412,56 @@ func deliverDatabase(ctx context.Context, bp Blueprint, repo provider.RepoSpec, 
 	})
 	if err != nil {
 		return fmt.Errorf("deliver database secret to %s: %w", env.Name, err)
+	}
+	return nil
+}
+
+// Unreachable means a system could not be asked about a name.
+type Unreachable struct {
+	What string // for the person asking, for example `the database server of "dev"`
+	Err  error  // for the log only: it can name internal addresses
+}
+
+func (e Unreachable) Error() string { return "could not check " + e.What + ": " + e.Err.Error() }
+func (e Unreachable) Unwrap() error { return e.Err }
+
+// CheckNames asks every system a request would use whether the names it would
+// create are taken, changing nothing. It stops at the first that is
+// (provider.TakenError) or that cannot be asked (Unreachable). The request
+// must already be valid for the blueprint.
+func CheckNames(ctx context.Context, bp Blueprint, req request.Request) error {
+	ask := func(what string, err error) error {
+		var taken provider.TakenError
+		if err == nil || errors.As(err, &taken) {
+			return err
+		}
+		return Unreachable{What: what, Err: err}
+	}
+	tenant := naming.Normalize(req.Tenant)
+	group := provider.GroupSpec{Name: tenant, Parent: bp.GitParent}
+	for _, p := range req.Projects {
+		name := p.Normalized()
+		repoName := naming.RegistryRepo(tenant, name)
+		if err := ask("the Git host", bp.Git.CheckRepository(ctx, provider.RepoSpec{Group: group, Name: name})); err != nil {
+			return err
+		}
+		if bp.Registry != nil {
+			if err := ask("the container registry", bp.Registry.CheckRepository(ctx, provider.RegistrySpec{Repo: repoName})); err != nil {
+				return err
+			}
+		}
+		for _, env := range bp.Envs {
+			if err := ask(fmt.Sprintf("the cluster of %q", env.Name), env.Cluster.CheckNamespace(ctx, naming.Namespace(tenant, name))); err != nil {
+				return err
+			}
+			if !p.UseDB || env.Database == nil || env.Database.Type() != canonicalDBType(p.DBType) {
+				continue
+			}
+			err := env.Database.CheckDatabase(ctx, provider.DatabaseSpec{Name: naming.DBName(tenant, name, env.Name)})
+			if err := ask(fmt.Sprintf("the database server of %q", env.Name), err); err != nil {
+				return err
+			}
+		}
 	}
 	return nil
 }
