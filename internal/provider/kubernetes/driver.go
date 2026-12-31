@@ -199,3 +199,17 @@ func (d *Driver) apply(ctx context.Context, obj runtime.Object) error {
 	}
 	return err
 }
+
+// CheckNamespace reports whether the namespace is taken.
+func (d *Driver) CheckNamespace(ctx context.Context, name string) error {
+	existing, err := d.cs.CoreV1().Namespaces().Get(ctx, name, metav1.GetOptions{})
+	switch {
+	case apierrors.IsNotFound(err):
+		return nil
+	case err != nil:
+		return fmt.Errorf("kubernetes: get namespace %q: %w", name, err)
+	case !isManaged(existing) && !d.adoptExisting:
+		return provider.Refuse("kubernetes: namespace %q exists but is not managed by Plinth", name)
+	}
+	return nil
+}

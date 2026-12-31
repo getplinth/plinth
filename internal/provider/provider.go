@@ -16,6 +16,7 @@ package provider
 
 import (
 	"context"
+	"fmt"
 	"log/slog"
 
 	"github.com/getplinth/plinth/internal/quota"
@@ -111,6 +112,9 @@ type GitSource interface {
 	// SetVariable creates or updates a variable (upsert).
 	SetVariable(ctx context.Context, repo RepoSpec, v VariableSpec) error
 	DeleteRepository(ctx context.Context, spec RepoSpec) error
+	// CheckRepository reports, without changing anything, whether EnsureGroup
+	// and EnsureRepository would refuse a name (RefusedError).
+	CheckRepository(ctx context.Context, spec RepoSpec) error
 }
 
 // ---- Container registry --------------------------------------------------
@@ -127,6 +131,9 @@ type Registry interface {
 	// Credential keys: "server", "username", "password".
 	EnsureCredential(ctx context.Context, spec RegistrySpec) (Issued, error)
 	DeleteRepository(ctx context.Context, spec RegistrySpec) error
+	// CheckRepository is EnsureRepository's and EnsureCredential's refusal of a
+	// taken name (RefusedError), without changing anything.
+	CheckRepository(ctx context.Context, spec RegistrySpec) error
 }
 
 // ---- Kubernetes cluster ---------------------------------------------------
@@ -157,6 +164,9 @@ type Cluster interface {
 	// EnsureSecret creates or updates a Secret (upsert).
 	EnsureSecret(ctx context.Context, spec SecretSpec) error
 	DeleteNamespace(ctx context.Context, name string) error
+	// CheckNamespace is EnsureNamespace's refusal of a taken name (RefusedError),
+	// without changing anything.
+	CheckNamespace(ctx context.Context, name string) error
 }
 
 // ---- Database -------------------------------------------------------------
@@ -173,6 +183,9 @@ type Database interface {
 	// set; Issued.Credential keys: "host", "name", "user", "password".
 	EnsureDatabase(ctx context.Context, spec DatabaseSpec) (Issued, error)
 	DeleteDatabase(ctx context.Context, spec DatabaseSpec) error
+	// CheckDatabase is EnsureDatabase's refusal of a taken name (RefusedError),
+	// without changing anything.
+	CheckDatabase(ctx context.Context, spec DatabaseSpec) error
 }
 
 // ---- Secret store (optional backend) --------------------------------------
@@ -185,3 +198,13 @@ type SecretStore interface {
 	Put(ctx context.Context, path string, data Credential) (SecretRef, error)
 	Delete(ctx context.Context, ref SecretRef) error
 }
+
+// RefusedError means the job would refuse a name, for example because something
+// Plinth did not make already uses it. Retrying does not help, and the message
+// is shown to the person asking.
+type RefusedError struct{ msg string }
+
+func (e RefusedError) Error() string { return e.msg }
+
+// Refuse makes a RefusedError.
+func Refuse(format string, args ...any) error { return RefusedError{fmt.Sprintf(format, args...)} }

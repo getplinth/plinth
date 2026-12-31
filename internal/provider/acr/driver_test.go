@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -170,6 +171,13 @@ func TestOthersScopeMapIsRefused(t *testing.T) {
 	}
 	if err := d.DeleteRepository(ctx, spec); err == nil {
 		t.Error("expected refusal")
+	}
+	var taken provider.RefusedError
+	if err := d.CheckRepository(ctx, spec); !errors.As(err, &taken) {
+		t.Errorf("check: %v", err)
+	}
+	if err := d.CheckRepository(ctx, provider.RegistrySpec{Repo: "shop-free"}); err != nil {
+		t.Errorf("check of a free name: %v", err)
 	}
 	d.adopt = true
 	if _, err := d.EnsureRepository(ctx, spec); err != nil {

@@ -3,6 +3,7 @@ package gitea
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"path"
@@ -90,6 +91,19 @@ func TestEnsureGroupUsesOnlyItsOwnOrganizations(t *testing.T) {
 	}
 	if _, err := ensure("theirs"); err == nil || !strings.Contains(err.Error(), "not made by Plinth") {
 		t.Fatalf("unmarked organization: %v", err)
+	}
+	check := func(org string) error {
+		return d.CheckRepository(ctx, provider.RepoSpec{Group: provider.GroupSpec{Name: org}, Name: "cart"})
+	}
+	var taken provider.RefusedError
+	if err := check("theirs"); !errors.As(err, &taken) {
+		t.Errorf("check of an unmarked organization: %v", err)
+	}
+	if err := check("absent"); err != nil {
+		t.Errorf("check where nothing exists: %v", err)
+	}
+	if err := check("not a name"); !errors.As(err, &taken) {
+		t.Errorf("a name Gitea cannot have is a refusal, not an outage: %v", err)
 	}
 	for name, want := range map[string]string{"ours": "false", "new": "true"} {
 		if out, err := ensure(name); err != nil || out["created"] != want {

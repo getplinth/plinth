@@ -126,7 +126,7 @@ func checkOwn(full string, g groupInfo) error {
 	if strings.Contains(g.Description, managedTopic) {
 		return nil
 	}
-	return fmt.Errorf("gitlab: group %q already exists and was not made by Plinth (to let Plinth use it, add %s to its description in GitLab, then retry)", full, managedTopic)
+	return provider.Refuse("gitlab: group %q already exists and was not made by Plinth (to let Plinth use it, add %s to its description in GitLab, then retry)", full, managedTopic)
 }
 
 // EnsureGroup creates the team's group if it is missing, marked as made by
@@ -422,6 +422,40 @@ func (d *Driver) DeleteRepository(ctx context.Context, spec provider.RepoSpec) e
 	}
 	if err := d.c.do(ctx, "DELETE", "/projects/"+strconv.Itoa(p.ID), nil, nil); err != nil && !isStatus(err, 404) {
 		return fmt.Errorf("gitlab: delete %s: %w", full, err)
+	}
+	return nil
+}
+
+// CheckRepository reports whether the group or the repository is taken.
+func (d *Driver) CheckRepository(ctx context.Context, spec provider.RepoSpec) error {
+	full, err := projectPath(spec)
+	if err != nil {
+		return provider.Refuse("%v", err)
+	}
+	group, err := groupPath(spec.Group)
+	if err != nil {
+		return provider.Refuse("%v", err)
+	}
+	g, err := d.group(ctx, group)
+	if isStatus(err, 404) {
+		return nil // no group, so no repository in it either
+	}
+	if err != nil {
+		return err
+	}
+	if err := checkOwn(group, g); err != nil {
+		return err
+	}
+	info, err := d.project(ctx, full)
+	switch {
+	case isStatus(err, 404):
+		return nil
+	case err != nil:
+		return err
+	case info.MarkedForDeletion != "":
+		return provider.Refuse("gitlab: %s is waiting to be deleted; restore it or remove it for good in GitLab", full)
+	case !info.managed() && !d.adopt:
+		return provider.Refuse("gitlab: repository %s exists but is not managed by Plinth", full)
 	}
 	return nil
 }

@@ -122,3 +122,9 @@ func Register() {
 		return database{base{provider.KindDatabase}}, nil
 	})
 }
+
+// The simulated systems have nothing in them, so no name is ever taken.
+func (git) CheckRepository(context.Context, provider.RepoSpec) error          { return nil }
+func (registry) CheckRepository(context.Context, provider.RegistrySpec) error { return nil }
+func (cluster) CheckNamespace(context.Context, string) error                  { return nil }
+func (database) CheckDatabase(context.Context, provider.DatabaseSpec) error   { return nil }

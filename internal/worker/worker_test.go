@@ -22,6 +22,7 @@ func (liar) EnsureRepository(context.Context, provider.RepoSpec) (provider.Outpu
 	return nil, nil
 }
 func (liar) SetVariable(context.Context, provider.RepoSpec, provider.VariableSpec) error { return nil }
+func (liar) CheckRepository(context.Context, provider.RepoSpec) error                    { return nil }
 func (liar) DeleteRepository(context.Context, provider.RepoSpec) error                   { return nil }
 
 func TestBuildRejectsADriverThatDoesNotReportItsRegisteredName(t *testing.T) {

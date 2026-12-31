@@ -203,6 +203,14 @@ A team has each project name **once**, whichever service bundle it is requested 
 - A name becomes free when its request is rejected, withdrawn or given up.
 - A finished project cannot be submitted again, for example to add a database or change its size.
 
+## Names are checked before a request is accepted
+
+On submit, Plinth asks each system of the service bundle whether the names it would create are taken: the team's group and the project's repository, the registry project (or ACR scope map and token), the namespace on each cluster and, when a database is asked for, its database and role. Nothing is changed.
+
+- A name used by something Plinth **did not make** is refused (`409`), naming what it is. Things Plinth made are used again, and `adopt_existing` is honoured (it never applies to groups). ACR images pushed without a scope map are not detected.
+- If a system **cannot be asked**, the request is refused (`503`) and says which; the reason goes to the server log only.
+- A name can still be taken between the check and the job, for example while a request waits for approval. The job then stops at that step, as before.
+
 ## Notifications
 
 Plinth can tell people what happened by **e-mail** and to a **webhook**. Both are optional and independent; with neither configured nothing is queued.
@@ -240,7 +248,7 @@ Sign-in is audited too: `auth.login`, `auth.lockout`, `auth.password_change`, `a
 
 ## Security properties
 
-- **Credentials of external systems** are envelope-encrypted (a per-record key, wrapped by the master key, bound to the row). They are decrypted only by workers and the validate endpoint, and never returned: the API shows key *names* only. A ciphertext copied to another row does not decrypt.
+- **Credentials of external systems** are envelope-encrypted (a per-record key, wrapped by the master key, bound to the row). They are decrypted only by workers, the validate endpoint and the name check when a request is submitted, and never returned: the API shows key *names* only. A ciphertext copied to another row does not decrypt.
 - **Credentials created for projects** (registry, database) are never stored. They go straight to their destinations; the request state, API responses and audit log contain none. Tests scan the database for them.
 - **Teams.** A team is a grouping name, not a permission: anyone signed in can request under it. Approval is the check on who adds what. See *Teams* above.
 - **Name collisions.** Derived names (namespace, registry project) are globally unique; tenant `a-b` + project `c` and tenant `a` + project `b-c` would collide, so the second is refused (409) before anything is provisioned.

@@ -346,3 +346,42 @@ func comment(c *string) string {
 	}
 	return *c
 }
+
+// CheckDatabase reports whether the role or the database is taken.
+func (d *Driver) CheckDatabase(ctx context.Context, spec provider.DatabaseSpec) error {
+	name := spec.Name
+	if err := CheckName(name, d.adminUser); err != nil {
+		return provider.Refuse("%v", err)
+	}
+	conn, err := d.connect(ctx)
+	if err != nil {
+		return err
+	}
+	defer conn.Close(ctx)
+
+	var roleComment *string
+	var super, createDB, createRole bool
+	err = conn.QueryRow(ctx, `SELECT shobj_description(oid, 'pg_authid'), rolsuper, rolcreatedb, rolcreaterole
+		FROM pg_roles WHERE rolname = $1`, name).Scan(&roleComment, &super, &createDB, &createRole)
+	switch {
+	case errors.Is(err, pgx.ErrNoRows):
+	case err != nil:
+		return fmt.Errorf("postgres: look up role %q: %w", name, err)
+	case comment(roleComment) == markerManaged || comment(roleComment) == markerPending:
+	case !d.adopt:
+		return provider.Refuse("postgres: role %q exists but is not managed by Plinth", name)
+	case super || createDB || createRole:
+		return provider.Refuse("postgres: refusing to adopt privileged role %q", name)
+	}
+
+	var dbComment *string
+	err = conn.QueryRow(ctx, `SELECT shobj_description(oid, 'pg_database') FROM pg_database WHERE datname = $1`, name).Scan(&dbComment)
+	switch {
+	case errors.Is(err, pgx.ErrNoRows):
+	case err != nil:
+		return fmt.Errorf("postgres: look up database %q: %w", name, err)
+	case comment(dbComment) != markerManaged && !d.adopt:
+		return provider.Refuse("postgres: database %q exists but is not managed by Plinth", name)
+	}
+	return nil
+}
