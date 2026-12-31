@@ -62,10 +62,14 @@ function Editor({ existing, integrations, onDone, onCancel }: { existing?: Bluep
   }, [f, existing, onDone])
   const save = useAction(send)
 
-  // A project has one namespace name, so environments cannot share a cluster.
-  const clash = f.envs.find((e, i) => e.cluster && f.envs.findIndex((o) => o.cluster === e.cluster) !== i)
-  const first = clash && f.envs.find((e) => e.cluster === clash.cluster)
-  const shared = clash && `Environments “${first!.name}” and “${clash.name}” both use cluster “${clash.cluster}”: each needs its own cluster.`
+  // Environments are kept apart: each has its own cluster and, if it has one, database server.
+  const sharing = (field: 'cluster' | 'database', what: string) => {
+    const second = f.envs.find((e, i) => e[field] && f.envs.findIndex((o) => o[field] === e[field]) !== i)
+    if (!second) return undefined
+    const first = f.envs.find((e) => e[field] === second[field])!
+    return `Environments “${first.name}” and “${second.name}” both use ${what} “${second[field]}”: each needs its own ${what}.`
+  }
+  const shared = sharing('cluster', 'cluster') ?? sharing('database', 'database server')
 
   const problems = {
     name: !f.name.trim() ? 'Enter a name.' : !/^[a-z0-9][a-z0-9-]*$/.test(f.name.trim()) ? 'Use lowercase letters, numbers and dashes.' : undefined,
@@ -144,7 +148,7 @@ function Editor({ existing, integrations, onDone, onCancel }: { existing?: Bluep
 
       <div className="mb-3.5 grid gap-1.5">
         <span className="text-sm font-medium">Environments</span>
-        <p className="text-sm text-muted-foreground">Created in this order. Each has its own cluster, and a database server if it needs databases.</p>
+        <p className="text-sm text-muted-foreground">Created in this order. Each has its own cluster and, if it needs databases, its own database server.</p>
         {tried && problems.envs && <p className="text-sm font-medium text-destructive">{problems.envs}</p>}
         {shared && <p className="text-sm font-medium text-destructive" role="alert">{shared}</p>}
         {f.envs.map((e, i) => (

@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 const calls: string[] = []
 const saved: unknown[] = []
-const bundle = { name: 'test', git_source: 'gitlab', environments: [{ name: 'dev', cluster: 'k8s' }, { name: 'prod', cluster: 'k8s' }] }
+const bundle: { name: string; git_source: string; environments: { name: string; cluster: string; database?: string }[] } = { name: 'test', git_source: 'gitlab', environments: [{ name: 'dev', cluster: 'k8s' }, { name: 'prod', cluster: 'k8s' }] }
 
 vi.mock('../api', () => ({
   api: vi.fn(async (path: string, opts: { method?: string; body?: unknown } = {}) => {
@@ -25,6 +25,13 @@ describe('service bundles', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Environments “dev” and “prod” both use cluster “k8s”')
     await userEvent.click(screen.getByRole('button', { name: 'Save changes' }))
     expect(calls.filter((c) => c.startsWith('PUT'))).toEqual([])
+  })
+
+  it('will not save two environments on one database server', async () => {
+    bundle.environments = [{ name: 'dev', cluster: 'k8s', database: 'pg' }, { name: 'prod', cluster: 'k8s-prod', database: 'pg' }]
+    render(<BlueprintsPage />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Edit' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('both use database server “pg”')
   })
 
   it('saves a description', async () => {

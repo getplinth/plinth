@@ -510,6 +510,11 @@ func TestApplication(t *testing.T) {
 		if !strings.Contains(shared, "each needs its own cluster") {
 			t.Errorf("shared cluster: %s", shared)
 		}
+		_, shared = e.expect(400, e.admin(), "POST", "/api/v1/blueprints", bp(map[string]any{"environments": []map[string]any{
+			{"name": "dev", "cluster": "cluster-dev", "database": "db-dev"}, {"name": "prod", "cluster": "cluster-prod", "database": "db-dev"}}}))
+		if !strings.Contains(shared, "database server") {
+			t.Errorf("shared database: %s", shared)
+		}
 		for _, bad := range []string{strings.Repeat("é", 201), "two\nlines"} {
 			e.expect(400, e.admin(), "POST", "/api/v1/blueprints", bp(map[string]any{"description": bad}))
 		}

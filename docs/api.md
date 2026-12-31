@@ -101,7 +101,7 @@ Any OpenID Connect provider works (Keycloak, Microsoft Entra ID, Okta, Auth0, Go
 | `GET`, `PUT`, `DELETE /api/v1/integrations/{name}` | admin | read key names / replace config / delete (409 while a service bundle uses it) |
 | `POST /api/v1/integrations/{name}/validate` | admin | contact the system with the stored config; returns `ok` or `error` |
 | `GET /api/v1/blueprints`, `GET /{name}` | user | admins see everything; users see name, description, environments, whether a database and registry exist, and which Git and registry products are used. On the list, `?view=summary` gives that short form to admins too (the *New request* page uses it). A bundle may carry a `description`: one line, at most 200 characters |
-| `POST`, `PUT /{name}`, `DELETE /{name}` | admin | manage service bundles. Each environment needs its own cluster: a project has one namespace name, so two environments on one cluster would overwrite each other (`400`) |
+| `POST`, `PUT /{name}`, `DELETE /{name}` | admin | manage service bundles. Each environment needs its own cluster: a project has one namespace name, so two environments on one cluster would overwrite each other, and its own database server if it has one (`400`) |
 | `GET /api/v1/quota-tiers` | user | available tiers |
 | `PUT /api/v1/quota-tiers/{name}` | admin | create (`201`) or replace (`200`) a tier; every problem is listed at once (`422`) |
 | `DELETE /api/v1/quota-tiers/{name}` | admin | delete a tier (`204`); refused (`409`) for `bronze`, the default, and while unfinished requests name the tier |
