@@ -44,8 +44,7 @@ In scope, for example:
 Out of scope:
 
 - anything that needs an administrator's access to Plinth, who is trusted with the systems it manages by design;
-- `make demo` and `make stack`: they are for local testing, use generated throwaway passwords, plain http, and stand-in or
-  unauthenticated services, and say so;
+- `make demo`: it is for local testing, uses generated throwaway passwords, plain http and stand-in services, and says so;
 - findings in a dependency without a way to reach it through Plinth (report those upstream, or tell us if Plinth is affected);
 - denial of service by sheer volume, missing hardening headers on pages that carry no secrets, and social engineering.
 
@@ -62,7 +61,8 @@ This is the design you can expect, so a deviation from it is a bug worth reporti
   stored only as digests with idle and absolute limits, identity provider tokens are verified against the issuer named in
   the token, and a provider cannot produce the identity of a password account.
 - **Least privilege:** integrations should use dedicated identities with limited rights. The Kubernetes driver's role
-  (`deploy/kubernetes/plinth-rbac.yaml`) is tested to be unable to read Secrets or weaken tenant isolation.
+  (`deploy/kubernetes/plinth-rbac.yaml`) is tested to be unable to read Secrets or weaken tenant isolation
+  (`make itest-k8s`, run by hand on a throwaway cluster).
 - **Every administrative action is audit-logged**, without secret values.
 - **The container and chart run hardened:** non-root, read-only root filesystem, no added capabilities, secrets only from
   Kubernetes Secrets.

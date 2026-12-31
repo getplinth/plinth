@@ -13,7 +13,9 @@ tag when the release is built; the values in `Chart.yaml` in the repository are 
 
 ## Making a release
 
-1. Make sure `main` is green in CI, and run `make e2e` and `make helm-e2e` if the drivers or the chart changed.
+1. Make sure `main` is green in CI. Then, on a real cluster, upgrade with the Helm chart and put a request through each
+   supported system that changed: Git host, registry, database and Kubernetes. If a driver changed, also run `make itest`,
+   with the [Kubernetes test](drivers/kubernetes.md#tests) on a throwaway cluster.
 2. In [CHANGELOG.md](../CHANGELOG.md) rename **Unreleased** to the new version and date, add a fresh **Unreleased**, and fix the
    comparison links at the bottom. Merge that by pull request.
 3. Tag the commit and push the tag:
@@ -29,7 +31,7 @@ tag when the release is built; the values in `Chart.yaml` in the repository are 
    - **signs** the image and the chart keylessly with [cosign](https://docs.sigstore.dev/cosign/overview/) (the signature names
      this workflow and the tag as the signer);
    - creates the GitHub release with the changelog section for the version and the binaries attached.
-5. Check the release page, pull the image, and try `make stack` against it if it was a larger change.
+5. Check the release page, pull the image and install it.
 
 ### What the release notes should say
 
@@ -37,6 +39,7 @@ tag when the release is built; the values in `Chart.yaml` in the repository are 
 - Someone who may approve can approve a request an engineer made on their behalf.
 - GitLab and Azure Container Registry are tested automatically against stand-ins only; tests against the real services need
   accounts and are not run in CI.
+- Harbor has not been tried against a real service.
 
 ### Verifying a release
 

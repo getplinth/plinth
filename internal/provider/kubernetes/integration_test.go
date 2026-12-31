@@ -7,7 +7,7 @@ package kubernetes
 //
 // SAFETY: this creates and deletes namespaces and a ClusterRole. It only runs
 // when PLINTH_TEST_CONTEXT names a kubeconfig context containing "plinth-test"
-// (see scripts/itest.sh), so it cannot hit a real environment by accident.
+// (see docs/drivers/kubernetes.md), so it cannot hit a real environment by accident.
 
 import (
 	"bytes"
@@ -40,7 +40,7 @@ func adminConfig(t *testing.T) *rest.Config {
 	t.Helper()
 	ctxName := os.Getenv("PLINTH_TEST_CONTEXT")
 	if !strings.Contains(ctxName, "plinth-test") {
-		t.Skip("set PLINTH_TEST_CONTEXT to a kubeconfig context containing \"plinth-test\" (see scripts/itest.sh)")
+		t.Skip("set PLINTH_TEST_CONTEXT to a kubeconfig context containing \"plinth-test\" (see docs/drivers/kubernetes.md)")
 	}
 	cfg, err := clientcmd.NewNonInteractiveDeferredLoadingClientConfig(
 		clientcmd.NewDefaultClientConfigLoadingRules(),

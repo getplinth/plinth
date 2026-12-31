@@ -66,11 +66,12 @@ flowchart TB
 
 ## Tests
 
-`make itest-registry` runs against a **disposable Harbor** started and removed by `scripts/harbor.sh` (Docker required), or against an existing Harbor if `PLINTH_TEST_HARBOR_URL`, `PLINTH_TEST_HARBOR_USER` and `PLINTH_TEST_HARBOR_PASSWORD` are set. With images already pulled it takes about 1.5 minutes; the first run also downloads about 2.5 GB.
+`make itest-registry` runs against a Harbor you provide: set `PLINTH_TEST_HARBOR_URL`, `PLINTH_TEST_HARBOR_USER` and
+`PLINTH_TEST_HARBOR_PASSWORD` (a system administrator). Without them it is skipped. It creates and deletes projects and robots, so
+use a Harbor kept for testing. The unit tests (`make test`) check the driver against a stand-in.
 
 It verifies: private project creation and re-use, a robot limited to push and pull on its own project (no `delete`, nothing on another tenant's project), wrong secrets granting nothing, no secret change on re-run, rotation invalidating the old secret, replacement of an over-privileged robot, refusal and adoption of another user's project, hostile names, no secret leakage, and idempotent delete. Permissions are checked the way a Docker client experiences them: by asking Harbor's token service what a robot may do.
 
 Things learned while testing:
 
 - Harbor's token endpoint answers **HTTP 200 with an empty permission list** for wrong credentials. Judge access by the granted actions, never by the status code. (An earlier version of the test got this wrong and falsely reported that rotation had failed.)
-- Harbor images are published for **amd64 only**. On Apple Silicon they run under QEMU emulation, where Harbor's cache (Valkey) crashes with a segmentation fault. `scripts/harbor.sh` therefore swaps only that one service for a native multi-arch Valkey image on arm hosts. It is a plain cache, so the API behaviour under test is unchanged. On x86 hosts nothing is swapped.

@@ -2,20 +2,18 @@
 
 package harbor
 
-// Runs the driver against a real Harbor. By default it starts a disposable
-// one with scripts/harbor.sh (needs Docker; slow, amd64 images). To use an
-// existing Harbor instead set PLINTH_TEST_HARBOR_URL, PLINTH_TEST_HARBOR_USER
-// and PLINTH_TEST_HARBOR_PASSWORD (a system administrator).
+// Runs the driver against a real Harbor that you provide, and is skipped without
+// one: set PLINTH_TEST_HARBOR_URL, PLINTH_TEST_HARBOR_USER and
+// PLINTH_TEST_HARBOR_PASSWORD (a system administrator). It creates and deletes
+// projects and robots, so use a Harbor kept for testing.
 
 import (
-	"bytes"
 	"context"
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"net/http"
 	"os"
-	"os/exec"
 	"strings"
 	"testing"
 	"time"
@@ -25,37 +23,11 @@ import (
 
 func harborAccess(t *testing.T) (url, user, pass string) {
 	t.Helper()
-	if u := os.Getenv("PLINTH_TEST_HARBOR_URL"); u != "" {
-		return u, os.Getenv("PLINTH_TEST_HARBOR_USER"), os.Getenv("PLINTH_TEST_HARBOR_PASSWORD")
+	url = os.Getenv("PLINTH_TEST_HARBOR_URL")
+	if url == "" {
+		t.Skip("set PLINTH_TEST_HARBOR_URL, _USER and _PASSWORD to a test Harbor")
 	}
-	for _, bin := range []string{"docker"} {
-		if _, err := exec.LookPath(bin); err != nil {
-			t.Skipf("%s not available", bin)
-		}
-	}
-	var out, errb bytes.Buffer
-	cmd := exec.Command("../../../scripts/harbor.sh", "up")
-	cmd.Stdout, cmd.Stderr = &out, &errb
-	if err := cmd.Run(); err != nil {
-		t.Fatalf("harbor.sh up: %v\n%s", err, tail(errb.String(), 1500))
-	}
-	vals := map[string]string{}
-	for _, line := range strings.Split(out.String(), "\n") {
-		if k, v, ok := strings.Cut(line, "="); ok {
-			vals[k] = v
-		}
-	}
-	t.Cleanup(func() {
-		_ = exec.Command("../../../scripts/harbor.sh", "down", vals["HARBOR_DIR"]).Run()
-	})
-	return vals["HARBOR_URL"], vals["HARBOR_ADMIN_USER"], vals["HARBOR_ADMIN_PASSWORD"]
-}
-
-func tail(s string, n int) string {
-	if len(s) > n {
-		return s[len(s)-n:]
-	}
-	return s
+	return url, os.Getenv("PLINTH_TEST_HARBOR_USER"), os.Getenv("PLINTH_TEST_HARBOR_PASSWORD")
 }
 
 // rawDriver builds an authenticated client for arbitrary API calls as `user`.
