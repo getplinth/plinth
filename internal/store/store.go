@@ -44,6 +44,14 @@ func (e ErrNamespaceTaken) Error() string {
 	return fmt.Sprintf("the name %q is already used by a project of another tenant", e.Namespace)
 }
 
+// ErrProjectExists means the team already has a project of this name, held by a
+// request that was not rejected, withdrawn or given up.
+type ErrProjectExists struct{ Tenant, Project string }
+
+func (e ErrProjectExists) Error() string {
+	return fmt.Sprintf("project %q already exists in team %q: choose another name, or retry its earlier request if that failed", e.Project, e.Tenant)
+}
+
 // Store is the database handle.
 type Store struct {
 	pool *pgxpool.Pool

@@ -105,7 +105,7 @@ Any OpenID Connect provider works (Keycloak, Microsoft Entra ID, Okta, Auth0, Go
 | `GET /api/v1/quota-tiers` | user | available tiers |
 | `PUT /api/v1/quota-tiers/{name}` | admin | create (`201`) or replace (`200`) a tier; every problem is listed at once (`422`) |
 | `DELETE /api/v1/quota-tiers/{name}` | admin | delete a tier (`204`); refused (`409`) for `bronze`, the default, and while unfinished requests name the tier |
-| `POST /api/v1/requests` | user | submit `{blueprint, tenant, projects[]}`; returns `202` and the request. An engineer may add `developer_email`: that person joins the team (owner if it has none yet), or is invited if they have no account. The request then carries `developer_email`, and its approved, rejected, succeeded and failed notifications go to that address too. A project with `skip_template: true` gets an empty repository: no template files, no extra branches |
+| `POST /api/v1/requests` | user | submit `{blueprint, tenant, projects[]}`; returns `202` and the request. An engineer may add `developer_email`: that person joins the team (owner if it has none yet), or is invited if they have no account. The request then carries `developer_email`, and its approved, rejected, succeeded and failed notifications go to that address too. A project with `skip_template: true` gets an empty repository: no template files, no extra branches. A project the team already has is refused (`409`), see *A project is requested once* |
 | `GET /api/v1/requests`, `GET /{id}` | user | your requests and your teams' (`?all=true` for admins and engineers; `?status=awaiting_approval` filters); status, per-step state, outputs, and the decision |
 | `GET /api/v1/tenants`, `GET /{name}` | user | teams you belong to (`?all=true` for admins), and one team with its members and projects |
 | `POST /api/v1/tenants/{name}/members` | owner, admin | add a person by e-mail (`email`, `role`): `201` and the member if they have an account, `202` and an invitation if not |
@@ -153,7 +153,7 @@ If a failed request will never be fixed, an administrator or platform engineer c
 
 - **Nothing is deleted.** Plinth does not remove the repository, registry project, namespace or database the request had already created, because it cannot tell what is safe to delete. The steps run or tried are shown before confirming and written to the audit entry (`left_in_place`). Clean them up first: the setup steps are idempotent, so a team that later uses the same names adopts whatever is still there, including another team's leftover data.
 - **Why only administrators, and why a reason.** Because of the above. The reason (3 to 500 characters) goes in the audit log, with who did it.
-- **Only what this request added.** A project that existed before it stays. A name is also kept while another live request of the same team still asks for it (a team that submits again after a failure), and is freed when the last one is given up.
+- **Only what this request added.** A project that existed before it stays. A name is also kept while another live request of the same team still asks for it (older versions let a team submit a name twice), and is freed when the last one is given up.
 - **Final.** An abandoned request cannot be retried or released again; submit a new one.
 - Audited as `request.release`.
 
@@ -202,6 +202,14 @@ A service bundle can be marked **needs approval** (`requires_approval`). Request
 - **Names are released.** While a request waits, the names it would create are reserved, as for any request. Rejecting or withdrawing it frees them.
 - **What was approved is what runs.** A request's content cannot be edited after submission. The service bundle, however, is read when the request runs, so changing a service bundle between approval and execution changes what is set up; review service bundle changes like any other change.
 - **Visibility.** Administrators and engineers list the queue with `GET /api/v1/requests?all=true&status=awaiting_approval`. The requester sees the state and the verdict on their own request.
+
+## A project is requested once
+
+A team has each project name **once**, whichever service bundle it is requested from. Submitting a name the team already has is refused with `409`, and nothing else in that request is accepted either.
+
+- A request that is waiting, running, failed or finished holds its names. For a failed one, use **Retry**.
+- A name becomes free when its request is rejected, withdrawn or given up.
+- A finished project cannot be submitted again, for example to add a database or change its size.
 
 ## Notifications
 

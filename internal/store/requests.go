@@ -141,7 +141,9 @@ type Submit struct {
 //   - later requests need a team member, or AnyTeam (ErrNotMember);
 //   - with a Developer named, they join the team instead of the requester;
 //   - a project whose derived name belongs to another tenant is refused with
-//     ErrNamespaceTaken (for example tenant "a-b"/project "c" vs "a"/"b-c").
+//     ErrNamespaceTaken (for example tenant "a-b"/project "c" vs "a"/"b-c");
+//   - a project the tenant already has is refused with ErrProjectExists,
+//     whichever blueprint it used, and nothing in the request is accepted.
 func (s *Store) SubmitRequest(ctx context.Context, p Submit) (RequestRecord, error) {
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {
@@ -206,8 +208,18 @@ func (s *Store) SubmitRequest(ctx context.Context, p Submit) (RequestRecord, err
 		name := pr.Normalized()
 		ns := naming.Namespace(tenant, name)
 		spec, _ := json.Marshal(pr)
-		if _, err := tx.Exec(ctx, `INSERT INTO projects (tenant_id, name, namespace, request_id, spec) VALUES ($1, $2, $3, $4, $5)
-			ON CONFLICT (tenant_id, name) DO UPDATE SET spec = EXCLUDED.spec`, tenantID, name, ns, reqID, spec); err != nil {
+		// A row here means a request that was not given up holds the name,
+		// whichever service bundle it used. The lock on the team's row keeps
+		// two requests from both passing this check.
+		var exists bool
+		if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM projects WHERE tenant_id = $1 AND name = $2)`, tenantID, name).Scan(&exists); err != nil {
+			return RequestRecord{}, err
+		}
+		if exists {
+			return RequestRecord{}, ErrProjectExists{Tenant: tenant, Project: name}
+		}
+		if _, err := tx.Exec(ctx, `INSERT INTO projects (tenant_id, name, namespace, request_id, spec) VALUES ($1, $2, $3, $4, $5)`,
+			tenantID, name, ns, reqID, spec); err != nil {
 			if isUniqueOn(err, "namespace") {
 				return RequestRecord{}, ErrNamespaceTaken{Namespace: ns}
 			}
@@ -543,9 +555,9 @@ func (s *Store) DecideRequest(ctx context.Context, id string, d Decision) (Reque
 
 // freeNames deletes the project names a request reserved. Only rows this
 // request created go; a project that existed before it stays. A name is kept
-// while another live request of the same team asks for it (a team that submits
-// again after a failure reuses the same name, and that new request still needs
-// the row): live means anything but rejected, cancelled or abandoned. When the
+// while another live request of the same team asks for it (older versions let a
+// team submit the same name again, and that newer request still needs the
+// row): live means anything but rejected, cancelled or abandoned. When the
 // last such request is given up, the row it kept alive goes too.
 func freeNames(ctx context.Context, tx pgx.Tx, requestID, tenantID string) error {
 	rows, err := tx.Query(ctx, `SELECT payload FROM requests

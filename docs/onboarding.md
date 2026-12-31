@@ -73,7 +73,7 @@ The rule is simple: any attempt after the first rotates. State is saved **before
 
 ## Re-running a request
 
-Submitting the same request again changes nothing: every provider call is idempotent, existing credentials are not re-issued (`...issued = false`), and developer work in repositories is never touched.
+Running the same request again, as a retry does, changes nothing: every provider call is idempotent, existing credentials are not re-issued (`...issued = false`), and developer work in repositories is never touched.
 
 ## Tests
 
