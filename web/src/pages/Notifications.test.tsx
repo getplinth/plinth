@@ -44,13 +44,13 @@ describe('notifications page', () => {
     status = {
       email: true, webhook: true,
       recent: [
-        { id: 3, channel: 'email', recipient: 'bob@example.test', event: 'invitation.created', state: 'sent', attempts: 1, created_at: now },
+        { id: 3, channel: 'email', recipient: 'bob@example.test', event: 'request.approved', state: 'sent', attempts: 1, created_at: now },
         { id: 2, channel: 'webhook', event: 'request.failed', state: 'failed', attempts: 8, last_error: 'the webhook answered 502', created_at: now },
         { id: 1, channel: 'email', recipient: 'alice@example.test', event: 'request.succeeded', state: 'waiting', attempts: 2, last_error: 'connect to the mail server: refused', created_at: now },
       ],
     }
     open()
-    expect(await screen.findByText('Application invitation')).toBeInTheDocument()
+    expect(await screen.findByText('Request approved')).toBeInTheDocument()
     expect(screen.getByText('bob@example.test')).toBeInTheDocument()
     expect(screen.getByText('Gave up')).toBeInTheDocument()
     expect(screen.getByText('The webhook answered 502')).toBeInTheDocument()

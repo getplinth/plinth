@@ -74,9 +74,6 @@ const (
 // CIVarDB returns the per-environment DB variable name, e.g. DB_HOST_DEV.
 func CIVarDB(field, env string) string { return "DB_" + strings.ToUpper(field) + "_" + env }
 
-// GitPath is {parent}/{tenant}/{project}.
-func GitPath(parent, tenant, project string) string { return parent + "/" + tenant + "/" + project }
-
 // RBACGroup is the identity-provider group bound to the namespace Role.
 // Prefix is the cluster's OIDC group prefix (configured per cluster
 // integration, may be empty).

@@ -95,20 +95,6 @@ func key(t *testing.T) string {
 	return k
 }
 
-// legacySeal produces a version 1 blob, as written before keys carried an id.
-func legacySeal(t *testing.T, b64 string, plaintext, aad []byte) []byte {
-	t.Helper()
-	k, _ := decodeKey(b64)
-	kek, _ := newGCM(k)
-	dek := bytes.Repeat([]byte{7}, keySize)
-	dekAEAD, _ := newGCM(dek)
-	n1, n2 := bytes.Repeat([]byte{1}, nonceSize), bytes.Repeat([]byte{2}, nonceSize)
-	out := append([]byte{versionLegacy}, n1...)
-	out = kek.Seal(out, n1, dek, aad)
-	out = append(out, n2...)
-	return dekAEAD.Seal(out, n2, plaintext, aad)
-}
-
 func TestRotationKeepsOldDataReadableAndNewDataOnNewKey(t *testing.T) {
 	oldK, newK := key(t), key(t)
 	oldBox, _ := NewBox(oldK)
@@ -162,33 +148,6 @@ func TestRewrapMovesToPrimaryWithoutChangingTheValue(t *testing.T) {
 	}
 	if _, _, err := ring.Rewrap(blob, []byte("wrong")); err == nil {
 		t.Error("rewrap must not work for the wrong record")
-	}
-}
-
-func TestLegacyBlobsAreReadAndUpgraded(t *testing.T) {
-	oldK, newK := key(t), key(t)
-	blob := legacySeal(t, oldK, []byte("secret"), []byte("id"))
-	if id, ok := KeyOf(blob); !ok || id != "" {
-		t.Errorf("legacy: %q %v", id, ok)
-	}
-	plain, _ := NewBox(oldK)
-	if got, err := plain.Open(blob, []byte("id")); err != nil || string(got) != "secret" {
-		t.Fatalf("legacy blobs must stay readable: %v", err)
-	}
-	ring, _ := NewRing(newK, oldK)
-	if got, err := ring.Open(blob, []byte("id")); err != nil || string(got) != "secret" {
-		t.Fatalf("legacy blob under a ring: %v", err)
-	}
-	// Even when it is already under the primary key, a legacy blob is upgraded to carry its key id.
-	out, changed, err := plain.Rewrap(blob, []byte("id"))
-	if err != nil || !changed {
-		t.Fatalf("legacy rewrap: %v %v", err, changed)
-	}
-	if id, _ := KeyOf(out); id != plain.PrimaryID() {
-		t.Error("upgraded blob should name its key")
-	}
-	if got, err := plain.Open(out, []byte("id")); err != nil || string(got) != "secret" {
-		t.Fatalf("upgraded: %v", err)
 	}
 }
 

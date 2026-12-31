@@ -26,11 +26,10 @@ import (
 )
 
 const (
-	versionLegacy = 1 // no key id
-	version       = 2
-	keySize       = 32
-	nonceSize     = 12
-	idSize        = 4
+	version   = 2
+	keySize   = 32
+	nonceSize = 12
+	idSize    = 4
 )
 
 type masterKey struct {
@@ -97,22 +96,12 @@ func (b *Box) KeyIDs() []string {
 	return out
 }
 
-// KeyOf says which key a blob is encrypted with: the fingerprint, or "" for a
-// blob from before keys carried an id (it is tried against every key).
+// KeyOf says which key a blob is encrypted with, by the key's fingerprint.
 func KeyOf(blob []byte) (id string, ok bool) {
-	if len(blob) == 0 {
+	if len(blob) < 1+idSize || blob[0] != version {
 		return "", false
 	}
-	switch blob[0] {
-	case version:
-		if len(blob) < 1+idSize {
-			return "", false
-		}
-		return hex.EncodeToString(blob[1 : 1+idSize]), true
-	case versionLegacy:
-		return "", true
-	}
-	return "", false
+	return hex.EncodeToString(blob[1 : 1+idSize]), true
 }
 
 // GenerateKey returns a new random master key, base64 encoded.
@@ -183,41 +172,30 @@ var errDecrypt = errors.New("crypto: cannot decrypt (wrong master key or tampere
 // unwrap recovers the DEK and returns the rest of the blob (nonce + ciphertext)
 // and the position of the key that unlocked it.
 func (b *Box) unwrap(blob, aad []byte) (dek, rest []byte, keyIndex int, err error) {
-	if len(blob) == 0 || (blob[0] != version && blob[0] != versionLegacy) {
+	if len(blob) < 1+idSize || blob[0] != version {
 		return nil, nil, 0, errors.New("crypto: malformed or unsupported ciphertext")
 	}
-	pos := 1
-	var candidates []int
-	if blob[0] == version {
-		if len(blob) < 1+idSize {
-			return nil, nil, 0, errors.New("crypto: malformed or unsupported ciphertext")
-		}
-		for i, k := range b.keys {
-			if string(k.id[:]) == string(blob[1:1+idSize]) {
-				candidates = []int{i}
-			}
-		}
-		if candidates == nil {
-			return nil, nil, 0, fmt.Errorf("crypto: encrypted with key %s, which is not configured: add it to PLINTH_MASTER_KEY_PREVIOUS", hex.EncodeToString(blob[1:1+idSize]))
-		}
-		pos += idSize
-	} else {
-		for i := range b.keys {
-			candidates = append(candidates, i)
+	keyIndex = -1
+	for i, k := range b.keys {
+		if string(k.id[:]) == string(blob[1:1+idSize]) {
+			keyIndex = i
 		}
 	}
+	if keyIndex < 0 {
+		return nil, nil, 0, fmt.Errorf("crypto: encrypted with key %s, which is not configured: add it to PLINTH_MASTER_KEY_PREVIOUS", hex.EncodeToString(blob[1:1+idSize]))
+	}
+	pos := 1 + idSize
 	wrappedLen := keySize + b.keys[0].aead.Overhead()
 	if len(blob) < pos+nonceSize+wrappedLen+nonceSize+16 {
 		return nil, nil, 0, errors.New("crypto: malformed or unsupported ciphertext")
 	}
 	n1 := blob[pos : pos+nonceSize]
 	wrapped := blob[pos+nonceSize : pos+nonceSize+wrappedLen]
-	for _, i := range candidates {
-		if dek, err := b.keys[i].aead.Open(nil, n1, wrapped, aad); err == nil {
-			return dek, blob[pos+nonceSize+wrappedLen:], i, nil
-		}
+	dek, err = b.keys[keyIndex].aead.Open(nil, n1, wrapped, aad)
+	if err != nil {
+		return nil, nil, 0, errDecrypt
 	}
-	return nil, nil, 0, errDecrypt
+	return dek, blob[pos+nonceSize+wrappedLen:], keyIndex, nil
 }
 
 // Open decrypts a blob produced by Seal with the same aad.
@@ -247,7 +225,7 @@ func (b *Box) Rewrap(blob, aad []byte) (out []byte, changed bool, err error) {
 	if err != nil {
 		return nil, false, err
 	}
-	if idx == 0 && blob[0] == version {
+	if idx == 0 {
 		return blob, false, nil
 	}
 	out, err = b.wrap(dek, aad)

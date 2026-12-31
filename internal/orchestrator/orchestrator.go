@@ -13,7 +13,6 @@ import (
 type Status string
 
 const (
-	Pending   Status = "pending"
 	Running   Status = "running"
 	Succeeded Status = "succeeded"
 	Failed    Status = "failed"
