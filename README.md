@@ -61,23 +61,16 @@ containing `fail` to see a failure and retry it. E-mails the demo sends are at <
 
 ## Install on Kubernetes
 
-No image is published until the first release, so build one and push it to a registry your cluster can pull from:
+Each release publishes a container image and a Helm chart to `ghcr.io`:
 
 ```bash
-IMAGE=registry.example.com/platform/plinth   # your registry and repository
-docker build -t "$IMAGE:dev" . && docker push "$IMAGE:dev"
-```
-
-```bash
-helm install plinth deploy/helm/plinth --namespace platform \
-  --set image.repository="$IMAGE" --set image.tag=dev \
+helm install plinth oci://ghcr.io/getplinth/charts/plinth --version 0.1.0 --namespace platform \
   --set database.existingSecret=plinth-database \
   --set masterKey.existingSecret=plinth-master-key
 ```
 
 You bring a PostgreSQL database and two Secrets; the chart creates the first administrator and prints how to sign in. No identity
-provider is needed to start. [docs/deploy.md](docs/deploy.md) covers creating the two Secrets. Versioned images and charts
-will be published to `ghcr.io` with each release ([docs/releasing.md](docs/releasing.md)).
+provider is needed to start. [docs/deploy.md](docs/deploy.md) covers creating the two Secrets.
 
 ## Documentation
 
