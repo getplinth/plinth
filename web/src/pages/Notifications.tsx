@@ -11,7 +11,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { stacked, sub } from '../table-styles'
 
 const eventLabel: Record<string, string> = {
-  'invitation.created': 'Team invitation',
+  'invitation.created': 'Application invitation',
   'request.awaiting_approval': 'Approval needed',
   'request.approved': 'Request approved',
   'request.rejected': 'Request rejected',

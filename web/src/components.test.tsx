@@ -34,7 +34,7 @@ describe('Courses', () => {
     expect(within(steps[1]!).getByText(/cluster unreachable/)).toBeInTheDocument()
     expect(within(steps[1]!).getByText(/tried 3 times/)).toBeInTheDocument()
     expect(within(steps[2]!).getByText('Not run')).toBeInTheDocument()
-    expect(screen.getByRole('region', { name: 'Team' })).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Application' })).toBeInTheDocument()
   })
 
   it('announces progress changes politely to assistive technology', () => {

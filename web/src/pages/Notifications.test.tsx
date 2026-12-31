@@ -50,7 +50,7 @@ describe('notifications page', () => {
       ],
     }
     open()
-    expect(await screen.findByText('Team invitation')).toBeInTheDocument()
+    expect(await screen.findByText('Application invitation')).toBeInTheDocument()
     expect(screen.getByText('bob@example.test')).toBeInTheDocument()
     expect(screen.getByText('Gave up')).toBeInTheDocument()
     expect(screen.getByText('The webhook answered 502')).toBeInTheDocument()

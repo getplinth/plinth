@@ -13,7 +13,7 @@ describe('audit log wording', () => {
 
   it('says what kind of thing was changed', () => {
     expect(describeTarget(entry('local_user.create', 'dana'))).toEqual({ kind: 'User', name: 'dana' })
-    expect(describeTarget(entry('tenant.member.add', 'payments'))).toEqual({ kind: 'Team', name: 'payments', to: '/teams/payments' })
+    expect(describeTarget(entry('tenant.member.add', 'payments'))).toEqual({ kind: 'Application', name: 'payments', to: '/applications/payments' })
     expect(describeTarget(entry('auth.settings', 'local_login')).name).toBe('Password sign-in')
   })
 

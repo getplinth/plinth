@@ -27,14 +27,14 @@ const actions: Record<string, string> = {
   'quota_tier.create': 'Added a quota tier',
   'quota_tier.update': 'Changed a quota tier',
   'quota_tier.delete': 'Deleted a quota tier',
-  'tenant.create': 'Created a team',
-  'tenant.member.add': 'Added a team member',
+  'tenant.create': 'Created an application',
+  'tenant.member.add': 'Added an application member',
   'tenant.member.role': 'Changed a member’s role',
-  'tenant.member.remove': 'Removed a team member',
-  'tenant.member.leave': 'Left a team',
-  'tenant.invitation.create': 'Invited someone to a team',
-  'tenant.invitation.accept': 'Accepted a team invitation',
-  'tenant.invitation.revoke': 'Withdrew a team invitation',
+  'tenant.member.remove': 'Removed an application member',
+  'tenant.member.leave': 'Left an application',
+  'tenant.invitation.create': 'Invited someone to an application',
+  'tenant.invitation.accept': 'Accepted an application invitation',
+  'tenant.invitation.revoke': 'Withdrew an application invitation',
   'request.submit': 'Submitted a request',
   'request.approve': 'Approved a request',
   'request.reject': 'Rejected a request',
@@ -62,7 +62,7 @@ export function describeTarget(e: AuditEntry): Target {
     const name = e.team ? [e.team, (e.projects ?? []).join(', ')].filter(Boolean).join(' / ') : e.target
     return { kind: 'Request', name, to: `/requests/${e.target}` }
   }
-  if (group === 'tenant') return { kind: 'Team', name: e.target, to: `/teams/${encodeURIComponent(e.target)}` }
+  if (group === 'tenant') return { kind: 'Application', name: e.target, to: `/applications/${encodeURIComponent(e.target)}` }
   if (e.action === 'auth.settings') return { kind: 'Setting', name: e.target === 'local_login' ? 'Password sign-in' : e.target }
   const kinds: Record<string, string> = { auth: 'User', local_user: 'User', oidc_provider: 'Sign-in provider', integration: 'Integration', blueprint: 'Service bundle', quota_tier: 'Quota tier' }
   return { kind: kinds[group] ?? '', name: e.target }
@@ -95,7 +95,7 @@ const lines: Record<string, (v: unknown) => string> = {
   ok: (v) => (v ? 'Connection works' : 'Connection failed'),
   until: (v) => `Locked until: ${new Date(String(v)).toLocaleString()}`,
   issuer: (v) => `Address: ${v}`,
-  tenant: (v) => `Team: ${v}`,
+  tenant: (v) => `Application: ${v}`,
   blueprint: (v) => `Service bundle: ${v}`,
   projects: (v) => `Projects: ${v}`,
   needs_approval: (v) => `Needs approval: ${yesNo(v)}`,

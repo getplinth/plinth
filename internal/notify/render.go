@@ -64,39 +64,39 @@ func Render(event string, d map[string]any, base string) Message {
 	var m Message
 	switch event {
 	case store.EventAwaitingApproval:
-		m.Subject = fmt.Sprintf("Approval needed: %s for team %s", projects(d), team)
-		m.Body = fmt.Sprintf("%s asked for %s in the team %q using the service bundle %q. Nothing is set up until another administrator approves it.%s",
+		m.Subject = fmt.Sprintf("Approval needed: %s for application %s", projects(d), team)
+		m.Body = fmt.Sprintf("%s asked for %s in the application %q using the service bundle %q. Nothing is set up until another administrator approves it.%s",
 			who, projects(d), team, str(d, "blueprint"), link("/admin/approvals"))
-		m.Text = fmt.Sprintf("%s needs approval: %s for team %s (service bundle %s)", who, projects(d), team, str(d, "blueprint"))
+		m.Text = fmt.Sprintf("%s needs approval: %s for application %s (service bundle %s)", who, projects(d), team, str(d, "blueprint"))
 	case store.EventApproved:
-		m.Subject = fmt.Sprintf("Approved: %s for team %s", projects(d), team)
-		m.Body = fmt.Sprintf("%s approved your request for %s in the team %q. It is being set up now.%s", str(d, "decided_by"), projects(d), team, link(req))
-		m.Text = fmt.Sprintf("%s approved the request for %s in team %s", str(d, "decided_by"), projects(d), team)
+		m.Subject = fmt.Sprintf("Approved: %s for application %s", projects(d), team)
+		m.Body = fmt.Sprintf("%s approved your request for %s in the application %q. It is being set up now.%s", str(d, "decided_by"), projects(d), team, link(req))
+		m.Text = fmt.Sprintf("%s approved the request for %s in application %s", str(d, "decided_by"), projects(d), team)
 	case store.EventRejected:
 		reason := ""
 		if n := str(d, "note"); n != "" {
 			reason = fmt.Sprintf("\n\nTheir reason: %s", n)
 		}
-		m.Subject = fmt.Sprintf("Rejected: %s for team %s", projects(d), team)
-		m.Body = fmt.Sprintf("%s rejected your request for %s in the team %q. Nothing was set up.%s\n\nChange the request and submit it again.%s",
+		m.Subject = fmt.Sprintf("Rejected: %s for application %s", projects(d), team)
+		m.Body = fmt.Sprintf("%s rejected your request for %s in the application %q. Nothing was set up.%s\n\nChange the request and submit it again.%s",
 			str(d, "decided_by"), projects(d), team, reason, link(req))
-		m.Text = fmt.Sprintf("%s rejected the request for %s in team %s", str(d, "decided_by"), projects(d), team)
+		m.Text = fmt.Sprintf("%s rejected the request for %s in application %s", str(d, "decided_by"), projects(d), team)
 	case store.EventSucceeded:
-		m.Subject = fmt.Sprintf("Ready: %s for team %s", projects(d), team)
-		m.Body = fmt.Sprintf("Your request for %s in the team %q is done. The details, and how to get any credentials, are on the request page.%s", projects(d), team, link(req))
-		m.Text = fmt.Sprintf("Request for %s in team %s is done (requested by %s)", projects(d), team, who)
+		m.Subject = fmt.Sprintf("Ready: %s for application %s", projects(d), team)
+		m.Body = fmt.Sprintf("Your request for %s in the application %q is done. The details, and how to get any credentials, are on the request page.%s", projects(d), team, link(req))
+		m.Text = fmt.Sprintf("Request for %s in application %s is done (requested by %s)", projects(d), team, who)
 	case store.EventFailed:
 		step := ""
 		if s := str(d, "failed_step"); s != "" {
 			step = fmt.Sprintf(" The step %q did not finish.", s)
 		}
-		m.Subject = fmt.Sprintf("Failed: %s for team %s", projects(d), team)
-		m.Body = fmt.Sprintf("Your request for %s in the team %q stopped.%s Finished steps are kept; open the request to see the reason and retry.%s", projects(d), team, step, link(req))
-		m.Text = fmt.Sprintf("Request for %s in team %s failed%s (requested by %s)", projects(d), team, strings.TrimSuffix(strings.ReplaceAll(step, `"`, ""), "."), who)
+		m.Subject = fmt.Sprintf("Failed: %s for application %s", projects(d), team)
+		m.Body = fmt.Sprintf("Your request for %s in the application %q stopped.%s Finished steps are kept; open the request to see the reason and retry.%s", projects(d), team, step, link(req))
+		m.Text = fmt.Sprintf("Request for %s in application %s failed%s (requested by %s)", projects(d), team, strings.TrimSuffix(strings.ReplaceAll(step, `"`, ""), "."), who)
 	case store.EventAbandoned:
-		m.Subject = fmt.Sprintf("Given up: %s for team %s", projects(d), team)
-		m.Body = fmt.Sprintf("%s gave up the failed request for %s in the team %q. Its names are free again.%s", str(d, "decided_by"), projects(d), team, link(req))
-		m.Text = fmt.Sprintf("%s gave up the failed request for %s in team %s", str(d, "decided_by"), projects(d), team)
+		m.Subject = fmt.Sprintf("Given up: %s for application %s", projects(d), team)
+		m.Body = fmt.Sprintf("%s gave up the failed request for %s in the application %q. Its names are free again.%s", str(d, "decided_by"), projects(d), team, link(req))
+		m.Text = fmt.Sprintf("%s gave up the failed request for %s in application %s", str(d, "decided_by"), projects(d), team)
 	case store.EventTest:
 		m.Subject = "Plinth test notification"
 		m.Body = fmt.Sprintf("This is a test message from Plinth, sent by %s. If you can read it, notifications work.", str(d, "by"))

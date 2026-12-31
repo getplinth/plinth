@@ -13,7 +13,7 @@ export interface StepView {
 }
 
 export interface Section {
-  /** "Team" for steps shared by the whole request, otherwise a project name. */
+  /** "Application" for steps shared by the whole request, otherwise a project name. */
   title: string
   project?: string
   steps: StepView[]
@@ -34,7 +34,7 @@ export function describeStep(key: string): Described {
   const [kind, a, b, c] = key.split('/')
   switch (`${kind}/${a}`) {
     case 'git/group':
-      return { label: 'Team group', rank: 0 }
+      return { label: 'Application group', rank: 0 }
     case 'git/repo':
       return { label: 'Repository', project: b, rank: 1 }
     case 'git/vars':
@@ -74,11 +74,11 @@ function viewOf(rec: RequestRecord, key: string): StepView {
   return { key, label: d.label, env: d.env, status, attempts: st?.attempts ?? 0, error: st?.error }
 }
 
-/** Group the steps into the team section and one section per project. */
+/** Group the steps into the application section and one section per project. */
 export function buildSections(rec: RequestRecord): Section[] {
   const sections: Section[] = []
   const bucket = (project?: string): Section => {
-    const title = project ?? 'Team'
+    const title = project ?? 'Application'
     let s = sections.find((x) => x.project === project)
     if (!s) {
       s = { title, project, steps: [] }

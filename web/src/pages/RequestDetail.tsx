@@ -51,7 +51,7 @@ function ReleaseForm({ rec, onDone, onCancel }: { rec: RequestRecord; onDone: ()
       </CardHeader>
       <CardContent>
           <p>
-            The team and project names it reserved become free for anyone to use. <b>Nothing that was already created is removed.</b> Clean
+            The application and project names it reserved become free for anyone to use. <b>Nothing that was already created is removed.</b> Clean
             it up first, or whoever uses the names next will pick it up.
           </p>
           {ran.length > 0 && (

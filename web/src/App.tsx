@@ -79,8 +79,8 @@ export function App() {
         <Route element={<Layout />}>
           <Route index element={<RequestsPage />} />
           <Route path="new" element={<NewRequestPage />} />
-          <Route path="teams" element={<TeamsPage />} />
-          <Route path="teams/:name" element={<TeamPage />} />
+          <Route path="applications" element={<TeamsPage />} />
+          <Route path="applications/:name" element={<TeamPage />} />
           <Route path="requests/:id" element={<RequestPage />} />
           <Route path="requests" element={<Navigate to="/" replace />} />
           <Route path="admin/approvals" element={<ApproverOnly><ApprovalsPage /></ApproverOnly>} />

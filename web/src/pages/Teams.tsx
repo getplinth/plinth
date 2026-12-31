@@ -21,27 +21,27 @@ export function TeamsPage() {
     <>
       <div className={pageHead}>
         <div>
-          <h1>Teams</h1>
-          <p className={pageSub}>{everyone ? 'Every team on this platform.' : 'The teams you have requested projects in.'}</p>
+          <h1>Applications</h1>
+          <p className={pageSub}>{everyone ? 'Every application on this platform.' : 'The applications you have requested projects in.'}</p>
         </div>
         {me.role === 'admin' && (
           <div className="flex items-center gap-2">
             <Checkbox id="every-team" checked={everyone} onCheckedChange={(v) => setEveryone(v === true)} />
-            <Label htmlFor="every-team">Show every team</Label>
+            <Label htmlFor="every-team">Show every application</Label>
           </div>
         )}
       </div>
 
-      {error && <Banner title="Could not load teams.">{' '}{error}</Banner>}
-      {loading && !data && <p className="text-muted-foreground" role="status">Loading teams…</p>}
+      {error && <Banner title="Could not load applications.">{' '}{error}</Banner>}
+      {loading && !data && <p className="text-muted-foreground" role="status">Loading applications…</p>}
 
       {data && data.length === 0 && (
         <Card className="items-center text-center">
           <CardHeader className="w-full">
-            <CardTitle role="heading" aria-level={2}>No teams yet</CardTitle>
+            <CardTitle role="heading" aria-level={2}>No applications yet</CardTitle>
           </CardHeader>
           <CardContent className="grid justify-items-center gap-3 text-muted-foreground">
-            <p className="m-0">A team is a name that projects are grouped under. Request a project to use one.</p>
+            <p className="m-0">An application is a name that projects are grouped under. Request a project to use one.</p>
             <Button asChild>
               <Link className="no-underline" to="/new">Request a project</Link>
             </Button>
@@ -54,14 +54,14 @@ export function TeamsPage() {
           <Table className={stacked.table}>
             <TableHeader className={stacked.header}>
               <TableRow className={stacked.row}>
-                <TableHead scope="col" className={stacked.head}>Team</TableHead>
+                <TableHead scope="col" className={stacked.head}>Application</TableHead>
                 <TableHead scope="col" className={stacked.head}>Projects</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody className={stacked.body}>
               {data.map((t) => (
                 <TableRow key={t.name} className={stacked.row}>
-                  <TableCell className={stacked.cell} data-label="Team"><Link className={titleLink} to={`/teams/${t.name}`}>{t.name}</Link></TableCell>
+                  <TableCell className={stacked.cell} data-label="Application"><Link className={titleLink} to={`/applications/${t.name}`}>{t.name}</Link></TableCell>
                   <TableCell className={stacked.cell} data-label="Projects">{t.projects.length > 0 ? t.projects.join(', ') : <span className="text-muted-foreground">none yet</span>}</TableCell>
                 </TableRow>
               ))}

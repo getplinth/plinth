@@ -280,7 +280,7 @@ func TestNotifications(t *testing.T) {
 		id := submit(alice, "gated", "notif", "gated-app")
 		drain()
 		for _, who := range []string{"admin@example.test", "ada@example.test", "erin@example.test"} {
-			m, ok := find("Approval needed: gated-app for team notif", who)
+			m, ok := find("Approval needed: gated-app for application notif", who)
 			if !ok || !strings.Contains(m.Body, "https://plinth.example.com/admin/approvals") || !strings.Contains(m.Body, "alice@example.test") {
 				t.Errorf("approval request for %s: %v", who, ok)
 			}
@@ -326,7 +326,7 @@ func TestNotifications(t *testing.T) {
 		id := submit(alice, "open", "notif", "boom")
 		e.waitStatus(alice, id, "failed")
 		drain()
-		m, ok := find("Failed: boom for team notif", "alice@example.test")
+		m, ok := find("Failed: boom for application notif", "alice@example.test")
 		if !ok || !strings.Contains(m.Body, "cluster/boom/dev") {
 			t.Fatalf("failure mail: %v", mp.messages(t))
 		}

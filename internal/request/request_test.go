@@ -42,7 +42,7 @@ func TestDefaultsAndNormalization(t *testing.T) {
 
 func TestValidationErrors(t *testing.T) {
 	cases := map[string]string{
-		`{"tenant":"","projects":[{"name":"a"}]}`:                                                              "tenant is required",
+		`{"tenant":"","projects":[{"name":"a"}]}`:                                                              "application name is required",
 		`{"tenant":"t","projects":[]}`:                                                                         "at least one project",
 		`{"tenant":"t","projects":[{}]}`:                                                                       "missing a name",
 		`{"tenant":"t","projects":[{"name":"!!!"}]}`:                                                           "invalid name",
