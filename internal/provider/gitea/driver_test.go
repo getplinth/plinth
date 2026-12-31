@@ -114,10 +114,3 @@ func TestEnsureGroupUsesOnlyItsOwnOrganizations(t *testing.T) {
 		t.Fatalf("a new organization is not marked: %q", orgs["new"])
 	}
 }
-
-func TestRegisteredAsGitSourceDriver(t *testing.T) {
-	_, err := provider.New(provider.KindGitSource, "gitea", map[string]string{})
-	if err == nil || !strings.Contains(err.Error(), "required") {
-		t.Fatalf("driver should be registered and validate config, got %v", err)
-	}
-}

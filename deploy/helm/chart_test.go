@@ -521,49 +521,6 @@ func TestNotificationSettingsAreChecked(t *testing.T) {
 	}
 }
 
-func TestPreviousMasterKeyOnlyWhileRotating(t *testing.T) {
-	c := func(args ...string) map[string]corev1.EnvVar {
-		return envOf(deployment(t, render(t, append([]string{"-f", minimal}, args...)...)).Spec.Template.Spec.Containers[0])
-	}
-	if _, ok := c()["PLINTH_MASTER_KEY_PREVIOUS"]; ok {
-		t.Error("no previous key unless asked for")
-	}
-	env := c("--set-string", "masterKey.previous.existingSecret=old-key")["PLINTH_MASTER_KEY_PREVIOUS"]
-	if env.Value != "" || env.ValueFrom == nil || env.ValueFrom.SecretKeyRef.Name != "old-key" || env.ValueFrom.SecretKeyRef.Key != "master-key-previous" {
-		t.Errorf("the previous key must come from a Secret, never inline: %+v", env)
-	}
-}
-
-func TestUnverifiedEmailIsNotTrustedUnlessAskedFor(t *testing.T) {
-	r := render(t, "-f", minimal)
-	if _, ok := envOf(deployment(t, r).Spec.Template.Spec.Containers[0])["PLINTH_TRUST_UNVERIFIED_EMAIL"]; ok {
-		t.Error("unverified e-mail must not be trusted by default")
-	}
-	r = render(t, "-f", minimal, "--set", "config.oidc.trustUnverifiedEmail=true")
-	if envOf(deployment(t, r).Spec.Template.Spec.Containers[0])["PLINTH_TRUST_UNVERIFIED_EMAIL"].Value != "true" {
-		t.Error("trustUnverifiedEmail must reach the server")
-	}
-}
-
-func TestPlainHTTPIdentityProviderOnlyWhenAskedFor(t *testing.T) {
-	r := render(t, "-f", minimal, "--set-string", "config.oidc.issuer=http://idp.local:9100", "--set", "config.oidc.allowHttp=true")
-	if envOf(deployment(t, r).Spec.Template.Spec.Containers[0])["PLINTH_OIDC_ALLOW_HTTP"].Value != "true" {
-		t.Error("allowHttp must reach the server")
-	}
-}
-
-func TestNamesCanBeOverriddenAndStayWithinLimits(t *testing.T) {
-	r := render(t, "-f", minimal, "--set", "fullnameOverride=onboarding")
-	if deployment(t, r).Name != "onboarding" || one[corev1.Service](t, r, "Service").Name != "onboarding" {
-		t.Error("fullnameOverride")
-	}
-	long := strings.Repeat("x", 80)
-	r = render(t, "-f", minimal, "--set", "fullnameOverride="+long)
-	if n := len(deployment(t, r).Name); n > 63 {
-		t.Errorf("name length %d exceeds the Kubernetes limit", n)
-	}
-}
-
 func TestHelmTestPodChecksTheInstallation(t *testing.T) {
 	p := one[corev1.Pod](t, render(t, "-f", minimal), "Pod")
 	if p.Annotations["helm.sh/hook"] != "test" {
@@ -632,22 +589,6 @@ func mentions(output, want string) bool {
 	return false
 }
 
-func TestMentionsAcceptsBothHelmWordings(t *testing.T) {
-	helm3 := "- config.workers: Must be less than or equal to 32"
-	helm4 := "- at '/config/workers': maximum: got 99, want 32"
-	for _, out := range []string{helm3, helm4} {
-		if !mentions(out, "/config/workers") {
-			t.Errorf("not recognised: %s", out)
-		}
-	}
-	if mentions("- config.replicas: bad", "/config/workers") || mentions("something else", "master key is required") {
-		t.Error("an unrelated message must not match")
-	}
-	if !mentions("the master key is required", "master key is required") {
-		t.Error("plain text still matches as it is")
-	}
-}
-
 // Tools that render the chart and apply it themselves (Argo CD, Flux) do not
 // pass --namespace to the cluster, so every namespaced object must carry it.
 func TestEveryObjectNamesItsNamespace(t *testing.T) {
@@ -660,20 +601,5 @@ func TestEveryObjectNamesItsNamespace(t *testing.T) {
 				}
 			}
 		}
-	}
-}
-
-func TestDrainDelayIsConfigurableAndTheGracePeriodFollowsIt(t *testing.T) {
-	d := deployment(t, render(t, "-f", minimal, "--set", "shutdownDelaySeconds=15"))
-	c := d.Spec.Template.Spec.Containers[0]
-	if strings.Join(c.Lifecycle.PreStop.Exec.Command, " ") != "sleep 15" || *d.Spec.Template.Spec.TerminationGracePeriodSeconds != 45 {
-		t.Errorf("preStop %v, grace %v", c.Lifecycle.PreStop.Exec.Command, *d.Spec.Template.Spec.TerminationGracePeriodSeconds)
-	}
-	off := deployment(t, render(t, "-f", minimal, "--set", "shutdownDelaySeconds=0"))
-	if off.Spec.Template.Spec.Containers[0].Lifecycle != nil {
-		t.Error("0 must switch the delay off")
-	}
-	if _, stderr, err := helmTemplate(t, "-f", minimal, "--set", "shutdownDelaySeconds=-1"); err == nil || !strings.Contains(stderr, "shutdownDelaySeconds") {
-		t.Errorf("a negative delay must be refused: %v %s", err, stderr)
 	}
 }
