@@ -129,13 +129,13 @@ stateDiagram-v2
   [*] --> pending: submitted to any other service bundle
   awaiting_approval --> pending: approved by another administrator or engineer
   awaiting_approval --> rejected: rejected, with a reason
-  awaiting_approval --> cancelled: withdrawn by the requester or an administrator
+  awaiting_approval --> cancelled: withdrawn by the requester, developer or an admin
   pending --> running: a worker claims it (lease)
   running --> succeeded: all steps done
   running --> failed: a step failed after its attempts
   running --> pending: worker shut down / lease expired
-  failed --> pending: retry (owner or admin)
-  failed --> abandoned: given up by an administrator, names released
+  failed --> pending: retry (requester, developer, admin or engineer)
+  failed --> abandoned: given up by an admin or engineer, names released
   succeeded --> [*]
   rejected --> [*]
   cancelled --> [*]
@@ -146,12 +146,12 @@ A worker claims a request with a lease (`FOR UPDATE SKIP LOCKED`) and renews it 
 
 ### Names and releasing them
 
-A request reserves the names it will create (application and project, which together give a namespace, registry project and Git path that are unique across all applications) the moment it is submitted. Rejecting or withdrawing a request frees them. A request that **fails** keeps them, because it can be retried and nobody else should take what it half-built.
+A request reserves the names it will create (application and project, which together give a namespace, registry repository and Git path that are unique across all applications) the moment it is submitted. Rejecting or withdrawing a request frees them. A request that **fails** keeps them, because it can be retried and nobody else should take what it half-built.
 
 If a failed request will never be fixed, an administrator or platform engineer can **release** it (the *Give up…* button on the request, or `POST /requests/{id}/release`). The request ends as `abandoned` and the names are free for anyone.
 
-- **Nothing is deleted.** Plinth does not remove the repository, registry project, namespace or database the request had already created, because it cannot tell what is safe to delete. The steps run or tried are shown before confirming and written to the audit entry (`left_in_place`). Clean them up first: the setup steps are idempotent, so an application that later uses the same names adopts whatever is still there, including leftover data.
-- **Why only administrators, and why a reason.** Because of the above. The reason (3 to 500 characters) goes in the audit log, with who did it.
+- **Nothing is deleted.** Plinth does not remove the Git repository, registry repository, namespace or database the request had already created, because it cannot tell what is safe to delete. The steps run or tried are shown before confirming and written to the audit entry (`left_in_place`). Clean them up first: the setup steps are idempotent, so an application that later uses the same names adopts whatever is still there, including leftover data.
+- **Why only administrators and engineers, and why a reason.** Because of the above. The reason (3 to 500 characters) goes in the audit log, with who did it.
 - **Only what this request added.** A project that existed before it stays. A name is also kept while another live request of the same application still asks for it, and is freed when the last one is given up.
 - **Final.** An abandoned request cannot be retried or released again; submit a new one.
 - Audited as `request.release`.
@@ -206,7 +206,7 @@ An application has each project name **once**, whichever service bundle it is re
 
 ## Names are checked before a request is accepted
 
-On submit, Plinth asks each system of the service bundle whether the names it would create are taken: the application's group or organization and the project's repository, the registry project (or ACR scope map and token), the namespace on each cluster and, when a database is asked for, its database and role. Nothing is changed.
+On submit, Plinth asks each system of the service bundle whether the names it would create are taken: the application's group or organization and the project's repository, the registry repository, scope map and token, the namespace on each cluster and, when a database is asked for, its database and role. Nothing is changed.
 
 - A name used by something Plinth **did not make** is refused (`409`), naming what it is. Things Plinth made are used again, and `adopt_existing` is honoured (it never applies to groups). ACR images pushed without a scope map are not detected.
 - If a system **cannot be asked**, the request is refused (`503`) and says which; the reason goes to the server log only.
@@ -240,7 +240,7 @@ flowchart LR
 
 - **Nothing is lost, nothing is invented.** A notification is written in the same transaction as the change it reports, so a crash cannot drop it and a rolled-back change sends nothing. Dispatchers on any replica pick queued items up with a lease, so each is delivered by one at a time, and one whose dispatcher died is taken over. Delivery is *at least once*: a crash between sending and recording repeats it, so webhook receivers should deduplicate on `X-Plinth-Delivery`.
 - **Retries.** A temporary failure (network error, mail server 4xx, webhook 5xx, 408 or 429) is retried after 30 s, doubling up to an hour, at most 8 times. A refusal for good (mail server 5xx such as an unknown mailbox, webhook 4xx or a redirect) is not retried. Items that gave up stay visible, with the reason, in the *Notifications* page (`GET /notifications`) for 30 days; sent ones are removed after 7.
-- **What messages contain.** Who did what, the application, the projects and a link, plus a rejection reason. Never credentials, error text or anything a step produced: credentials are shown once on the request page. Text that came from people is stripped of line breaks, so a name cannot add mail headers.
+- **What messages contain.** Who did what, the application, the projects and a link, plus a rejection reason. Never credentials, error text or anything a step produced: credentials go only to CI variables and namespace Secrets. Text that came from people is stripped of line breaks, so a name cannot add mail headers.
 - **E-mail.** Plain UTF-8 text. `starttls` (default) refuses to send, and never sends the password, unless the server offers STARTTLS and its certificate is valid for the host; `tls` connects encrypted from the start; `none` needs `PLINTH_NOTIFY_ALLOW_INSECURE=true`. Messages are marked `Auto-Submitted: auto-generated`.
 - **Webhook.** `POST` of `{"id", "type", "time", "text", "data"}`; `text` is one line, so Slack-style incoming webhooks show something readable. With `PLINTH_WEBHOOK_SECRET`, each request has `X-Plinth-Timestamp` (unix seconds) and `X-Plinth-Signature: sha256=<hex>`, the HMAC-SHA256 of `<timestamp>.<body>`: verify it and reject old timestamps. Redirects are not followed, since that would send the signed body somewhere else. The address is administrator configuration, never user input, and is treated as a secret (it is not printed or logged).
 - **Trying it.** The *Notifications* page and `POST /notifications/test` send a test message to every channel. `make demo` starts a local Mailpit, so the demo's e-mails can be read at <http://127.0.0.1:8025>.
@@ -253,7 +253,7 @@ Sign-in is audited too: `auth.login`, `auth.lockout`, `auth.password_change`, `a
 - **Credentials of external systems** are envelope-encrypted (a per-record key, wrapped by the master key, bound to the row). They are decrypted only by workers, the validate endpoint and the name check when a request is submitted, and never returned: the API shows key *names* only. A ciphertext copied to another row does not decrypt.
 - **Credentials created for projects** (registry, database) are never stored. They go straight to their destinations; the request state, API responses and audit log contain none. Tests scan the database for them.
 - **Applications.** An application is a grouping name, not a permission: anyone signed in can request under it. Approval is the check on who adds what. See *Applications* above.
-- **Name collisions.** Derived names (namespace, registry project) are globally unique; application `a-b` + project `c` and application `a` + project `b-c` would collide, so the second is refused (409) before anything is provisioned.
+- **Name collisions.** Derived names (namespace, registry repository) are globally unique; application `a-b` + project `c` and application `a` + project `b-c` would collide, so the second is refused (409) before anything is provisioned.
 - **Other people's requests** return 404, not 403, so their existence is not revealed.
 - Strict JSON (unknown fields rejected), 1 MiB body limit, per-user rate limit on submit and retry (burst 5, 10 per minute), `no-store` and restrictive headers on all responses, and request logs that never contain tokens, bodies or query strings.
 - Every administrative change and request transition is written to the audit log. Details never contain secrets.

@@ -6,7 +6,7 @@ changes; they are called out under **Changed** with how to move over.
 
 ## [Unreleased]
 
-First public development version. Plinth lets developers request a project and creates the repository, registry project,
+First public development version. Plinth lets developers request a project and creates the Git repository, registry repository,
 namespace (with RBAC, quota and network isolation) and database, delivers the credentials once, and reports progress.
 
 ### Added

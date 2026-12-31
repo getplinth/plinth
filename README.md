@@ -3,8 +3,8 @@
 # Plinth
 
 **Self-service project onboarding for platform teams.** A developer fills in one form. Plinth creates the Git
-repository (from your golden template), the container registry project, the Kubernetes namespace (with RBAC, quota and
-network isolation) and the database, hands over the credentials once, and shows progress as it goes.
+repository (from your golden template), the container registry repository, the Kubernetes namespace (with RBAC, quota and
+network isolation) and the database, delivers the credentials to the pipeline and the namespace, and shows progress as it goes.
 
 [![ci](https://github.com/getplinth/plinth/actions/workflows/ci.yml/badge.svg)](https://github.com/getplinth/plinth/actions/workflows/ci.yml)
 [![licence: Apache-2.0](https://img.shields.io/badge/licence-Apache--2.0-blue.svg)](LICENSE)
@@ -22,7 +22,7 @@ flowchart LR
   P --> R["Registry<br/>repository and token"]
   P --> K["Kubernetes<br/>namespace, RBAC, quota,<br/>network policy"]
   P --> B["Database<br/>role and database"]
-  P -. "credentials, once" .-> D
+  P -. "credentials" .-> V["CI variables and<br/>namespace Secrets"]
 ```
 
 ## What you get

@@ -70,33 +70,6 @@ Tables are in [`internal/store/migrations`](../internal/store/migrations/0001_in
 
 Every step is idempotent and keyed by a stable name (for example `cluster/shop/dev`). State is saved after each step, so a failed request resumes from the failed step.
 
-```mermaid
-sequenceDiagram
-  actor Dev as Developer
-  participant API
-  participant Orch as Orchestrator
-  participant Git as GitSource
-  participant Reg as Registry
-  participant K as Cluster (per env)
-  participant DBp as Database (per env)
-  Dev->>API: submit request (application + projects)
-  API->>API: validate, authorize, audit
-  API->>Orch: enqueue request
-  loop each project
-    Orch->>Git: EnsureGroup, EnsureRepository (+template)
-    Orch->>Reg: EnsureRepository, EnsureCredential
-    loop each environment
-      Orch->>K: EnsureNamespace
-      opt use_db
-        Orch->>DBp: EnsureDatabase
-      end
-      Orch->>K: EnsureSecret (registry, db)
-      Orch->>Git: SetVariable (env-scoped)
-    end
-  end
-  Orch-->>Dev: status per step (created / exists / failed)
-```
-
 ### Step order
 
 Steps run in dependency order, per project. Names are stable, which is what makes resume work.
