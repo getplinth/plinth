@@ -53,7 +53,3 @@ flowchart TB
 - **Metadata visibility.** PostgreSQL lets every role connect to the shared maintenance database (`postgres`) and read the shared catalogs, so a tenant can list database and role *names* of other tenants (not their data: connecting to another tenant's database is revoked). Plinth does not change the maintenance database because other users of the server depend on it. Use a dedicated server per trust boundary if names are sensitive.
 
 If a credential is issued and the process dies **before it is delivered**, the password is lost (Plinth never stores it). Plinth therefore delivers in the same step and, when a retry follows a failed delivery, calls `EnsureDatabase` with `Rotate: true`.
-
-## Tests
-
-`make itest-db` starts disposable `postgres:17`, `16` and `15` containers (override with `PLINTH_TEST_PG_VERSIONS`), runs the full suite on each in parallel and removes them. It verifies: a working first credential, creating tables in `public`, no password change on re-run, rotation, tenant isolation (tenant B cannot connect to A's database), minimal role privileges, hostile names, adoption of a pre-existing role and database, recovery of a half-created role, no password leakage in errors, and idempotent delete.

@@ -53,8 +53,3 @@ ACR creates the repository itself on the first push.
 - Token passwords do not expire. A new password can take about a minute to work.
 - The app secret does expire. Plinth does not renew it.
 - One token per project: about 100 projects on the Basic tier, 500 on Standard and 50,000 on Premium.
-
-## Test on a real registry
-
-Set `PLINTH_TEST_ACR_TENANT_ID`, `_CLIENT_ID`, `_CLIENT_SECRET`, `_SUBSCRIPTION_ID`, `_RESOURCE_GROUP` and `_REGISTRY`, then run
-`make itest-acr`. It creates a scope map and a token, checks they can push to their own repositories and no others, and removes them.

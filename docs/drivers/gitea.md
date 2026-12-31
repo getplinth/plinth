@@ -55,7 +55,3 @@ Population is keyed on "the repository is empty", not on "was just created". A c
 - The driver only copies what the template contains, so a Gitea template needs Gitea Actions workflow files.
 - No environment-scoped variables and no file-type variables (see mapping).
 - No repository membership or team management yet. Access to workloads is granted in the cluster through the OIDC group binding.
-
-## Tests
-
-`make itest-git` starts a disposable `gitea/gitea` container (override with `PLINTH_TEST_GITEA_VERSIONS`), creates an admin and token, builds a template with two branches, a tag and a binary file, and verifies: organization created once, population of all branches and tags with substitution (binary untouched), extra branches, re-runs that never touch developer work, recovery of a half-created repository, refusal and adoption of pre-existing repositories, variable and secret upserts, no token or secret in errors, and idempotent delete. The container is removed afterwards.

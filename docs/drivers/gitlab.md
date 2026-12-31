@@ -39,8 +39,3 @@ A repository template is `group/name` (subgroups allowed) on the same GitLab, or
 - **The first pipeline may start before the variables are set**, because copying the template is a push.
 - **A public project needs a public parent group.** The application's subgroup is private.
 - **Deleting may be delayed.** GitLab can keep a deleted repository for some days, and its name stays taken.
-
-## Testing against a real GitLab
-
-Set `PLINTH_TEST_GITLAB_URL`, `PLINTH_TEST_GITLAB_TOKEN` and `PLINTH_TEST_GITLAB_GROUP`, then run `make itest-git`. Without them
-the test is skipped.

@@ -11,11 +11,43 @@ with a migration. A patch release contains fixes only.
 The container image and the Helm chart share one version. The chart's `version` and `appVersion` are set from the
 tag when the release is built; the values in `Chart.yaml` in the repository are a placeholder for development.
 
+## Checks on real systems
+
+Automatic tests never connect to the systems Plinth manages, so check them by hand. On a real cluster, upgrade with the Helm
+chart, press **Check connection** on each integration, and put a request with a database through each supported system that
+changed: Git host, registry, database and Kubernetes. Confirm that it created what it should.
+
+A successful request does not show that the wrong thing is refused, so also check the two things below. They use the
+namespaces of two projects requested with a database, here `shop-web` and `shop-api`.
+
+**Plinth cannot read Secrets.** The answer must be `no`:
+
+```bash
+kubectl auth can-i get secrets --as=system:serviceaccount:plinth-system:plinth -n shop-web
+```
+
+**A project's database user cannot open another project's database.** Get the first project's host, user and password:
+
+```bash
+kubectl -n shop-web get secret db-credentials -o go-template='{{range $k, $v := .data}}{{$k}}={{$v | base64decode}}{{"\n"}}{{end}}'
+```
+
+Get the second project's database name:
+
+```bash
+kubectl -n shop-api get secret db-credentials -o go-template='{{index .data "db-name" | base64decode}}{{"\n"}}'
+```
+
+Connect with the first user to the second database, from somewhere that reaches the server, and enter the password when
+asked. It must fail with `permission denied for database`:
+
+```bash
+psql "host=<db-host> user=<db-user of shop-web> dbname=<db-name of shop-api>"
+```
+
 ## Making a release
 
-1. Make sure `main` is green in CI. Then, on a real cluster, upgrade with the Helm chart and put a request through each
-   supported system that changed: Git host, registry, database and Kubernetes. If a driver changed, also run `make itest`,
-   with the [Kubernetes test](drivers/kubernetes.md#tests) on a throwaway cluster.
+1. Make sure `main` is green in CI, then do the [checks on real systems](#checks-on-real-systems).
 2. In [CHANGELOG.md](../CHANGELOG.md) rename **Unreleased** to the new version and date, add a fresh **Unreleased**, and fix the
    comparison links at the bottom. Merge that by pull request.
 3. Tag the commit and push the tag:
@@ -36,8 +68,7 @@ tag when the release is built; the values in `Chart.yaml` in the repository are 
 
 - Plinth cannot yet remove a project or what it created.
 - Someone who may approve can approve a request an engineer made on their behalf.
-- GitLab and Azure Container Registry are tested automatically against stand-ins only; tests against the real services need
-  accounts and are not run in CI.
+- The automatic tests use stand-ins for Git hosts, the registry, database servers and Kubernetes.
 
 ### Verifying a release
 

@@ -2,8 +2,8 @@
 
 ## Set up
 
-You need Go (the version in `go.mod`), Node 26 for the web interface, and Docker for the integration tests. `helm` is needed for the
-chart tests, and `k3d` or `kind` to create a cluster for the Kubernetes test.
+You need Go (the version in `go.mod`), Node 26 for the web interface, and Docker for the application tests. `helm` is needed for the
+chart tests.
 
 ```bash
 git clone https://github.com/getplinth/plinth && cd plinth
@@ -22,11 +22,9 @@ The web interface lives in `web/` (`cd web && npm ci && npm run dev` proxies to 
 | `make test` | Go and web unit tests |
 | `make helm-test` | the Helm chart (needs `helm`) |
 | `make itest-app` | the whole application on a disposable PostgreSQL (needs Docker) |
-| `make itest` | all tests against real systems; run it if you change a driver (needs Docker) |
 
-The [Kubernetes driver test](docs/drivers/kubernetes.md#tests) needs a cluster you provide and is **skipped** without one, so a
-passing run does not mean it ran. The GitLab and Azure Container Registry
-tests against the real services also need your own accounts (see their driver pages).
+Automatic tests never connect to the systems Plinth manages: drivers are tested against stand-ins. If you change a driver, try
+it against a real system by hand and say so in the pull request.
 
 ## Writing a driver
 
@@ -35,7 +33,7 @@ itself under a name. Read an existing one first (`internal/provider/gitea` is a 
 [docs/drivers](docs/drivers). A new driver comes with:
 
 1. the implementation, with its configuration keys validated up front and `Validate` checking the connection;
-2. **an integration test against a real instance**, disposable or provided by whoever runs it, run by a `make itest-...` target that `make itest` includes, plus unit tests for what needs no instance;
+2. unit tests against a stand-in, and a note in the pull request of what you tried against a real instance;
 3. a documentation page like the existing ones: configuration keys, how Plinth's concepts map onto the system's, the
    permissions the account needs, and what is not supported;
 4. idempotency and ownership handled as in the other drivers: it only takes over what it created unless the administrator

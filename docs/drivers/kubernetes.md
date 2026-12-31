@@ -39,7 +39,7 @@ NetworkPolicy, quota or role bindings.
 
 ## Permissions for the ServiceAccount Plinth uses
 
-Apply [`deploy/kubernetes/plinth-rbac.yaml`](../../deploy/kubernetes/plinth-rbac.yaml) once per cluster, then create a token for the `plinth` ServiceAccount (24 hours is a good lifetime). The ClusterRole is the minimum the integration test proved sufficient:
+Apply [`deploy/kubernetes/plinth-rbac.yaml`](../../deploy/kubernetes/plinth-rbac.yaml) once per cluster, then create a token for the `plinth` ServiceAccount (24 hours is a good lifetime). The ClusterRole holds only what the driver needs:
 
 - namespaces: get, list, create, patch, delete
 - serviceaccounts, resourcequotas, limitranges, roles, rolebindings, networkpolicies: get, create, patch
@@ -59,28 +59,3 @@ the same lifetime, stores it encrypted and records `integration.token_renewed` i
 - A failed renewal is only logged. Tokens without an expiry date are left alone.
 - **A stolen token can renew itself too.** To cut off access, delete the `plinth` ServiceAccount, apply the file again and
   enter a new token.
-
-## Tests
-
-| Level | Command | What it proves |
-|---|---|---|
-| Unit | `make test` | manifest content, guards, apply and convergence against a fake API server |
-| Integration | `make itest-k8s` | everything below, on a throwaway cluster you create, authenticating as the least-privilege ServiceAccount |
-
-The integration test checks: the RBAC manifest is sufficient (no escalation errors), first run creates and second run converges, quota values land correctly, tenant permissions via SubjectAccessReview (can deploy, PVC and Secrets; cannot change NetworkPolicy, quota or RoleBindings; cannot reach `kube-system`), the LimitRange really rejects an oversized container, secrets are written but not readable by Plinth, reserved and unmanaged namespaces are refused, and delete works.
-
-It only runs when `PLINTH_TEST_CONTEXT` names a context containing `plinth-test`, so it cannot touch a real environment by
-accident; otherwise it is skipped. With [k3d](https://k3d.io), keeping the cluster's credentials out of your usual kubeconfig:
-
-```bash
-k3d cluster create plinth-test --kubeconfig-update-default=false --kubeconfig-switch-context=false
-k3d kubeconfig get plinth-test > "$HOME/.kube/plinth-test"
-KUBECONFIG="$HOME/.kube/plinth-test" PLINTH_TEST_CONTEXT=k3d-plinth-test make itest-k8s
-k3d cluster delete plinth-test
-```
-
-## Not covered yet
-
-- **NetworkPolicy enforcement.** The test confirms the policy object exists; whether traffic is actually blocked depends on the cluster's CNI (kindnet and the k3s default behave differently).
-- **ResourceQuota rejection** of the Nth pod and the OIDC group claims of a real identity provider.
-- **Other distributions** (managed cloud clusters) and older Kubernetes versions.
