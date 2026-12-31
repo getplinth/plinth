@@ -1,3 +1,4 @@
+import { gitGroupWord } from './git-words'
 import type { ProjectInput, RequestPayload } from '../types'
 import { MAX_NAMESPACE, isDnsLabel, isHostname, namespaceOf, normalize, stripScheme } from './naming'
 
@@ -47,12 +48,13 @@ export function hasErrors(e: FormErrors): boolean {
 const LETTERS = 'Use lowercase letters, numbers and dashes. Underscores and spaces are not allowed.'
 
 /** Client-side checks that mirror the server's rules, to fail fast with a hint. */
-export function validate(f: NewRequestForm): FormErrors {
+/** `word` is what the chosen Git host calls an application: see gitGroupWord. */
+export function validate(f: NewRequestForm, word = gitGroupWord()): FormErrors {
   const errors: FormErrors = { projects: f.projects.map(() => ({})) }
   if (!f.blueprint) errors.blueprint = 'Choose a service bundle.'
 
   const tenant = normalize(f.tenant)
-  if (!f.tenant.trim()) errors.tenant = 'Enter an application name.'
+  if (!f.tenant.trim()) errors.tenant = `Enter ${word === 'organization' ? 'an' : 'a'} ${word} name.`
   else if (!isDnsLabel(tenant)) errors.tenant = LETTERS
 
   const developer = f.developerEmail?.trim()

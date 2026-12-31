@@ -3,13 +3,16 @@ package store
 import (
 	"context"
 	"fmt"
+	"slices"
 	"time"
 )
 
 // Tenant is a team: a name that projects are grouped under. It has no members.
 type Tenant struct {
-	Name      string    `json:"name"`
-	Projects  []string  `json:"projects"`
+	Name     string   `json:"name"`
+	Projects []string `json:"projects"`
+	// Git lists the kinds of Git host its projects were requested on.
+	Git       []string  `json:"git"`
 	CreatedAt time.Time `json:"created_at"`
 }
 
@@ -63,7 +66,7 @@ func (s *Store) tenants(ctx context.Context, name, userID string, all bool) ([]T
 	}
 	var out []Tenant
 	for rows.Next() {
-		t := Tenant{Projects: []string{}}
+		t := Tenant{Projects: []string{}, Git: []string{}}
 		if err := rows.Scan(&t.Name, &t.CreatedAt); err != nil {
 			rows.Close()
 			return nil, err
@@ -82,18 +85,24 @@ func (s *Store) tenants(ctx context.Context, name, userID string, all bool) ([]T
 }
 
 func (s *Store) loadProjects(ctx context.Context, byTenant map[string]*Tenant) error {
-	rows, err := s.pool.Query(ctx, `SELECT t.name, p.name FROM projects p JOIN tenants t ON t.id = p.tenant_id ORDER BY p.name`)
+	rows, err := s.pool.Query(ctx, `SELECT t.name, p.name, g.driver FROM projects p JOIN tenants t ON t.id = p.tenant_id
+		JOIN requests r ON r.id = p.request_id JOIN blueprints b ON b.id = r.blueprint_id
+		JOIN integrations g ON g.id = b.gitsource_id ORDER BY p.name`)
 	if err != nil {
 		return err
 	}
 	defer rows.Close()
 	for rows.Next() {
-		var t, p string
-		if err := rows.Scan(&t, &p); err != nil {
+		var t, p, git string
+		if err := rows.Scan(&t, &p, &git); err != nil {
 			return err
 		}
 		if tn := byTenant[t]; tn != nil {
 			tn.Projects = append(tn.Projects, p)
+			if !slices.Contains(tn.Git, git) {
+				tn.Git = append(tn.Git, git)
+				slices.Sort(tn.Git)
+			}
 		}
 	}
 	return rows.Err()

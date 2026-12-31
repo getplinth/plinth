@@ -36,10 +36,17 @@ const open = (path: string) =>
 beforeEach(() => {
   calls.length = 0
   me = { id: 'u-alice', email: 'alice@example.test', role: 'user' }
-  teams = [{ name: 'payments', projects: ['checkout'], created_at: new Date().toISOString() }]
+  teams = [{ name: 'payments', projects: ['checkout'], git: ['gitlab'], created_at: new Date().toISOString() }]
 })
 
 describe('teams', () => {
+  it('says whether each is a group or an organization in Git', async () => {
+    teams = [...teams, { name: 'gtest', projects: ['front'], git: ['gitea'], created_at: new Date().toISOString() }]
+    open('/applications')
+    expect(await screen.findByText('GitLab group')).toBeInTheDocument()
+    expect(screen.getByText('Gitea organization')).toBeInTheDocument()
+  })
+
   it('lists teams with their projects, without people or roles', async () => {
     open('/applications')
     expect(await screen.findByRole('link', { name: 'payments' })).toBeInTheDocument()

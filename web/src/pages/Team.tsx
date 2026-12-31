@@ -3,6 +3,7 @@ import { api } from '../api'
 import { Banner, facts, pageHead } from '../components'
 import { useLoad } from '../hooks'
 import type { Team } from '../types'
+import { inGit } from '../lib/git-words'
 import { Button } from '@/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/ui/card'
 
@@ -28,6 +29,7 @@ export function TeamPage() {
         <div>
           <h1>{team.name}</h1>
           <p className={facts}>
+            {!!team.git?.length && <span>{team.git.map(inGit).join(', ')}</span>}
             <span><b>{team.projects.length}</b> {team.projects.length === 1 ? 'project' : 'projects'}</span>
           </p>
         </div>
