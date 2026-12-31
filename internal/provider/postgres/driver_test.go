@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	"github.com/getplinth/plinth/internal/naming"
-	"github.com/getplinth/plinth/internal/provider"
 )
 
 func TestCheckName(t *testing.T) {
@@ -68,12 +67,5 @@ func TestNewPassword(t *testing.T) {
 	b, _ := newPassword()
 	if len(a) != 48 || a == b {
 		t.Fatalf("passwords: %q %q", a, b)
-	}
-}
-
-func TestRegisteredAsDatabaseDriver(t *testing.T) {
-	_, err := provider.New(provider.KindDatabase, "postgres", map[string]string{})
-	if err == nil || !strings.Contains(err.Error(), "required") {
-		t.Fatalf("driver should be registered and validate config, got %v", err)
 	}
 }

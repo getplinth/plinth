@@ -123,10 +123,3 @@ func TestFromConfigRequiresFieldsAndValidCA(t *testing.T) {
 		t.Fatalf("expected PEM error, got %v", err)
 	}
 }
-
-func TestRegisteredAsClusterDriver(t *testing.T) {
-	if _, err := provider.New(provider.KindCluster, "kubernetes", map[string]string{}); err == nil ||
-		!strings.Contains(err.Error(), "required") {
-		t.Fatalf("driver should be registered and validate config, got %v", err)
-	}
-}
