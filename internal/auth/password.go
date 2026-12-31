@@ -4,7 +4,6 @@ import (
 	"crypto/rand"
 	"crypto/subtle"
 	"encoding/base64"
-	"errors"
 	"fmt"
 	"math/big"
 	"strings"
@@ -159,6 +158,3 @@ func newToken(prefix string) (string, error) {
 	}
 	return prefix + base64.RawURLEncoding.EncodeToString(b), nil
 }
-
-// ErrNoSession reports a bearer token that is not a session token.
-var ErrNoSession = errors.New("not a session token")

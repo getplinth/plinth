@@ -10,8 +10,7 @@ import (
 
 // KeyUsage counts stored encrypted records by the master key they are
 // encrypted with (its fingerprint), so an operator can tell whether the old
-// key is still needed. Records from before keys carried an id are counted as
-// "legacy". It reads headers only and decrypts nothing.
+// key is still needed. It reads headers only and decrypts nothing.
 func (s *Store) KeyUsage(ctx context.Context) (map[string]int, error) {
 	rows, err := s.pool.Query(ctx, `SELECT config_enc FROM integrations`)
 	if err != nil {
@@ -25,14 +24,10 @@ func (s *Store) KeyUsage(ctx context.Context) (map[string]int, error) {
 			return nil, err
 		}
 		id, ok := crypto.KeyOf(enc)
-		switch {
-		case !ok:
-			out["unrecognised"]++
-		case id == "":
-			out["legacy"]++
-		default:
-			out[id]++
+		if !ok {
+			id = "unrecognised"
 		}
+		out[id]++
 	}
 	return out, rows.Err()
 }

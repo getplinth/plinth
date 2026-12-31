@@ -230,8 +230,6 @@ func maintain(cmd string, args []string) error {
 		switch {
 		case id == st.PrimaryKeyID():
 			return id + " (current)"
-		case id == "legacy":
-			return id + " (written before keys had ids)"
 		}
 		for _, k := range box.KeyIDs()[1:] {
 			if k == id {

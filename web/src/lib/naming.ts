@@ -19,11 +19,6 @@ export function namespaceOf(tenant: string, project: string): string {
   return `${normalize(tenant)}-${normalize(project)}`
 }
 
-/** The database name for one environment (same name for the database user). */
-export function databaseOf(tenant: string, project: string, env: string): string {
-  return normalize(`${normalize(tenant)}_${normalize(project)}_${env}`)
-}
-
 /** True for a plausible host name (no scheme, no port, no IP literal). */
 export function isHostname(h: string): boolean {
   if (!h || h.length > 253 || /^\d+(\.\d+){3}$/.test(h)) return false

@@ -1,8 +1,8 @@
 // Package provider defines the contracts every integration implements.
 //
 // A provider is a driver for one external system of some category: a git
-// host, a container registry, a Kubernetes cluster, a database server, a
-// secret store. Drivers are named by product ("github", "gitlab", "acr",
+// host, a container registry, a Kubernetes cluster or a database server.
+// Drivers are named by product ("github", "gitlab", "acr",
 // "postgres"...) but the interfaces below never assume a particular one.
 //
 // Every method MUST be idempotent: calling it twice with the same spec yields
@@ -30,7 +30,6 @@ const (
 	KindRegistry  Kind = "registry"
 	KindCluster   Kind = "cluster"
 	KindDatabase  Kind = "database"
-	KindSecrets   Kind = "secrets"
 )
 
 // Provider is implemented by every driver.
@@ -54,16 +53,13 @@ type Outputs map[string]string
 
 // Credential is a secret value set. It lives in memory only, is redacted
 // when printed or logged, and must be handed to a delivery step in the same
-// step that created it (or a retry must be able to recreate it). Plinth's
-// database stores a SecretRef, never a Credential.
+// step that created it (or a retry must be able to recreate it). It is never
+// written to Plinth's database.
 type Credential map[string]string
 
 func (Credential) String() string       { return "[redacted]" }
 func (Credential) GoString() string     { return "provider.Credential([redacted])" }
 func (Credential) LogValue() slog.Value { return slog.StringValue("[redacted]") }
-
-// SecretRef points at a secret value in a SecretStore.
-type SecretRef string
 
 // Issued is the result of creating something that has a credential.
 type Issued struct {
@@ -186,17 +182,6 @@ type Database interface {
 	// CheckDatabase is EnsureDatabase's refusal of a taken name (RefusedError),
 	// without changing anything.
 	CheckDatabase(ctx context.Context, spec DatabaseSpec) error
-}
-
-// ---- Secret store (optional backend) --------------------------------------
-
-// SecretStore is an optional central store (Vault, a cloud secret manager).
-// Without one, credentials are delivered straight to their consumers via
-// GitSource.SetVariable and Cluster.EnsureSecret.
-type SecretStore interface {
-	Provider
-	Put(ctx context.Context, path string, data Credential) (SecretRef, error)
-	Delete(ctx context.Context, ref SecretRef) error
 }
 
 // RefusedError means the job would refuse a name, for example because something

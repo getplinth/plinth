@@ -11,7 +11,6 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
-	"strings"
 	"time"
 
 	"github.com/go-jose/go-jose/v4"
@@ -25,7 +24,6 @@ type Provider struct {
 	key      *rsa.PrivateKey
 	mux      *http.ServeMux
 	login    *loginState
-	public   string // address clients use, when it differs from where we listen
 }
 
 // New starts a provider on a random port whose tokens are issued for audience.
@@ -87,16 +85,7 @@ func newProvider(audience string, l net.Listener) (*Provider, error) {
 func (p *Provider) Close() { p.Server.Close() }
 
 // Issuer is the address clients (and tokens) know the provider by.
-func (p *Provider) Issuer() string {
-	if p.public != "" {
-		return p.public
-	}
-	return p.Server.URL
-}
-
-// SetPublicURL makes the provider advertise a different address than the one
-// it listens on, for example a Kubernetes service name. Call it before use.
-func (p *Provider) SetPublicURL(u string) { p.public = strings.TrimRight(u, "/") }
+func (p *Provider) Issuer() string { return p.Server.URL }
 
 // Claims describes a token to mint. Zero values get sensible defaults.
 type Claims struct {

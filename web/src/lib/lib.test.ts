@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { databaseOf, isDnsLabel, isHostname, namespaceOf, normalize, stripScheme } from './naming'
+import { isDnsLabel, isHostname, namespaceOf, normalize, stripScheme } from './naming'
 import { emptyProject, hasErrors, toPayload, validate, type NewRequestForm } from './form'
 import { buildSections, describeStep, orderedKeys, progress, statusLabel } from './steps'
 import { listProjects, relativeTime, sentence } from './format'
@@ -20,7 +20,6 @@ describe('naming matches the Go implementation (same vectors as internal/naming)
 
   it('derives the legacy names', () => {
     expect(namespaceOf('team-a', 'shop')).toBe('team-a-shop')
-    expect(databaseOf('Team-A', 'Shop', 'DEV')).toBe('team-a_shop_dev')
   })
 
   it('accepts and rejects DNS labels like the server', () => {

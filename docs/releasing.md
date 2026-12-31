@@ -8,7 +8,7 @@ Plinth follows [semantic versioning](https://semver.org). Before 1.0 a minor rel
 listed under **Changed** in the [changelog](../CHANGELOG.md) with how to move over, and a change to stored data always comes
 with a migration. A patch release contains fixes only.
 
-The container image, the Helm chart and the binaries share one version. The chart's `version` and `appVersion` are set from the
+The container image and the Helm chart share one version. The chart's `version` and `appVersion` are set from the
 tag when the release is built; the values in `Chart.yaml` in the repository are a placeholder for development.
 
 ## Making a release
@@ -27,10 +27,9 @@ tag when the release is built; the values in `Chart.yaml` in the repository are 
    - builds the container image for `linux/amd64` and `linux/arm64` and pushes it to `ghcr.io/<owner>/plinth` with the version
      tag, with an SBOM and build provenance;
    - packages the Helm chart with the version and pushes it as an OCI artifact to `ghcr.io/<owner>/charts`;
-   - builds the `plinth` binary (with the web interface) for Linux and macOS on amd64 and arm64, with a `checksums.txt` and its signature bundle;
    - **signs** the image and the chart keylessly with [cosign](https://docs.sigstore.dev/cosign/overview/) (the signature names
      this workflow and the tag as the signer);
-   - creates the GitHub release with the changelog section for the version and the binaries attached.
+   - creates the GitHub release with the changelog section for the version.
 5. Check the release page, pull the image and install it.
 
 ### What the release notes should say
@@ -46,10 +45,6 @@ tag when the release is built; the values in `Chart.yaml` in the repository are 
 cosign verify ghcr.io/getplinth/plinth:0.1.0 \
   --certificate-identity-regexp '^https://github.com/getplinth/plinth/\.github/workflows/release\.yml@refs/tags/v' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
-cosign verify-blob checksums.txt --bundle checksums.txt.sigstore.json \
-  --certificate-identity-regexp '^https://github.com/getplinth/plinth/\.github/workflows/release\.yml@refs/tags/v' \
-  --certificate-oidc-issuer https://token.actions.githubusercontent.com
-sha256sum --check checksums.txt
 ```
 
 Use cosign 3 or later.
