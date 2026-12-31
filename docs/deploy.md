@@ -19,16 +19,16 @@ The chart does **not** run a database. Use a managed PostgreSQL or an operator, 
 
 ## Before you install
 
-1. **An image in a registry your cluster can pull from.** No release is published yet, so build it from this repository:
+1. **The release you want**, from the [releases page](https://github.com/getplinth/plinth/releases). The image and the chart
+   are on `ghcr.io`:
 
 ```bash
-IMAGE=registry.example.com/platform/plinth   # your registry and repository
-TAG=$(git rev-parse --short HEAD)
-docker build -t "$IMAGE:$TAG" --build-arg VERSION="$TAG" .   # add --platform to match your nodes if they differ
-docker push "$IMAGE:$TAG"
+VERSION=0.1.0
+CHART=oci://ghcr.io/getplinth/charts/plinth
 ```
 
-If the registry is private, create a pull Secret in the namespace and add `--set 'imagePullSecrets[0].name=<secret>'` to the install.
+   If your cluster cannot reach `ghcr.io`, copy the image to your own registry and add
+   `--set image.repository=<your repository>` to the install (with `--set 'imagePullSecrets[0].name=<secret>'` if it is private).
 
 2. **A PostgreSQL database** and a user that owns it. Plinth creates its tables at start.
 3. **Two Secrets** in the namespace you install into:
@@ -39,7 +39,7 @@ kubectl create namespace platform
 # 32 random bytes that encrypt the integration settings. Keep a copy somewhere safe:
 # without it, stored integrations cannot be read.
 kubectl -n platform create secret generic plinth-master-key \
-  --from-literal=master-key="$(docker run --rm "$IMAGE:$TAG" genkey)"
+  --from-literal=master-key="$(docker run --rm "ghcr.io/getplinth/plinth:$VERSION" genkey)"
 
 kubectl -n platform create secret generic plinth-database \
   --from-literal=database-url='postgres://plinth:PASSWORD@db.example.com:5432/plinth?sslmode=verify-full'
@@ -48,8 +48,7 @@ kubectl -n platform create secret generic plinth-database \
 ## Install
 
 ```bash
-helm install plinth deploy/helm/plinth --namespace platform \
-  --set image.repository="$IMAGE" --set image.tag="$TAG" \
+helm install plinth "$CHART" --version "$VERSION" --namespace platform \
   --set database.existingSecret=plinth-database \
   --set masterKey.existingSecret=plinth-master-key \
   --set ingress.enabled=true --set ingress.className=nginx \
@@ -75,10 +74,10 @@ If a required value is missing the chart stops with a sentence that says what to
 
 ## Upgrade, roll back, remove
 
-Build and push a new image as above, then:
+Set `VERSION` to the new release, read its notes, then:
 
 ```bash
-helm upgrade plinth deploy/helm/plinth --namespace platform --reuse-values --set image.tag="$TAG"
+helm upgrade plinth "$CHART" --version "$VERSION" --namespace platform --reset-then-reuse-values
 helm rollback plinth 1 --namespace platform
 helm uninstall plinth --namespace platform      # keeps your Secrets and the database
 ```
@@ -147,4 +146,4 @@ The full list, with comments, is in [`values.yaml`](../deploy/helm/plinth/values
 
 ## Not included
 
-A bundled database, a metrics endpoint with a `ServiceMonitor`, autoscaling (replicas are for availability, not load), and a published image: set `image.repository` to where you push yours.
+A bundled database, a metrics endpoint with a `ServiceMonitor` and autoscaling (replicas are for availability, not load).

@@ -48,8 +48,8 @@ psql "host=<db-host> user=<db-user of shop-web> dbname=<db-name of shop-api>"
 ## Making a release
 
 1. Make sure `main` is green in CI, then do the [checks on real systems](#checks-on-real-systems).
-2. In [CHANGELOG.md](../CHANGELOG.md) rename **Unreleased** to the new version and date, add a fresh **Unreleased**, and fix the
-   comparison links at the bottom. Merge that by pull request.
+2. In [CHANGELOG.md](../CHANGELOG.md) rename **Unreleased** to the new version and date, add a fresh **Unreleased**, fix the
+   comparison links at the bottom, and update the version in the install commands (README and [deploy.md](deploy.md)). Merge that by pull request.
 3. Tag the commit and push the tag:
    ```bash
    git tag -a v0.1.0 -m "v0.1.0"      # add -s to sign it with your GPG or SSH key
@@ -80,7 +80,7 @@ cosign verify ghcr.io/getplinth/plinth:0.1.0 \
 
 Use cosign 3 or later.
 
-The release workflow has not run yet, so expect to fix a step on the first tag. Version tags cannot be moved or deleted, and a
+Version tags cannot be moved or deleted, and a
 published release cannot be changed, so fix the problem and release the next patch. Only if nothing at all was published for
 a tag, you may disable the `protect-release-tags` ruleset, delete the tag, and enable the ruleset again. A published version
 is never reused.
@@ -108,5 +108,4 @@ These are configured on `getplinth/plinth` (Settings), and are written down here
 
 ## Still to do by hand
 
-- [ ] After the first release, make the **packages** on `ghcr.io` (the image and the chart) public so they can be pulled without signing in.
 - [ ] Add a second maintainer when there is one, and then require an approval in the ruleset.

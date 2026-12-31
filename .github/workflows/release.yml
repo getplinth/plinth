@@ -1,6 +1,6 @@
 name: release
 # Runs when a version tag is pushed (see docs/releasing.md). It publishes the container image and the Helm chart to
-# ghcr.io, signs both and creates the GitHub release. It has not run yet: expect to fix a step on the first tag.
+# ghcr.io, signs both and creates the GitHub release.
 on:
   push:
     tags: ["v*.*.*"]
