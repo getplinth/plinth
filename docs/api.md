@@ -116,7 +116,10 @@ Any OpenID Connect provider works (Keycloak, Microsoft Entra ID, Okta, Auth0, Go
 | `POST /api/v1/requests/{id}/release` | admin or engineer | give up a failed request and free its names; a `note` of at least 3 characters is required. Nothing it created is removed |
 | `GET /api/v1/notifications` | admin | which channels are on and the latest notifications with their state (`waiting`, `sent`, `failed`) and reason |
 | `POST /api/v1/notifications/test` | admin | queue a test message to every channel; the e-mail goes to you (`202`; `409` when no channel is configured) |
+| `GET`, `POST /api/v1/api-keys`, `DELETE /{id}` | admin | list, create (`{name, expires_on}`; the key is returned once) and revoke [API keys](api-keys.md) |
 | `GET /api/v1/audit` | admin | who did what; entries about a request also carry its `application` and `projects` |
+
+Another system signs its requests with an [API key](api-keys.md), which reaches only the service bundle, quota tier and request routes, and cannot approve, reject, withdraw or give up.
 
 ## Request lifecycle
 

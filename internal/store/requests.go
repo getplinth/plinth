@@ -23,7 +23,7 @@ type User struct {
 	Email string `json:"email"`
 	Role  string `json:"role"`
 	// AuthSource is "oidc" for people who sign in through an identity provider
-	// and "local" for password accounts.
+	// "local" for password accounts and "api_key" for API keys.
 	AuthSource string `json:"auth_source"`
 	// MustChange: a password someone else chose has to be replaced before anything else.
 	MustChange bool `json:"must_change_password,omitempty"`
@@ -34,8 +34,9 @@ type User struct {
 func (s *Store) UpsertUser(ctx context.Context, sub, email string, emailVerified bool, role string) (User, error) {
 	var u User
 	// An identity provider chooses the subject it sends. Password accounts are
-	// "local:<id>", so a provider must never be able to produce one.
-	if strings.HasPrefix(sub, "local:") {
+	// "local:<id>" and API keys "apikey:<id>", so a provider must never be able
+	// to produce either.
+	if strings.HasPrefix(sub, "local:") || strings.HasPrefix(sub, "apikey:") {
 		return u, ErrForbidden
 	}
 	err := s.pool.QueryRow(ctx, `INSERT INTO users (oidc_sub, email, email_verified, role) VALUES ($1, $2, $3, $4)

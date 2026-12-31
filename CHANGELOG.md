@@ -32,6 +32,7 @@ namespace (with RBAC, quota and network isolation) and database, delivers the cr
   server.
 - **Name checks**: a request is refused if a name it needs is used by something Plinth did not make, or if a system cannot
   be asked. The form shows *Available* or *Already taken* while the project name is typed.
+- **API keys** for other systems, such as a ticketing tool: they submit and follow requests and cannot approve.
 - **Approval** for sensitive service bundles, with four-eyes: nobody approves their own request.
 - **Platform engineers**, a role that can request for a developer, approve, reject, retry and give up requests. Single
   sign-on can grant it.

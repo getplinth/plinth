@@ -9,6 +9,8 @@ const actions: Record<string, string> = {
   'auth.bootstrap_admin': 'Created the first administrator',
   'auth.password_reset_cli': 'Reset a password from the command line',
   'auth.settings': 'Changed a sign-in setting',
+  'api_key.create': 'Created an API key',
+  'api_key.revoke': 'Revoked an API key',
   'local_user.create': 'Created a user',
   'local_user.update': 'Changed a user',
   'local_user.reset_password': 'Reset a password',
@@ -64,7 +66,7 @@ export function describeTarget(e: AuditEntry): Target {
   }
   if (group === 'application') return { kind: 'Application', name: e.target, to: `/applications/${encodeURIComponent(e.target)}` }
   if (e.action === 'auth.settings') return { kind: 'Setting', name: e.target === 'local_login' ? 'Password sign-in' : e.target }
-  const kinds: Record<string, string> = { auth: 'User', local_user: 'User', oidc_provider: 'Sign-in provider', integration: 'Integration', service_bundle: 'Service bundle', quota_tier: 'Quota tier' }
+  const kinds: Record<string, string> = { auth: 'User', local_user: 'User', api_key: 'API key', oidc_provider: 'Sign-in provider', integration: 'Integration', service_bundle: 'Service bundle', quota_tier: 'Quota tier' }
   return { kind: kinds[group] ?? '', name: e.target }
 }
 
@@ -98,6 +100,7 @@ const lines: Record<string, (v: unknown) => string> = {
   application: (v) => `Application: ${v}`,
   service_bundle: (v) => `Service bundle: ${v}`,
   projects: (v) => `Projects: ${v}`,
+  expires: (v) => `Last day it works: ${v}`,
   needs_approval: (v) => `Needs approval: ${yesNo(v)}`,
   developer: (v) => `For: ${v}`,
   note: (v) => (v ? `Note: ${v}` : ''),

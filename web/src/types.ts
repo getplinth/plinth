@@ -223,3 +223,14 @@ export interface NameStatus {
   status: 'available' | 'taken' | 'unknown'
   message?: string
 }
+
+export interface ApiKey {
+  id: string
+  name: string
+  created_at: string
+  expires_at: string
+  last_used_at?: string
+  revoked_at?: string
+  /** Present only in the answer that creates the key. */
+  key?: string
+}
