@@ -510,7 +510,10 @@ func TestApplication(t *testing.T) {
 		if !strings.Contains(shared, "each needs its own cluster") {
 			t.Errorf("shared cluster: %s", shared)
 		}
-		e.expect(201, e.admin(), "POST", "/api/v1/blueprints", bp(nil))
+		for _, bad := range []string{strings.Repeat("é", 201), "two\nlines"} {
+			e.expect(400, e.admin(), "POST", "/api/v1/blueprints", bp(map[string]any{"description": bad}))
+		}
+		e.expect(201, e.admin(), "POST", "/api/v1/blueprints", bp(map[string]any{"description": "  Web apps with a database "}))
 		e.expect(409, e.admin(), "POST", "/api/v1/blueprints", bp(nil))
 
 		// Admin sees everything, a user sees only a summary.
@@ -523,7 +526,7 @@ func TestApplication(t *testing.T) {
 			t.Fatalf("user view exposes infrastructure: %s", raw)
 		}
 		first := v.([]any)[0]
-		if get(first, "name") != "standard" || get(first, "has_database") != true || get(first, "has_template") == nil || get(first, "git_driver") == nil {
+		if get(first, "name") != "standard" || get(first, "description") != "Web apps with a database" || get(first, "has_database") != true || get(first, "has_template") == nil || get(first, "git_driver") == nil {
 			t.Fatalf("summary: %v", first)
 		}
 		e.expect(200, e.alice(), "GET", "/api/v1/quota-tiers", nil)

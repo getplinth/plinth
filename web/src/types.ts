@@ -119,6 +119,7 @@ export interface RequestRecord {
 
 export interface BlueprintSummary {
   name: string
+  description?: string
   /** Which products the bundle uses, e.g. "gitlab" and "acr". */
   git_driver: string
   registry_driver: string
@@ -140,6 +141,7 @@ export interface BlueprintEnv {
 
 export interface Blueprint {
   name: string
+  description?: string
   git_source: string
   registry?: string
   git_parent?: string

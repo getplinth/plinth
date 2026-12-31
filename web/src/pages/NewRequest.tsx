@@ -116,6 +116,7 @@ export function NewRequestPage() {
                 </NativeSelect>
                 {bp && <BundleInfo key={bp.name} bundle={bp} />}
               </div>
+              {bp?.description && <p className="m-0 text-sm break-words">{bp.description}</p>}
             </Field>
             <Field id="tenant" label="Application name" error={shown.tenant} hint={myTeam ? 'You have requested for this application before. The project is added to it.' : 'Lowercase letters, numbers and dashes. A new name creates the application.'}>
               <Input id="tenant" type="text" list="my-teams" autoComplete="off" value={form.tenant} onChange={(e) => setForm({ ...form, tenant: e.target.value })} placeholder="payments" {...describe('tenant', shown.tenant, 'x')} />
