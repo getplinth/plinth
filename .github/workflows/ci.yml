@@ -57,5 +57,5 @@ jobs:
           # vulnerabilities in the standard library (net/http, crypto/tls, crypto/x509 ...).
           go-version: "1.27"
           check-latest: true
-      # The whole application on a disposable PostgreSQL. The tests against the other real systems are in integration.yml.
+      # The whole application on a disposable PostgreSQL.
       - run: make itest-app
