@@ -28,8 +28,8 @@ func data(kv ...any) map[string]any {
 func TestEveryEventRendersAndLinksOnlyWithAPublicAddress(t *testing.T) {
 	d := data("tenant", "payments", "blueprint", "standard", "projects", []any{"shop", "blog"}, "requested_by", "alice@example.test",
 		"decided_by", "root@example.test", "note", "use a smaller size", "request_id", "r-1", "failed_step", "cluster/shop/dev",
-		"invited_by", "alice@example.test", "email", "bob@example.test", "role", "owner", "expires_at", "2026-12-19T10:00:00Z", "by", "root@example.test")
-	for _, ev := range []string{store.EventInvitation, store.EventAwaitingApproval, store.EventApproved, store.EventRejected, store.EventSucceeded, store.EventFailed, store.EventAbandoned, store.EventTest, "something.new"} {
+		"by", "root@example.test")
+	for _, ev := range []string{store.EventAwaitingApproval, store.EventApproved, store.EventRejected, store.EventSucceeded, store.EventFailed, store.EventAbandoned, store.EventTest, "something.new"} {
 		with, without := Render(ev, d, "https://plinth.example.com"), Render(ev, d, "")
 		if with.Subject == "" || with.Body == "" || with.Text == "" {
 			t.Errorf("%s: incomplete %+v", ev, with)
@@ -47,17 +47,14 @@ func TestEveryEventRendersAndLinksOnlyWithAPublicAddress(t *testing.T) {
 	if m := Render(store.EventRejected, d, ""); !strings.Contains(m.Body, "use a smaller size") || !strings.Contains(m.Subject, "shop and blog") {
 		t.Errorf("rejection should carry the reason and name the projects: %+v", m)
 	}
-	if m := Render(store.EventInvitation, d, ""); !strings.Contains(m.Body, "an owner") || !strings.Contains(m.Body, "19 December 2026") || !strings.Contains(m.Body, "bob@example.test") {
-		t.Errorf("invitation: %q", m.Body)
-	}
 	if m := Render(store.EventFailed, d, ""); !strings.Contains(m.Body, "cluster/shop/dev") {
 		t.Errorf("failure should name the step: %q", m.Body)
 	}
 }
 
 func TestPeopleCannotInjectHeadersThroughNames(t *testing.T) {
-	evil := data("tenant", "x\r\nBcc: victim@example.test", "invited_by", "a@b.c\nSubject: pwned", "role", "member", "email", "e@f.g")
-	m := Render(store.EventInvitation, evil, "")
+	evil := data("tenant", "x\r\nBcc: victim@example.test", "projects", []any{"a\nSubject: pwned"}, "requested_by", "a@b.c")
+	m := Render(store.EventSucceeded, evil, "")
 	if strings.ContainsAny(m.Subject, "\r\n") || strings.ContainsAny(m.Text, "\r\n") {
 		t.Fatalf("subject or text kept a line break: %q %q", m.Subject, m.Text)
 	}

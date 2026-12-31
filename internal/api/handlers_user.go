@@ -326,7 +326,7 @@ func (s *Server) submitRequest(w http.ResponseWriter, r *http.Request, c caller)
 		return
 	}
 	rec, err := s.d.Store.SubmitRequest(r.Context(), store.Submit{
-		Blueprint: b.Blueprint, UserID: c.ID, UserEmail: c.Email, AnyTeam: c.worksAcrossTeams(), Developer: developer, Req: b.Request,
+		Blueprint: b.Blueprint, UserID: c.ID, UserEmail: c.Email, Developer: developer, Req: b.Request,
 	})
 	if err != nil {
 		s.storeError(w, err)
@@ -374,12 +374,12 @@ func (s *Server) decide(action string) handlerFunc {
 			s.storeError(w, err)
 			return
 		}
-		acc, err := s.accessTo(r, c, rec)
+		ok, err := s.canAccess(r, c, rec)
 		if err != nil {
 			s.storeError(w, err)
 			return
 		}
-		if !acc.view {
+		if !ok {
 			writeErr(w, http.StatusNotFound, "not found")
 			return
 		}
@@ -394,22 +394,14 @@ func (s *Server) decide(action string) handlerFunc {
 	}
 }
 
-// requestAccess is what a caller may do with a request:
-//   - view: administrators, platform engineers, members of its team, and
-//     whoever requested it (even after leaving the team);
-//   - retry: administrators, platform engineers and members of its team.
-type requestAccess struct{ view, retry bool }
-
-func (s *Server) accessTo(r *http.Request, c caller, rec store.RequestRecord) (requestAccess, error) {
+// canAccess says whether the caller may see and retry a request:
+// administrators, platform engineers, whoever requested it and whoever it was
+// requested for.
+func (s *Server) canAccess(r *http.Request, c caller, rec store.RequestRecord) (bool, error) {
 	if c.worksAcrossTeams() {
-		return requestAccess{view: true, retry: true}, nil
+		return true, nil
 	}
-	role, err := s.d.Store.TenantRole(r.Context(), rec.Tenant, c.ID)
-	if err != nil && !errors.Is(err, store.ErrNotFound) {
-		return requestAccess{}, err
-	}
-	member := role != ""
-	return requestAccess{view: member || rec.UserID == c.ID, retry: member}, nil
+	return s.d.Store.Involves(r.Context(), rec.ID, c.ID)
 }
 
 func (s *Server) listRequests(w http.ResponseWriter, r *http.Request, c caller) {
@@ -441,12 +433,12 @@ func (s *Server) getRequest(w http.ResponseWriter, r *http.Request, c caller) {
 		s.storeError(w, err)
 		return
 	}
-	acc, err := s.accessTo(r, c, rec)
+	ok, err := s.canAccess(r, c, rec)
 	if err != nil {
 		s.storeError(w, err)
 		return
 	}
-	if !acc.view { // do not reveal that other teams' requests exist
+	if !ok { // do not reveal that other people's requests exist
 		writeErr(w, http.StatusNotFound, "not found")
 		return
 	}
@@ -464,17 +456,13 @@ func (s *Server) retryRequest(w http.ResponseWriter, r *http.Request, c caller) 
 		s.storeError(w, err)
 		return
 	}
-	acc, err := s.accessTo(r, c, rec)
+	ok, err := s.canAccess(r, c, rec)
 	if err != nil {
 		s.storeError(w, err)
 		return
 	}
-	if !acc.view {
+	if !ok {
 		writeErr(w, http.StatusNotFound, "not found")
-		return
-	}
-	if !acc.retry { // saw it as its requester but is no longer in the team
-		s.storeError(w, store.ErrNotMember)
 		return
 	}
 	if err := s.d.Store.RetryRequest(r.Context(), rec.ID, c.Email); err != nil {

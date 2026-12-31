@@ -52,7 +52,7 @@ WARNING: config.oidc.allowHttp is on. Use it for local testing only.
 {{- if .Values.config.oidc.trustUnverifiedEmail }}
 
 WARNING: config.oidc.trustUnverifiedEmail is on. Anyone who can sign in with an
-address the provider has not verified can claim invitations sent to it.
+address the provider has not verified can see the requests made for that address.
 {{- end }}
 {{- if or .Values.database.url .Values.masterKey.value }}
 

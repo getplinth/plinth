@@ -144,7 +144,7 @@ func run(log *slog.Logger) error {
 			defer wg.Done()
 			d.Run(ctx)
 		}()
-		mailNote = "  Mail   http://127.0.0.1:8025 shows the notifications Plinth sends (invitations, approvals, results).\n"
+		mailNote = "  Mail   http://127.0.0.1:8025 shows the notifications Plinth sends (approvals, results).\n"
 	}
 	wg.Add(1)
 	go func() {

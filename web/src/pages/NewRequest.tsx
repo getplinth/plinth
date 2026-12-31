@@ -108,13 +108,13 @@ export function NewRequestPage() {
                 {bp && <BundleInfo key={bp.name} bundle={bp} />}
               </div>
             </Field>
-            <Field id="tenant" label="Team name" error={shown.tenant} hint={myTeam ? `You are in this team (${myTeam.role}). The project is added to it.` : `Lowercase letters, numbers and dashes. A new name creates the team and makes ${form.developerEmail?.trim() ? 'the developer' : 'you'} its owner.`}>
+            <Field id="tenant" label="Team name" error={shown.tenant} hint={myTeam ? 'You have requested for this team before. The project is added to it.' : 'Lowercase letters, numbers and dashes. A new name creates the team.'}>
               <Input id="tenant" type="text" list="my-teams" autoComplete="off" value={form.tenant} onChange={(e) => setForm({ ...form, tenant: e.target.value })} placeholder="payments" {...describe('tenant', shown.tenant, 'x')} />
               <datalist id="my-teams">{teams.data?.map((t) => <option key={t.name} value={t.name} />)}</datalist>
             </Field>
           </div>
           {me.role === 'engineer' && (
-            <Field id="developer" label="Developer's email" optional error={shown.developerEmail} hint="Who this is for. They join the team, or are invited if they have no account yet. Leave empty to request for yourself.">
+            <Field id="developer" label="Developer's email" optional error={shown.developerEmail} hint="Who this is for. They see the request when they sign in with this address. Leave empty to request for yourself.">
               <Input id="developer" type="text" inputMode="email" autoComplete="off" value={form.developerEmail ?? ''} onChange={(e) => setForm({ ...form, developerEmail: e.target.value })} {...describe('developer', shown.developerEmail, 'x')} />
             </Field>
           )}

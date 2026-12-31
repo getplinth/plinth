@@ -6,7 +6,7 @@ export interface Me {
   id: string
   email: string
   role: Role
-  /** True when Plinth can send e-mail, so invitations are mailed. */
+  /** True when Plinth can send e-mail, so notifications are mailed. */
   notify_email?: boolean
   /** "local" for password accounts, "oidc" for people signed in through an identity provider. */
   auth_source?: 'local' | 'oidc'
@@ -209,33 +209,8 @@ export interface QuotaTier {
   limitRange: { min: Resources; max: Resources; default: Resources; defaultRequest: Resources }
 }
 
-export type TeamRole = 'owner' | 'member'
-
-export interface TeamMember {
-  user_id: string
-  email: string
-  role: TeamRole
-  added_by?: string
-  added_at: string
-}
-
-export interface Invitation {
-  id: string
-  email: string
-  role: TeamRole
-  invited_by?: string
-  created_at: string
-  expires_at: string
-}
-
 export interface Team {
   name: string
-  /** The viewer's role. Empty for an administrator who is not in the team. */
-  role: TeamRole | ''
-  member_count: number
-  members?: TeamMember[]
-  /** Open invitations. Only owners and administrators receive them. */
-  invitations?: Invitation[]
   projects: string[]
   created_at: string
 }

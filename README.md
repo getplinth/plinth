@@ -35,7 +35,7 @@ Plinth turns that into a request that anyone on the team can make and that alway
 - **Secrets are handled carefully.** Credentials for the systems you connect are encrypted at rest (and the master key can be
   rotated without downtime). Credentials created for a project are delivered once and never stored, logged or returned later.
 - **Product-neutral core.** "Git host", "registry", "cluster" and "database" are interfaces; products are drivers behind them.
-- **Built for teams and control.** Teams with owners and members, invitations, approval for sensitive service bundles (nobody approves their
+- **Built for teams and control.** Projects grouped by team, approval for sensitive service bundles (nobody approves their
   own request), quota tiers, an audit log, and notifications by e-mail and webhook.
 - **Works without an identity provider, and with any.** Password sign-in out of the box; add any OpenID Connect provider in the
   control panel when you are ready.
@@ -63,7 +63,7 @@ make stack     # a complete local stack on real systems, kept running: Gitea, Ku
 ```
 
 [docs/stack.md](docs/stack.md) says what runs where and what to try: request a project and watch a repository, a namespace and a
-database appear, read the e-mail Plinth sends, invite a colleague, approve a request.
+database appear, read the e-mail Plinth sends, approve a request.
 
 ## Install on Kubernetes
 
@@ -91,7 +91,7 @@ will be published to `ghcr.io` with each release ([docs/releasing.md](docs/relea
 - **Driver**: the code behind an integration (`gitea`, `gitlab`, `harbor`, `kubernetes`, `postgres`).
 - **Service bundle**: a combination of integrations with defaults, which developers pick by name. It can require approval.
 - **Request**: a developer's order for one team and its projects; it expands into idempotent, resumable steps.
-- **Team**: who may request under a name. Owners manage the people; members request together and see each other's requests.
+- **Team**: the name projects are grouped under. It has no members.
 
 ## Documentation
 

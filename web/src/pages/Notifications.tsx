@@ -42,7 +42,7 @@ export function NotificationsPage() {
       <div className={pageHead}>
         <div>
           <h1>Notifications</h1>
-          <p className={pageSub}>Plinth tells people about invitations, approvals and finished or failed requests, by e-mail and to a webhook.</p>
+          <p className={pageSub}>Plinth tells people about approvals and finished or failed requests, by e-mail and to a webhook.</p>
         </div>
         {d && !off && <Button disabled={test.busy} onClick={() => void test.run()}>{test.busy ? 'Sending…' : 'Send a test message'}</Button>}
       </div>
@@ -59,7 +59,7 @@ export function NotificationsPage() {
           <span>Webhook <b>{d.webhook ? 'on' : 'off'}</b></span>
         </p>
       )}
-      {d && !off && d.recent.length === 0 && <Empty title="Nothing sent yet"><p>Messages appear here as people are invited and requests move.</p></Empty>}
+      {d && !off && d.recent.length === 0 && <Empty title="Nothing sent yet"><p>Messages appear here as requests move.</p></Empty>}
       {d && d.recent.length > 0 && (
         <Card className={stacked.card}>
           <Table className={stacked.table}>

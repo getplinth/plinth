@@ -474,8 +474,7 @@ func TestLocalUserAdministration(t *testing.T) {
 	t.Run("accounts with history cannot be deleted; others can", func(t *testing.T) {
 		out, _ := create(boss, map[string]string{"username": "hank", "role": "user"}, 201)
 		id := out["id"].(string)
-		e.exec(`WITH t AS (INSERT INTO tenants (name, owner_id) VALUES ('hanks-team', $1) RETURNING id)
-			INSERT INTO tenant_members (tenant_id, user_id, role) SELECT id, $1, 'owner' FROM t`, id)
+		e.exec(`INSERT INTO tenants (name, owner_id) VALUES ('hanks-team', $1)`, id)
 		_, raw := e.expect(409, boss, "DELETE", "/api/v1/local-users/"+id, nil)
 		if !strings.Contains(raw, "disable it instead") {
 			t.Errorf("%s", raw)
@@ -483,26 +482,6 @@ func TestLocalUserAdministration(t *testing.T) {
 		out2, _ := create(boss, map[string]string{"username": "ivy", "role": "user"}, 201)
 		e.expect(204, boss, "DELETE", "/api/v1/local-users/"+out2["id"].(string), nil)
 		e.expect(404, boss, "DELETE", "/api/v1/local-users/"+out2["id"].(string), nil)
-	})
-
-	t.Run("an e-mail given by the administrator claims waiting team invitations", func(t *testing.T) {
-		me, _ := e.expect(200, boss, "GET", "/api/v1/me", nil)
-		e.exec(`WITH t AS (INSERT INTO tenants (name, owner_id) VALUES ('invite-local', $1) RETURNING id)
-			INSERT INTO tenant_members (tenant_id, user_id, role) SELECT id, $1, 'owner' FROM t`, get(me, "id"))
-		e.expect(202, boss, "POST", "/api/v1/tenants/invite-local/members", map[string]string{"email": "jo@example.test", "role": "member"})
-		out, _ := create(boss, map[string]string{"username": "jo", "role": "user", "email": "jo@example.test"}, 201)
-		s := e.mustLogin("jo", out["temporary_password"].(string))
-		e.expect(204, s.Token, "POST", "/api/v1/auth/password", map[string]string{"current_password": out["temporary_password"].(string), "new_password": secret(t)})
-		teams, _ := e.expect(200, boss, "GET", "/api/v1/tenants?all=true", nil)
-		found := false
-		for _, tm := range teams.([]any) {
-			if get(tm, "name") == "invite-local" && get(tm, "member_count") == float64(2) {
-				found = true
-			}
-		}
-		if !found {
-			t.Errorf("the invited person should have joined: %v", teams)
-		}
 	})
 }
 

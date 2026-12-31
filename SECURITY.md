@@ -36,7 +36,7 @@ In scope, for example:
 - exposure of a secret: integration credentials, master keys, session tokens, passwords, or the credentials created for a
   project, through the API, logs, the audit log, notifications, errors or storage;
 - flaws in how credentials are encrypted at rest, in key rotation, in sign-in (passwords, sessions, token verification, the
-  handling of several identity providers) or in the invitation and sign-in checks that rely on verified e-mail addresses;
+  handling of several identity providers) or in the access and sign-in checks that rely on verified e-mail addresses;
 - injection (SQL, command, header, template), request forgery that makes Plinth contact addresses it should not (for example
   through a provider's configuration), and path traversal;
 - the Helm chart or container image making a deployment less safe than documented.

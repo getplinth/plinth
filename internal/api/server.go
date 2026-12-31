@@ -88,10 +88,6 @@ func New(d Deps) http.Handler {
 	mux.Handle("GET /api/v1/quota-tiers", s.user(s.listTiers))
 	mux.Handle("GET /api/v1/tenants", s.user(s.listTenants))
 	mux.Handle("GET /api/v1/tenants/{name}", s.user(s.getTenant))
-	mux.Handle("POST /api/v1/tenants/{name}/members", s.user(s.addMember))
-	mux.Handle("PUT /api/v1/tenants/{name}/members/{user}", s.user(s.setMemberRole))
-	mux.Handle("DELETE /api/v1/tenants/{name}/invitations/{id}", s.user(s.revokeInvitation))
-	mux.Handle("DELETE /api/v1/tenants/{name}/members/{user}", s.user(s.removeMember))
 	mux.Handle("POST /api/v1/requests", s.user(s.submitRequest))
 	mux.Handle("GET /api/v1/requests", s.user(s.listRequests))
 	mux.Handle("GET /api/v1/requests/{id}", s.user(s.getRequest))
@@ -318,7 +314,7 @@ func (s *Server) ready(w http.ResponseWriter, r *http.Request) {
 }
 
 // me describes the caller, and whether Plinth can e-mail people (so the
-// interface can say whether an invitation was mailed or has to be passed on).
+// interface can say whether notifications are mailed).
 func (s *Server) me(w http.ResponseWriter, r *http.Request, c caller) {
 	email, _ := s.d.Store.NotificationChannels()
 	writeJSON(w, http.StatusOK, struct {

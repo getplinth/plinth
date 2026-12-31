@@ -76,7 +76,6 @@ Plinth is set up with a cluster (`stack-cluster`), a Git host (`stack-git`), a d
 ## Things to try
 
 - **A project.** Sign in as `alice`, *New request*, service bundle `standard`, a new team name, a project name, tick the database. Watch the steps; then look at the repository in Gitea, `kubectl get ns`, the database in PostgreSQL and the *Ready* message in Mailpit.
-- **Teams and invitations.** As `alice`, open the team and add `bob` (works at once) and a new address (an invitation, e-mailed to Mailpit; it is claimed when that address signs in).
 - **Approval.** Request with the service bundle `regulated` as `alice`; as `admin` open *Approvals*. Administrators and platform engineers get an *Approval needed* e-mail, the requester gets *Approved* and then *Ready*.
 - **Single sign-on** (`KEYCLOAK=1`). Sign out, *Continue with Keycloak*, sign in as `ada`: you are an administrator because Keycloak puts her in `plinth-admins`. *Sign-in* in the control panel shows the provider; you can turn password sign-in off there and see the recovery switch work (`PLINTH_FORCE_LOCAL_LOGIN`).
 - **A failure.** Stop Gitea (`docker stop plinth-stack-gitea`), make a request, see it fail on the Git step, start Gitea, press *Retry*: finished steps are not repeated.

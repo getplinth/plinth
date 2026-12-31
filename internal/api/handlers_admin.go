@@ -3,7 +3,6 @@ package api
 import (
 	"context"
 	"errors"
-	"fmt"
 	"net/http"
 	"regexp"
 	"strconv"
@@ -35,16 +34,6 @@ func (s *Server) storeError(w http.ResponseWriter, err error) {
 	switch {
 	case errors.Is(err, store.ErrNotFound):
 		writeErr(w, http.StatusNotFound, "not found")
-	case errors.Is(err, store.ErrNotMember):
-		writeErr(w, http.StatusForbidden, "you are not a member of this team: ask one of its owners to add you")
-	case errors.Is(err, store.ErrNotOwner):
-		writeErr(w, http.StatusForbidden, "only team owners can do this")
-	case errors.Is(err, store.ErrLastOwner):
-		writeErr(w, http.StatusConflict, "a team needs at least one owner: make someone else an owner first")
-	case errors.Is(err, store.ErrTooManyInvitations):
-		writeErr(w, http.StatusConflict, fmt.Sprintf("this team already has the maximum of %d open invitations: revoke some first", store.MaxOpenInvitations))
-	case errors.Is(err, store.ErrAmbiguousEmail):
-		writeErr(w, http.StatusConflict, "more than one account has that e-mail address, so it cannot identify one person: ask an administrator")
 	case errors.Is(err, store.ErrSelfApproval):
 		writeErr(w, http.StatusForbidden, store.ErrSelfApproval.Error()+"; another administrator or platform engineer has to")
 	case errors.Is(err, store.ErrForbidden):

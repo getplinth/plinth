@@ -6,7 +6,7 @@ import { useAction, useLoad } from '../hooks'
 import { fullTime, relativeTime } from '../lib/format'
 import { progress } from '../lib/steps'
 import { useMe } from '../session'
-import type { RequestRecord, Team } from '../types'
+import type { RequestRecord } from '../types'
 import { Button } from '@/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/ui/card'
 import { Input } from '@/ui/input'
@@ -93,10 +93,6 @@ export function RequestPage() {
   const withdraw = useAction(withdrawFn)
   const me = useMe()
   const [releasing, setReleasing] = useState(false)
-  // Teammates may retry; owners may also withdraw. A missing team (not a member) just means no extra rights.
-  const team = useLoad(async (s) => (rec ? api<Team>(`/tenants/${rec.tenant}`, { signal: s }).catch(() => null) : null), [rec?.tenant])
-  const teamRole = team.data?.role ?? ''
-
   if (loading && !rec) return <p className="text-muted-foreground" role="status">Loading request…</p>
   if (error && !rec) {
     return (
@@ -128,10 +124,10 @@ export function RequestPage() {
         <div className="flex flex-wrap items-center gap-2">
           <StatusPill status={rec.status} />
           {p.total > 0 && <span className="text-muted-foreground">{p.done} of {p.total} steps done</span>}
-          {rec.status === 'awaiting_approval' && (me.role === 'admin' || teamRole === 'owner' || rec.requested_by === me.email) && (
+          {rec.status === 'awaiting_approval' && (me.role === 'admin' || rec.requested_by === me.email || rec.developer_email === me.email.toLowerCase()) && (
             <ConfirmButton label="Withdraw request" confirmLabel="Confirm withdraw" disabled={withdraw.busy} onConfirm={() => void withdraw.run()} />
           )}
-          {rec.status === 'failed' && (me.role === 'admin' || me.role === 'engineer' || teamRole !== '') && (
+          {rec.status === 'failed' && (
             <Button disabled={retry.busy} onClick={() => void retry.run()}>
               {retry.busy ? 'Retrying…' : 'Retry failed steps'}
             </Button>

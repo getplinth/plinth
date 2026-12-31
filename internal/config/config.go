@@ -48,8 +48,7 @@ type Config struct {
 
 	// TrustUnverifiedEmail accepts e-mail addresses as proof of identity even
 	// when the identity provider does not say it verified them. This decides
-	// whether team invitations can be claimed and whether existing accounts can
-	// be added by e-mail. Off by default; see docs/api.md before turning it on.
+	// whether a developer is matched to the requests made for them. Off by default; see docs/api.md before turning it on.
 	TrustUnverifiedEmail bool
 
 	// PublicURL is the address people open Plinth at, used for links in
