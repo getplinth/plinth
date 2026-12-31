@@ -22,7 +22,8 @@ namespace (with RBAC, quota and network isolation) and database, delivers the cr
   `managed-by-plinth`.
 - **REST API and web interface**: integrations and service bundles (admin), requests with live progress, retry, and an audit
   log in names and plain words. A sidebar layout.
-- **Service bundles** with a one-line description. Each environment needs its own cluster.
+- **Service bundles** with a one-line description. Each environment needs its own cluster and database
+  server.
 - **Name checks**: a request is refused if a name it needs is used by something Plinth did not make, or if a system cannot
   be asked. The form shows *Available* or *Already taken* while the project name is typed.
 - **Approval** for sensitive service bundles, with four-eyes: nobody approves their own request.

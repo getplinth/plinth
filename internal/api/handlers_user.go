@@ -188,8 +188,10 @@ func validBlueprint(b *store.Blueprint) string {
 		return "too many template_vars or extra_branches"
 	}
 	// A project has one namespace name, so two environments on one cluster would
-	// set up the same namespace and overwrite each other's secrets.
-	seen, onCluster := map[string]bool{}, map[string]string{}
+	// set up the same namespace and overwrite each other's secrets. Database
+	// names include the environment, but environments are kept on separate
+	// servers too, so that one cannot reach or exhaust another's.
+	seen, onCluster, onDatabase := map[string]bool{}, map[string]string{}, map[string]string{}
 	for _, e := range b.Environments {
 		if !nameRe.MatchString(e.Name) || e.Cluster == "" {
 			return "every environment needs a name (lowercase letters, digits, dashes) and a cluster"
@@ -202,6 +204,13 @@ func validBlueprint(b *store.Blueprint) string {
 			return fmt.Sprintf("environments %q and %q both use cluster %q: each needs its own cluster", other, e.Name, e.Cluster)
 		}
 		onCluster[e.Cluster] = e.Name
+		if e.Database == "" {
+			continue
+		}
+		if other := onDatabase[e.Database]; other != "" {
+			return fmt.Sprintf("environments %q and %q both use database server %q: each needs its own", other, e.Name, e.Database)
+		}
+		onDatabase[e.Database] = e.Name
 	}
 	return ""
 }
