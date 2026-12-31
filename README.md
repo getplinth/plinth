@@ -25,6 +25,18 @@ flowchart LR
   P -. "credentials" .-> V["CI variables and<br/>namespace Secrets"]
 ```
 
+## Screenshots
+
+Taken from the demo, which simulates the connected systems.
+
+| A developer asks for a project | An approver decides |
+|---|---|
+| ![The new request form](docs/img/new-request.png) | ![A request waiting for approval](docs/img/approvals.png) |
+
+| Every step is shown | An administrator connects systems |
+|---|---|
+| ![A finished request with its steps](docs/img/request.png) | ![The integrations page](docs/img/integrations.png) |
+
 ## What you get
 
 - **Idempotent and resumable.** A failed request keeps what it finished, and a retry continues from the step that failed.
