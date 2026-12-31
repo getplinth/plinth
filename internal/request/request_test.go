@@ -19,7 +19,7 @@ func mustParse(t *testing.T, s string) Request {
 }
 
 func TestLegacyPayloadStringsAccepted(t *testing.T) {
-	r := mustParse(t, `{"tenant":"team-a","projects":[
+	r := mustParse(t, `{"application":"team-a","projects":[
 	  {"name":"sample-app","quota":"bronze","use_db":"true","db_type":"postgresql","application_port":"8080","host_url":"https://app.example.com"}]}`)
 	if err := r.Validate(opt); err != nil {
 		t.Fatal(err)
@@ -31,7 +31,7 @@ func TestLegacyPayloadStringsAccepted(t *testing.T) {
 }
 
 func TestDefaultsAndNormalization(t *testing.T) {
-	r := mustParse(t, `{"tenant":"Team-A","projects":[{"name":" Data-Processor "}]}`)
+	r := mustParse(t, `{"application":"Team-A","projects":[{"name":" Data-Processor "}]}`)
 	if err := r.Validate(opt); err != nil {
 		t.Fatal(err)
 	}
@@ -42,18 +42,18 @@ func TestDefaultsAndNormalization(t *testing.T) {
 
 func TestValidationErrors(t *testing.T) {
 	cases := map[string]string{
-		`{"tenant":"","projects":[{"name":"a"}]}`:                                                              "application name is required",
-		`{"tenant":"t","projects":[]}`:                                                                         "at least one project",
-		`{"tenant":"t","projects":[{}]}`:                                                                       "missing a name",
-		`{"tenant":"t","projects":[{"name":"!!!"}]}`:                                                           "invalid name",
-		`{"tenant":"t","projects":[{"name":"a_b"}]}`:                                                           "DNS label",
-		`{"tenant":"t","projects":[{"name":"a","quota":"platinum"}]}`:                                          "invalid quota tier",
-		`{"tenant":"t","projects":[{"name":"a","use_db":true}]}`:                                               "no db_type",
-		`{"tenant":"t","projects":[{"name":"a","use_db":true,"db_type":"oracle"}]}`:                            "unsupported db_type",
-		`{"tenant":"t","projects":[{"name":"a"},{"name":"A "}]}`:                                               "duplicates",
-		`{"tenant":"t","projects":[{"name":"a","host_url":"not a host"}]}`:                                     "invalid host_url",
-		`{"tenant":"t","projects":[{"name":"a","application_port":70000}]}`:                                    "invalid application_port",
-		`{"tenant":"` + strings.Repeat("x", 40) + `","projects":[{"name":"` + strings.Repeat("y", 30) + `"}]}`: "exceeds",
+		`{"application":"","projects":[{"name":"a"}]}`:                                                              "application name is required",
+		`{"application":"t","projects":[]}`:                                                                         "at least one project",
+		`{"application":"t","projects":[{}]}`:                                                                       "missing a name",
+		`{"application":"t","projects":[{"name":"!!!"}]}`:                                                           "invalid name",
+		`{"application":"t","projects":[{"name":"a_b"}]}`:                                                           "DNS label",
+		`{"application":"t","projects":[{"name":"a","quota":"platinum"}]}`:                                          "invalid quota tier",
+		`{"application":"t","projects":[{"name":"a","use_db":true}]}`:                                               "no db_type",
+		`{"application":"t","projects":[{"name":"a","use_db":true,"db_type":"oracle"}]}`:                            "unsupported db_type",
+		`{"application":"t","projects":[{"name":"a"},{"name":"A "}]}`:                                               "duplicates",
+		`{"application":"t","projects":[{"name":"a","host_url":"not a host"}]}`:                                     "invalid host_url",
+		`{"application":"t","projects":[{"name":"a","application_port":70000}]}`:                                    "invalid application_port",
+		`{"application":"` + strings.Repeat("x", 40) + `","projects":[{"name":"` + strings.Repeat("y", 30) + `"}]}`: "exceeds",
 	}
 	for in, want := range cases {
 		err := mustParse(t, in).Validate(opt)
@@ -64,7 +64,7 @@ func TestValidationErrors(t *testing.T) {
 }
 
 func TestUnknownFieldRejected(t *testing.T) {
-	if _, err := Parse([]byte(`{"tenant":"t","projects":[],"surprise":1}`)); err == nil {
+	if _, err := Parse([]byte(`{"application":"t","projects":[],"surprise":1}`)); err == nil {
 		t.Fatal("expected error for unknown field")
 	}
 }

@@ -90,7 +90,7 @@ export interface ProjectInput {
 }
 
 export interface RequestPayload {
-  tenant: string
+  application: string
   /** Whom a platform engineer is requesting for. */
   developer_email?: string
   projects: ProjectInput[]
@@ -100,8 +100,8 @@ export type RequestStatus = 'awaiting_approval' | 'pending' | 'running' | 'succe
 
 export interface RequestRecord {
   id: string
-  blueprint: string
-  tenant: string
+  service_bundle: string
+  application: string
   requested_by: string
   /** Whom a platform engineer requested it for, if anyone. */
   developer_email?: string
@@ -178,7 +178,7 @@ export interface AuditEntry {
   target: string
   detail?: unknown
   /** For request entries: which team and projects the request is for. */
-  team?: string
+  application?: string
   projects?: string[]
 }
 

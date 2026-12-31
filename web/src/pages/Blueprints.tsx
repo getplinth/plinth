@@ -55,8 +55,8 @@ function Editor({ existing, integrations, onDone, onCancel }: { existing?: Bluep
     })),
   })
   const send = useCallback(async () => {
-    if (existing) await api(`/blueprints/${existing.name}`, { method: 'PUT', body: body() })
-    else await api('/blueprints', { method: 'POST', body: body() })
+    if (existing) await api(`/service-bundles/${existing.name}`, { method: 'PUT', body: body() })
+    else await api('/service-bundles', { method: 'POST', body: body() })
     onDone()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [f, existing, onDone])
@@ -133,7 +133,7 @@ function Editor({ existing, integrations, onDone, onCancel }: { existing?: Bluep
 
       <div className="mb-3.5 grid gap-1.5">
         <span className="text-sm font-medium">Replacements in the template <span className="font-normal text-muted-foreground">(optional)</span></span>
-        <p className="text-sm text-muted-foreground">Text replaced in every template file. Use {'{project}'} and {'{tenant}'} in the value.</p>
+        <p className="text-sm text-muted-foreground">Text replaced in every template file. Use {'{project}'} and {'{application}'} in the value.</p>
         <div className="grid gap-2">
           {f.vars.map((v, i) => (
             <div className="grid gap-2 min-[860px]:grid-cols-[1fr_1fr_auto]" key={i}>
@@ -181,7 +181,7 @@ function Editor({ existing, integrations, onDone, onCancel }: { existing?: Bluep
 function BlueprintCard({ bp, integrations, onChanged }: { bp: Blueprint; integrations: Integration[]; onChanged: () => void }) {
   const [editing, setEditing] = useState(false)
   const delFn = useCallback(async () => {
-    await api(`/blueprints/${bp.name}`, { method: 'DELETE' })
+    await api(`/service-bundles/${bp.name}`, { method: 'DELETE' })
     onChanged()
   }, [bp.name, onChanged])
   const del = useAction(delFn)
@@ -214,7 +214,7 @@ function BlueprintCard({ bp, integrations, onChanged }: { bp: Blueprint; integra
 }
 
 export function BlueprintsPage() {
-  const bps = useLoad((s) => api<Blueprint[]>('/blueprints', { signal: s }), [])
+  const bps = useLoad((s) => api<Blueprint[]>('/service-bundles', { signal: s }), [])
   const ints = useLoad((s) => api<Integration[]>('/integrations', { signal: s }), [])
   const [adding, setAdding] = useState(false)
   const noGit = ints.data && !ints.data.some((i) => i.kind === 'gitsource')

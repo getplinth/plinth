@@ -383,7 +383,7 @@ func (e *env) exec(q string, args ...any) {
 
 // ---- the tests -------------------------------------------------------------------------------
 
-const shopRequest = `{"blueprint":"standard","tenant":"%s","projects":[
+const shopRequest = `{"service_bundle":"standard","application":"%s","projects":[
   {"name":"%s","quota":"silver","use_db":"true","db_type":"postgresql","host_url":"https://%s.example.com","application_port":"8080"}]}`
 
 func TestApplication(t *testing.T) {
@@ -410,7 +410,7 @@ func TestApplication(t *testing.T) {
 	t.Run("users cannot use admin endpoints", func(t *testing.T) {
 		for _, c := range [][2]string{
 			{"GET", "/api/v1/integrations"}, {"POST", "/api/v1/integrations"}, {"DELETE", "/api/v1/integrations/x"},
-			{"POST", "/api/v1/blueprints"}, {"DELETE", "/api/v1/blueprints/x"}, {"GET", "/api/v1/audit"},
+			{"POST", "/api/v1/service-bundles"}, {"DELETE", "/api/v1/service-bundles/x"}, {"GET", "/api/v1/audit"},
 			{"POST", "/api/v1/integrations/x/validate"},
 		} {
 			e.expect(403, e.alice(), c[0], c[1], `{}`)
@@ -498,35 +498,35 @@ func TestApplication(t *testing.T) {
 			}
 			return base
 		}
-		e.expect(422, e.admin(), "POST", "/api/v1/blueprints", bp(map[string]any{"git_source": "no-such-git"}))
-		e.expect(422, e.admin(), "POST", "/api/v1/blueprints", bp(map[string]any{"git_source": "cluster-dev"})) // wrong kind
-		e.expect(422, e.admin(), "POST", "/api/v1/blueprints", bp(map[string]any{"registry": "git-main"}))
-		e.expect(400, e.admin(), "POST", "/api/v1/blueprints", bp(map[string]any{"name": "Bad"}))
-		e.expect(400, e.admin(), "POST", "/api/v1/blueprints", bp(map[string]any{"environments": []map[string]any{}}))
-		e.expect(400, e.admin(), "POST", "/api/v1/blueprints", bp(map[string]any{"environments": []map[string]any{
+		e.expect(422, e.admin(), "POST", "/api/v1/service-bundles", bp(map[string]any{"git_source": "no-such-git"}))
+		e.expect(422, e.admin(), "POST", "/api/v1/service-bundles", bp(map[string]any{"git_source": "cluster-dev"})) // wrong kind
+		e.expect(422, e.admin(), "POST", "/api/v1/service-bundles", bp(map[string]any{"registry": "git-main"}))
+		e.expect(400, e.admin(), "POST", "/api/v1/service-bundles", bp(map[string]any{"name": "Bad"}))
+		e.expect(400, e.admin(), "POST", "/api/v1/service-bundles", bp(map[string]any{"environments": []map[string]any{}}))
+		e.expect(400, e.admin(), "POST", "/api/v1/service-bundles", bp(map[string]any{"environments": []map[string]any{
 			{"name": "dev", "cluster": "cluster-dev"}, {"name": "dev", "cluster": "cluster-prod"}}}))
-		_, shared := e.expect(400, e.admin(), "POST", "/api/v1/blueprints", bp(map[string]any{"environments": []map[string]any{
+		_, shared := e.expect(400, e.admin(), "POST", "/api/v1/service-bundles", bp(map[string]any{"environments": []map[string]any{
 			{"name": "dev", "cluster": "cluster-dev"}, {"name": "prod", "cluster": "cluster-dev"}}}))
 		if !strings.Contains(shared, "each needs its own cluster") {
 			t.Errorf("shared cluster: %s", shared)
 		}
-		_, shared = e.expect(400, e.admin(), "POST", "/api/v1/blueprints", bp(map[string]any{"environments": []map[string]any{
+		_, shared = e.expect(400, e.admin(), "POST", "/api/v1/service-bundles", bp(map[string]any{"environments": []map[string]any{
 			{"name": "dev", "cluster": "cluster-dev", "database": "db-dev"}, {"name": "prod", "cluster": "cluster-prod", "database": "db-dev"}}}))
 		if !strings.Contains(shared, "database server") {
 			t.Errorf("shared database: %s", shared)
 		}
 		for _, bad := range []string{strings.Repeat("é", 201), "two\nlines"} {
-			e.expect(400, e.admin(), "POST", "/api/v1/blueprints", bp(map[string]any{"description": bad}))
+			e.expect(400, e.admin(), "POST", "/api/v1/service-bundles", bp(map[string]any{"description": bad}))
 		}
-		e.expect(201, e.admin(), "POST", "/api/v1/blueprints", bp(map[string]any{"description": "  Web apps with a database "}))
-		e.expect(409, e.admin(), "POST", "/api/v1/blueprints", bp(nil))
+		e.expect(201, e.admin(), "POST", "/api/v1/service-bundles", bp(map[string]any{"description": "  Web apps with a database "}))
+		e.expect(409, e.admin(), "POST", "/api/v1/service-bundles", bp(nil))
 
 		// Admin sees everything, a user sees only a summary.
-		_, raw := e.expect(200, e.admin(), "GET", "/api/v1/blueprints/standard", nil)
+		_, raw := e.expect(200, e.admin(), "GET", "/api/v1/service-bundles/standard", nil)
 		if !strings.Contains(raw, "git-main") {
 			t.Fatalf("admin view: %s", raw)
 		}
-		v, raw := e.expect(200, e.alice(), "GET", "/api/v1/blueprints", nil)
+		v, raw := e.expect(200, e.alice(), "GET", "/api/v1/service-bundles", nil)
 		if strings.Contains(raw, "git-main") || strings.Contains(raw, "cluster-dev") || strings.Contains(raw, "app-template") || strings.Contains(raw, "PROJECT_NAME") {
 			t.Fatalf("user view exposes infrastructure: %s", raw)
 		}
@@ -535,7 +535,7 @@ func TestApplication(t *testing.T) {
 			t.Fatalf("summary: %v", first)
 		}
 		e.expect(200, e.alice(), "GET", "/api/v1/quota-tiers", nil)
-		if asAdmin, _ := e.expect(200, e.admin(), "GET", "/api/v1/blueprints?view=summary", nil); !reflect.DeepEqual(asAdmin, v) {
+		if asAdmin, _ := e.expect(200, e.admin(), "GET", "/api/v1/service-bundles?view=summary", nil); !reflect.DeepEqual(asAdmin, v) {
 			t.Fatalf("admin summary differs from a user's: %v", asAdmin)
 		}
 
@@ -545,19 +545,19 @@ func TestApplication(t *testing.T) {
 
 	t.Run("submitting: validation", func(t *testing.T) {
 		e.expect(401, "", "POST", "/api/v1/requests", `{}`)
-		e.expect(422, e.bob(), "POST", "/api/v1/requests", `{"blueprint":"nope","tenant":"t","projects":[{"name":"a"}]}`)
+		e.expect(422, e.bob(), "POST", "/api/v1/requests", `{"service_bundle":"nope","application":"t","projects":[{"name":"a"}]}`)
 		for name, body := range map[string]string{
-			"bad project name":  `{"blueprint":"standard","tenant":"t","projects":[{"name":"a_b"}]}`,
-			"unknown tier":      `{"blueprint":"standard","tenant":"t","projects":[{"name":"a","quota":"platinum"}]}`,
-			"mysql not offered": `{"blueprint":"standard","tenant":"t","projects":[{"name":"a","use_db":true,"db_type":"mysql"}]}`,
-			"no projects":       `{"blueprint":"standard","tenant":"t","projects":[]}`,
+			"bad project name":  `{"service_bundle":"standard","application":"t","projects":[{"name":"a_b"}]}`,
+			"unknown tier":      `{"service_bundle":"standard","application":"t","projects":[{"name":"a","quota":"platinum"}]}`,
+			"mysql not offered": `{"service_bundle":"standard","application":"t","projects":[{"name":"a","use_db":true,"db_type":"mysql"}]}`,
+			"no projects":       `{"service_bundle":"standard","application":"t","projects":[]}`,
 		} {
 			v, raw := e.expect(422, e.bob(), "POST", "/api/v1/requests", body)
 			if get(v, "details") == nil {
 				t.Errorf("%s: no details: %s", name, raw)
 			}
 		}
-		e.expect(400, e.bob(), "POST", "/api/v1/requests", `{"blueprint":"standard","tenant":"t","projects":[],"admin":true}`)
+		e.expect(400, e.bob(), "POST", "/api/v1/requests", `{"service_bundle":"standard","application":"t","projects":[],"admin":true}`)
 	})
 
 	var firstID string
@@ -615,8 +615,8 @@ func TestApplication(t *testing.T) {
 	})
 
 	t.Run("two tenants cannot end up with the same name", func(t *testing.T) {
-		e.expect(202, e.alice(), "POST", "/api/v1/requests", `{"blueprint":"standard","tenant":"a-b","projects":[{"name":"c"}]}`)
-		v, raw := e.expect(409, e.bob(), "POST", "/api/v1/requests", `{"blueprint":"standard","tenant":"a","projects":[{"name":"b-c"}]}`)
+		e.expect(202, e.alice(), "POST", "/api/v1/requests", `{"service_bundle":"standard","application":"a-b","projects":[{"name":"c"}]}`)
+		v, raw := e.expect(409, e.bob(), "POST", "/api/v1/requests", `{"service_bundle":"standard","application":"a","projects":[{"name":"b-c"}]}`)
 		if !strings.Contains(raw, "a-b-c") {
 			t.Errorf("conflict message should name the colliding name: %v", v)
 		}
@@ -625,7 +625,7 @@ func TestApplication(t *testing.T) {
 			t.Errorf("the rejected request left a tenant behind (%s)", n)
 		}
 		// Your own project cannot be submitted a second time either.
-		e.expect(409, e.alice(), "POST", "/api/v1/requests", `{"blueprint":"standard","tenant":"a-b","projects":[{"name":"c"}]}`)
+		e.expect(409, e.alice(), "POST", "/api/v1/requests", `{"service_bundle":"standard","application":"a-b","projects":[{"name":"c"}]}`)
 	})
 
 	t.Run("failure is reported, retry resumes without repeating finished steps", func(t *testing.T) {
@@ -633,7 +633,7 @@ func TestApplication(t *testing.T) {
 		world.failNS["team-f-app"] = true
 		world.mu.Unlock()
 
-		v, _ := e.expect(202, e.alice(), "POST", "/api/v1/requests", `{"blueprint":"standard","tenant":"team-f","projects":[{"name":"app"}]}`)
+		v, _ := e.expect(202, e.alice(), "POST", "/api/v1/requests", `{"service_bundle":"standard","application":"team-f","projects":[{"name":"app"}]}`)
 		id := get(v, "id").(string)
 		failed := e.waitStatus(e.alice(), id, "failed")
 		if !strings.Contains(fmt.Sprint(failed["error"]), "cluster/app/dev") {
@@ -671,7 +671,7 @@ func TestApplication(t *testing.T) {
 
 		submit := func(want int, token, tenant, project, developer string) any {
 			v, _ := e.expect(want, token, "POST", "/api/v1/requests",
-				fmt.Sprintf(`{"blueprint":"standard","tenant":%q,"developer_email":%q,"projects":[{"name":%q}]}`, tenant, developer, project))
+				fmt.Sprintf(`{"service_bundle":"standard","application":%q,"developer_email":%q,"projects":[{"name":%q}]}`, tenant, developer, project))
 			return v
 		}
 		// Only engineers may name someone else.
@@ -703,7 +703,7 @@ func TestApplication(t *testing.T) {
 		world.mu.Lock()
 		world.failNS["team-g-app"] = true
 		world.mu.Unlock()
-		v, _ = e.expect(202, e.alice(), "POST", "/api/v1/requests", `{"blueprint":"standard","tenant":"team-g","projects":[{"name":"app"}]}`)
+		v, _ = e.expect(202, e.alice(), "POST", "/api/v1/requests", `{"service_bundle":"standard","application":"team-g","projects":[{"name":"app"}]}`)
 		theirs := get(v, "id").(string)
 		e.waitStatus(e.alice(), theirs, "failed")
 		world.mu.Lock()
@@ -726,7 +726,7 @@ func TestApplication(t *testing.T) {
 		world.mu.Lock()
 		world.failNS["team-h-app"] = true
 		world.mu.Unlock()
-		v, _ = e.expect(202, e.alice(), "POST", "/api/v1/requests", `{"blueprint":"standard","tenant":"team-h","projects":[{"name":"app"}]}`)
+		v, _ = e.expect(202, e.alice(), "POST", "/api/v1/requests", `{"service_bundle":"standard","application":"team-h","projects":[{"name":"app"}]}`)
 		stuck := get(v, "id").(string)
 		e.waitStatus(e.alice(), stuck, "failed")
 		got, _ := e.expect(200, eng, "POST", "/api/v1/requests/"+stuck+"/release", `{"note":"cleaned up by hand"}`)
@@ -777,7 +777,7 @@ func TestApplication(t *testing.T) {
 			actions[get(ent, "action").(string)] = true
 		}
 		for _, want := range []string{"integration.create", "integration.update", "integration.validate", "integration.delete",
-			"blueprint.create", "tenant.create", "request.submit", "request.succeeded", "request.failed", "request.retry"} {
+			"service_bundle.create", "application.create", "request.submit", "request.succeeded", "request.failed", "request.retry"} {
 			if !actions[want] {
 				t.Errorf("audit log has no %q entry", want)
 			}
@@ -792,7 +792,7 @@ func TestApplication(t *testing.T) {
 
 	t.Run("a request whose worker died is picked up again", func(t *testing.T) {
 		ctx := context.Background()
-		v, _ := e.expect(202, e.alice(), "POST", "/api/v1/requests", `{"blueprint":"standard","tenant":"team-z","projects":[{"name":"zed"}]}`)
+		v, _ := e.expect(202, e.alice(), "POST", "/api/v1/requests", `{"service_bundle":"standard","application":"team-z","projects":[{"name":"zed"}]}`)
 		id := get(v, "id").(string)
 
 		// A worker claimed it a while ago, saved nothing, and died.
@@ -811,7 +811,7 @@ func TestApplication(t *testing.T) {
 
 	t.Run("only one worker runs a request", func(t *testing.T) {
 		ctx := context.Background()
-		v, _ := e.expect(202, e.alice(), "POST", "/api/v1/requests", `{"blueprint":"standard","tenant":"team-y","projects":[{"name":"why"}]}`)
+		v, _ := e.expect(202, e.alice(), "POST", "/api/v1/requests", `{"service_bundle":"standard","application":"team-y","projects":[{"name":"why"}]}`)
 		id := get(v, "id").(string)
 
 		var wg sync.WaitGroup
@@ -843,7 +843,7 @@ func TestApplication(t *testing.T) {
 	})
 
 	t.Run("a worker that loses its lease stops without recording an outcome", func(t *testing.T) {
-		v, _ := e.expect(202, e.alice(), "POST", "/api/v1/requests", `{"blueprint":"standard","tenant":"team-x","projects":[{"name":"ex"}]}`)
+		v, _ := e.expect(202, e.alice(), "POST", "/api/v1/requests", `{"service_bundle":"standard","application":"team-x","projects":[{"name":"ex"}]}`)
 		id := get(v, "id").(string)
 		rec, err := e.st.ClaimNext(context.Background(), "slow-worker", time.Minute)
 		if err != nil || rec.ID != id {
@@ -873,7 +873,7 @@ func TestApprovals(t *testing.T) {
 	mk("cluster", "fake", "cl-dev", map[string]string{"name": "dev"})
 	mk("database", "postgres", "db", map[string]string{"a": "b"})
 	blueprint := func(name string, approval bool) {
-		e.expect(201, e.admin(), "POST", "/api/v1/blueprints", map[string]any{
+		e.expect(201, e.admin(), "POST", "/api/v1/service-bundles", map[string]any{
 			"name": name, "git_source": "git", "registry": "reg", "requires_approval": approval,
 			"environments": []map[string]any{{"name": "dev", "cluster": "cl-dev", "database": "db"}},
 		})
@@ -883,7 +883,7 @@ func TestApprovals(t *testing.T) {
 
 	submit := func(token, bp, tenant, project string) (int, map[string]any) {
 		code, v, _ := e.call(token, "POST", "/api/v1/requests",
-			fmt.Sprintf(`{"blueprint":%q,"tenant":%q,"projects":[{"name":%q}]}`, bp, tenant, project))
+			fmt.Sprintf(`{"service_bundle":%q,"application":%q,"projects":[{"name":%q}]}`, bp, tenant, project))
 		m, _ := v.(map[string]any)
 		return code, m
 	}
@@ -902,7 +902,7 @@ func TestApprovals(t *testing.T) {
 	}
 
 	t.Run("users can see which blueprints need approval", func(t *testing.T) {
-		v, _ := e.expect(200, e.alice(), "GET", "/api/v1/blueprints", nil)
+		v, _ := e.expect(200, e.alice(), "GET", "/api/v1/service-bundles", nil)
 		got := map[string]bool{}
 		for _, b := range v.([]any) {
 			got[get(b, "name").(string)] = get(b, "requires_approval") == true
@@ -1150,8 +1150,8 @@ func TestApprovals(t *testing.T) {
 				continue
 			}
 			found = true
-			if get(entry, "team") != "team-eng" || fmt.Sprint(get(entry, "projects")) != "[yes]" {
-				t.Errorf("audit names: %v %v", get(entry, "team"), get(entry, "projects"))
+			if get(entry, "application") != "team-eng" || fmt.Sprint(get(entry, "projects")) != "[yes]" {
+				t.Errorf("audit names: %v %v", get(entry, "application"), get(entry, "projects"))
 			}
 		}
 		if !found {
@@ -1179,17 +1179,17 @@ func TestRequestAccess(t *testing.T) {
 	e.expect(201, e.admin(), "POST", "/api/v1/integrations", map[string]any{"kind": "gitsource", "driver": "fake", "name": "git", "config": map[string]string{"a": "b"}})
 	e.expect(201, e.admin(), "POST", "/api/v1/integrations", map[string]any{"kind": "cluster", "driver": "fake", "name": "cl", "config": map[string]string{"name": "dev"}})
 	for name, approval := range map[string]bool{"open": false, "sensitive": true} {
-		e.expect(201, e.admin(), "POST", "/api/v1/blueprints", map[string]any{
+		e.expect(201, e.admin(), "POST", "/api/v1/service-bundles", map[string]any{
 			"name": name, "git_source": "git", "requires_approval": approval,
 			"environments": []map[string]any{{"name": "dev", "cluster": "cl"}},
 		})
 	}
 	submit := func(token, blueprint, team, project string) string {
-		v, _ := e.expect(202, token, "POST", "/api/v1/requests", fmt.Sprintf(`{"blueprint":%q,"tenant":%q,"projects":[{"name":%q}]}`, blueprint, team, project))
+		v, _ := e.expect(202, token, "POST", "/api/v1/requests", fmt.Sprintf(`{"service_bundle":%q,"application":%q,"projects":[{"name":%q}]}`, blueprint, team, project))
 		return get(v, "id").(string)
 	}
 	teams := func(token string) string {
-		_, raw := e.expect(200, token, "GET", "/api/v1/tenants", nil)
+		_, raw := e.expect(200, token, "GET", "/api/v1/applications", nil)
 		return strings.TrimSpace(raw)
 	}
 	// For a developer: an engineer names them on the request.
@@ -1210,8 +1210,8 @@ func TestRequestAccess(t *testing.T) {
 		if got := teams(carol); got != "[]" {
 			t.Errorf("teams: %s", got)
 		}
-		e.expect(404, carol, "GET", "/api/v1/tenants/team-t", nil)
-		v, _ := e.expect(200, e.admin(), "GET", "/api/v1/tenants/team-t", nil)
+		e.expect(404, carol, "GET", "/api/v1/applications/team-t", nil)
+		v, _ := e.expect(200, e.admin(), "GET", "/api/v1/applications/team-t", nil)
 		if got := fmt.Sprint(get(v, "git")); got != "[fake]" {
 			t.Errorf("kinds of Git host: %s", got)
 		}
@@ -1235,7 +1235,7 @@ func TestRequestAccess(t *testing.T) {
 		madeFor(waiting, "dev@example.test")
 		unverified := e.idp.Token(authtest.Claims{Sub: "dev-unverified", Email: "dev@example.test", Groups: []string{"devs"}, Unverified: true})
 		e.expect(404, unverified, "GET", "/api/v1/requests/"+failed, nil)
-		e.expect(404, unverified, "GET", "/api/v1/tenants/team-t", nil)
+		e.expect(404, unverified, "GET", "/api/v1/applications/team-t", nil)
 		e.st.SetTrustUnverifiedEmail(true)
 		defer e.st.SetTrustUnverifiedEmail(false)
 		e.expect(200, unverified, "GET", "/api/v1/requests/"+failed, nil)
@@ -1243,7 +1243,7 @@ func TestRequestAccess(t *testing.T) {
 
 	t.Run("the developer it was made for sees, retries and withdraws it", func(t *testing.T) {
 		dev := e.idp.Token(authtest.Claims{Sub: "dev-verified", Email: "Dev@Example.test", Groups: []string{"devs"}})
-		e.expect(200, dev, "GET", "/api/v1/tenants/team-t", nil)
+		e.expect(200, dev, "GET", "/api/v1/applications/team-t", nil)
 		_, raw := e.expect(200, dev, "GET", "/api/v1/requests", nil)
 		if !strings.Contains(raw, failed) || !strings.Contains(raw, waiting) {
 			t.Errorf("list: %s", raw)
@@ -1255,7 +1255,7 @@ func TestRequestAccess(t *testing.T) {
 	})
 
 	t.Run("there are no members to manage", func(t *testing.T) {
-		e.expect(404, e.admin(), "POST", "/api/v1/tenants/team-t/members", `{"email":"bob@example.test","role":"member"}`)
+		e.expect(404, e.admin(), "POST", "/api/v1/applications/team-t/members", `{"email":"bob@example.test","role":"member"}`)
 	})
 }
 
@@ -1266,10 +1266,10 @@ func TestNameCheck(t *testing.T) {
 	e.expect(201, e.admin(), "POST", "/api/v1/integrations", map[string]any{"kind": "registry", "driver": "fake", "name": "reg", "config": map[string]string{"a": "b"}})
 	e.expect(201, e.admin(), "POST", "/api/v1/integrations", map[string]any{"kind": "cluster", "driver": "fake", "name": "cl", "config": map[string]string{"name": "dev"}})
 	e.expect(201, e.admin(), "POST", "/api/v1/integrations", map[string]any{"kind": "database", "driver": "postgres", "name": "db", "config": map[string]string{"a": "b"}})
-	e.expect(201, e.admin(), "POST", "/api/v1/blueprints", map[string]any{
+	e.expect(201, e.admin(), "POST", "/api/v1/service-bundles", map[string]any{
 		"name": "full", "git_source": "git", "registry": "reg",
 		"environments": []map[string]any{{"name": "dev", "cluster": "cl", "database": "db"}}})
-	const body = `{"blueprint":"full","tenant":"chk","projects":[{"name":"app","use_db":true,"db_type":"postgresql"}]}`
+	const body = `{"service_bundle":"full","application":"chk","projects":[{"name":"app","use_db":true,"db_type":"postgresql"}]}`
 	set := func(m map[string]bool, key string, on bool) {
 		world.mu.Lock()
 		m[key] = on
@@ -1315,11 +1315,11 @@ func TestNameCheck(t *testing.T) {
 	check(body, "unknown", "could not check")
 	set(world.down, "repo/chk/app", false)
 	nothingKept()
-	e.expect(400, alice, "POST", "/api/v1/requests/check", `{"blueprint":"full","tenant":"chk","projects":[]}`)
+	e.expect(400, alice, "POST", "/api/v1/requests/check", `{"service_bundle":"full","application":"chk","projects":[]}`)
 
 	e.expect(202, alice, "POST", "/api/v1/requests", body)
 	check(body, "taken", "already exists")
-	check(`{"blueprint":"full","tenant":"chk-app","projects":[{"name":"x"}]}`, "available", "")
+	check(`{"service_bundle":"full","application":"chk-app","projects":[{"name":"x"}]}`, "available", "")
 }
 
 func TestMasterKeyRotation(t *testing.T) {
@@ -1487,7 +1487,7 @@ func TestQuotaTiers(t *testing.T) {
 	alice, admin := e.alice(), e.admin()
 	e.expect(201, admin, "POST", "/api/v1/integrations", map[string]any{"kind": "gitsource", "driver": "fake", "name": "git", "config": map[string]string{"a": "b"}})
 	e.expect(201, admin, "POST", "/api/v1/integrations", map[string]any{"kind": "cluster", "driver": "fake", "name": "cl", "config": map[string]string{"name": "dev"}})
-	e.expect(201, admin, "POST", "/api/v1/blueprints", map[string]any{
+	e.expect(201, admin, "POST", "/api/v1/service-bundles", map[string]any{
 		"name": "open", "git_source": "git", "environments": []map[string]any{{"name": "dev", "cluster": "cl"}}})
 
 	tier := func(pods int) map[string]any {
@@ -1496,7 +1496,7 @@ func TestQuotaTiers(t *testing.T) {
 			"limitRange": map[string]any{"min": r("100m", "128Mi"), "max": r("2", "2Gi"), "default": r("500m", "512Mi"), "defaultRequest": r("250m", "256Mi")}}
 	}
 	submit := func(token, team, quotaTier string) int {
-		code, _, _ := e.call(token, "POST", "/api/v1/requests", fmt.Sprintf(`{"blueprint":"open","tenant":%q,"projects":[{"name":"app","quota":%q}]}`, team, quotaTier))
+		code, _, _ := e.call(token, "POST", "/api/v1/requests", fmt.Sprintf(`{"service_bundle":"open","application":%q,"projects":[{"name":"app","quota":%q}]}`, team, quotaTier))
 		return code
 	}
 	tiers := func() map[string]any {
@@ -1557,12 +1557,12 @@ func TestQuotaTiers(t *testing.T) {
 		// The statuses are set by hand, so stop the worker first: it may still be
 		// running that request, and would overwrite them when it finishes.
 		e.pauseWorker()
-		e.exec(`UPDATE requests SET status = 'failed' WHERE payload @> '{"tenant":"tier-team"}'`)
+		e.exec(`UPDATE requests SET status = 'failed' WHERE payload @> '{"application":"tier-team"}'`)
 		code, _, raw := e.call(admin, "DELETE", "/api/v1/quota-tiers/platinum", nil)
 		if code != 409 || !strings.Contains(raw, "1 unfinished request") {
 			t.Errorf("a tier that unfinished requests use: %d %s", code, raw)
 		}
-		e.exec(`UPDATE requests SET status = 'succeeded' WHERE payload @> '{"tenant":"tier-team"}'`)
+		e.exec(`UPDATE requests SET status = 'succeeded' WHERE payload @> '{"application":"tier-team"}'`)
 		e.expect(204, admin, "DELETE", "/api/v1/quota-tiers/platinum", nil)
 		if _, ok := tiers()["platinum"]; ok {
 			t.Error("still listed")
@@ -1589,7 +1589,7 @@ func TestReleaseNames(t *testing.T) {
 	alice, bob, admin := e.alice(), e.bob(), e.admin()
 	e.expect(201, admin, "POST", "/api/v1/integrations", map[string]any{"kind": "gitsource", "driver": "fake", "name": "git", "config": map[string]string{"a": "b"}})
 	e.expect(201, admin, "POST", "/api/v1/integrations", map[string]any{"kind": "cluster", "driver": "fake", "name": "cl", "config": map[string]string{"name": "dev"}})
-	e.expect(201, admin, "POST", "/api/v1/blueprints", map[string]any{
+	e.expect(201, admin, "POST", "/api/v1/service-bundles", map[string]any{
 		"name": "open", "git_source": "git", "environments": []map[string]any{{"name": "dev", "cluster": "cl"}}})
 
 	failing := func(ns string, fail bool) {
@@ -1598,11 +1598,11 @@ func TestReleaseNames(t *testing.T) {
 		world.mu.Unlock()
 	}
 	submit := func(token, team, project string) string {
-		v, _ := e.expect(202, token, "POST", "/api/v1/requests", fmt.Sprintf(`{"blueprint":"open","tenant":%q,"projects":[{"name":%q}]}`, team, project))
+		v, _ := e.expect(202, token, "POST", "/api/v1/requests", fmt.Sprintf(`{"service_bundle":"open","application":%q,"projects":[{"name":%q}]}`, team, project))
 		return get(v, "id").(string)
 	}
 	projects := func(team string) []string {
-		v, _ := e.expect(200, admin, "GET", "/api/v1/tenants/"+team, nil)
+		v, _ := e.expect(200, admin, "GET", "/api/v1/applications/"+team, nil)
 		var out []string
 		for _, p := range get(v, "projects").([]any) {
 			out = append(out, p.(string))
@@ -1614,7 +1614,7 @@ func TestReleaseNames(t *testing.T) {
 	failing("rel-a-b-c", true)
 	first := submit(alice, "rel-a-b", "c")
 	e.waitStatus(alice, first, "failed")
-	e.expect(409, bob, "POST", "/api/v1/requests", `{"blueprint":"open","tenant":"rel-a","projects":[{"name":"b-c"}]}`)
+	e.expect(409, bob, "POST", "/api/v1/requests", `{"service_bundle":"open","application":"rel-a","projects":[{"name":"b-c"}]}`)
 
 	t.Run("only administrators release, only failed requests, and with a reason", func(t *testing.T) {
 		e.expect(403, alice, "POST", "/api/v1/requests/"+first+"/release", map[string]string{"note": "cleaned up"})
@@ -1636,7 +1636,7 @@ func TestReleaseNames(t *testing.T) {
 		}
 		// A different team can use the names now.
 		failing("rel-a-b-c", false)
-		e.expect(202, bob, "POST", "/api/v1/requests", `{"blueprint":"open","tenant":"rel-a","projects":[{"name":"b-c"}]}`)
+		e.expect(202, bob, "POST", "/api/v1/requests", `{"service_bundle":"open","application":"rel-a","projects":[{"name":"b-c"}]}`)
 		// It cannot be released or retried again.
 		e.expect(409, admin, "POST", "/api/v1/requests/"+first+"/release", map[string]string{"note": "again"})
 		e.expect(409, alice, "POST", "/api/v1/requests/"+first+"/retry", nil)
@@ -1675,12 +1675,12 @@ func TestReleaseNames(t *testing.T) {
 	})
 
 	t.Run("a project that exists cannot be requested again", func(t *testing.T) {
-		e.expect(201, admin, "POST", "/api/v1/blueprints", map[string]any{
+		e.expect(201, admin, "POST", "/api/v1/service-bundles", map[string]any{
 			"name": "other", "git_source": "git", "environments": []map[string]any{{"name": "dev", "cluster": "cl"}}})
 		done := submit(alice, "rel-twice", "front")
 		e.waitStatus(alice, done, "succeeded")
 		for _, blueprint := range []string{"open", "other"} {
-			_, raw := e.expect(409, alice, "POST", "/api/v1/requests", `{"blueprint":"`+blueprint+`","tenant":"rel-twice","projects":[{"name":"api"},{"name":"Front"}]}`)
+			_, raw := e.expect(409, alice, "POST", "/api/v1/requests", `{"service_bundle":"`+blueprint+`","application":"rel-twice","projects":[{"name":"api"},{"name":"Front"}]}`)
 			if !strings.Contains(raw, "already exists in application") {
 				t.Errorf("unexpected message: %s", raw)
 			}
@@ -1693,7 +1693,7 @@ func TestReleaseNames(t *testing.T) {
 		failing("rel-twice-api", true)
 		broken := submit(alice, "rel-twice", "api")
 		e.waitStatus(alice, broken, "failed")
-		e.expect(409, alice, "POST", "/api/v1/requests", `{"blueprint":"open","tenant":"rel-twice","projects":[{"name":"api"}]}`)
+		e.expect(409, alice, "POST", "/api/v1/requests", `{"service_bundle":"open","application":"rel-twice","projects":[{"name":"api"}]}`)
 		e.expect(200, admin, "POST", "/api/v1/requests/"+broken+"/release", map[string]string{"note": "start again"})
 		failing("rel-twice-api", false)
 		submit(alice, "rel-twice", "api")

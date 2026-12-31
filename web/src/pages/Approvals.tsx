@@ -33,23 +33,23 @@ function ApprovalCard({ rec, onDecided }: { rec: RequestRecord; onDecided: (mess
   const decideFn = useCallback(
     async (action: 'approve' | 'reject') => {
       await api(`/requests/${rec.id}/${action}`, { method: 'POST', body: { note } })
-      onDecided(`${action === 'approve' ? 'Approved' : 'Rejected'} ${rec.tenant}.`)
+      onDecided(`${action === 'approve' ? 'Approved' : 'Rejected'} ${rec.application}.`)
     },
-    [rec.id, rec.tenant, note, onDecided],
+    [rec.id, rec.application, note, onDecided],
   )
   const decide = useAction(decideFn)
   const noteId = `note-${rec.id}`
 
   return (
-    <article className="mb-4" aria-label={`Request from ${rec.requested_by} for ${rec.tenant}`}>
+    <article className="mb-4" aria-label={`Request from ${rec.requested_by} for ${rec.application}`}>
       <Card>
         <CardHeader>
           <CardTitle role="heading" aria-level={2}>
-            <Link to={`/requests/${rec.id}`} className="text-foreground no-underline hover:underline">{rec.tenant}</Link>
+            <Link to={`/requests/${rec.id}`} className="text-foreground no-underline hover:underline">{rec.application}</Link>
           </CardTitle>
           <p className={facts}>
             <span>Requested by <b>{rec.requested_by}</b>{rec.developer_email && <> for <b>{rec.developer_email}</b></>}</span>
-            <span>Service bundle <b>{rec.blueprint}</b></span>
+            <span>Service bundle <b>{rec.service_bundle}</b></span>
             <span title={fullTime(rec.created_at)}>{relativeTime(rec.created_at)}</span>
           </p>
         </CardHeader>
@@ -57,7 +57,7 @@ function ApprovalCard({ rec, onDecided }: { rec: RequestRecord; onDecided: (mess
           <ul className="m-0 mb-4 grid list-none gap-2 p-0">
             {rec.payload.projects.map((p) => (
               <li key={p.name} className="border-l-2 pl-2.5">
-                <strong>{p.name}</strong> <span className="font-mono text-[0.86em] text-muted-foreground">{namespaceOf(rec.tenant, p.name)}</span>
+                <strong>{p.name}</strong> <span className="font-mono text-[0.86em] text-muted-foreground">{namespaceOf(rec.application, p.name)}</span>
                 <div className="text-sm text-muted-foreground">{describeProject(p)}</div>
               </li>
             ))}

@@ -23,8 +23,8 @@ const pair = 'grid gap-x-3.5 sm:grid-cols-2'
 export function NewRequestPage() {
   const navigate = useNavigate()
   const me = useMe()
-  const blueprints = useLoad((signal) => api<BlueprintSummary[]>('/blueprints?view=summary', { signal }), [])
-  const teams = useLoad((signal) => api<Team[]>('/tenants', { signal }), [])
+  const blueprints = useLoad((signal) => api<BlueprintSummary[]>('/service-bundles?view=summary', { signal }), [])
+  const teams = useLoad((signal) => api<Team[]>('/applications', { signal }), [])
   const tiers = useLoad((signal) => api<Record<string, QuotaTier>>('/quota-tiers', { signal }), [])
 
   const [form, setForm] = useState<NewRequestForm>({ blueprint: '', tenant: '', projects: [emptyProject()] })

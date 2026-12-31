@@ -21,10 +21,10 @@ import { ApprovalsPage } from './Approvals'
 
 const waiting = (id: string, by: string, tenant: string): RequestRecord => ({
   id,
-  blueprint: 'regulated',
-  tenant,
+  service_bundle: 'regulated',
+  application: tenant,
   requested_by: by,
-  payload: { tenant, projects: [{ name: 'checkout', quota: 'silver', use_db: true, db_type: 'postgres', host_url: 'checkout.example.com' }] },
+  payload: { application: tenant, projects: [{ name: 'checkout', quota: 'silver', use_db: true, db_type: 'postgres', host_url: 'checkout.example.com' }] },
   status: 'awaiting_approval',
   state: { steps: {}, outputs: {} },
   created_at: new Date().toISOString(),

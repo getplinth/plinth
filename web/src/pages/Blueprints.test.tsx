@@ -10,7 +10,7 @@ vi.mock('../api', () => ({
   api: vi.fn(async (path: string, opts: { method?: string; body?: unknown } = {}) => {
     calls.push(`${opts.method ?? 'GET'} ${path}`)
     if (opts.method === 'POST' || opts.method === 'PUT') saved.push(opts.body)
-    if (path === '/blueprints') return [bundle]
+    if (path === '/service-bundles') return [bundle]
     return [{ kind: 'gitsource', name: 'gitlab' }, { kind: 'cluster', name: 'k8s' }]
   }),
   messageOf: (e: unknown) => (e instanceof Error ? e.message : String(e)),

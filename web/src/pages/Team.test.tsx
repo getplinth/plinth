@@ -11,8 +11,8 @@ let me: { id: string; email: string; role: 'user' | 'admin' } = { id: 'u-alice',
 vi.mock('../api', () => ({
   api: vi.fn(async (path: string) => {
     calls.push(path)
-    if (path === '/tenants' || path === '/tenants?all=true') return teams
-    const found = teams.find((t) => path === `/tenants/${t.name}`)
+    if (path === '/applications' || path === '/applications?all=true') return teams
+    const found = teams.find((t) => path === `/applications/${t.name}`)
     if (!found) throw new Error('not found')
     return found
   }),
@@ -59,7 +59,7 @@ describe('teams', () => {
     me = { ...me, role: 'admin' }
     open('/applications')
     await userEvent.click(await screen.findByRole('checkbox', { name: 'Show every application' }))
-    expect(calls).toContain('/tenants?all=true')
+    expect(calls).toContain('/applications?all=true')
   })
 
   it('shows a team as its projects, with nobody to manage', async () => {

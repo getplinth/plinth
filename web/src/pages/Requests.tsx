@@ -27,7 +27,7 @@ export function RequestsPage() {
     (list) => (active(list) ? 3000 : 0),
   )
 
-  const data = team ? all?.filter((r) => r.tenant === team) : all
+  const data = team ? all?.filter((r) => r.application === team) : all
 
   return (
     <>
@@ -94,10 +94,10 @@ export function RequestsPage() {
                       </div>
                     </TableCell>
                     <TableCell className={stacked.cell} data-label="Application and projects">
-                      <Link className={titleLink} to={`/requests/${r.id}`}>{r.tenant}</Link>
+                      <Link className={titleLink} to={`/requests/${r.id}`}>{r.application}</Link>
                       <div className={sub}>{listProjects(r.payload.projects.map((x) => x.name))}{r.requested_by !== me.email && !everyone ? ` · by ${r.requested_by}` : ''}{r.developer_email && !everyone ? ` · for ${r.developer_email}` : ''}</div>
                     </TableCell>
-                    <TableCell className={stacked.cell} data-label="Service bundle">{r.blueprint}</TableCell>
+                    <TableCell className={stacked.cell} data-label="Service bundle">{r.service_bundle}</TableCell>
                     <TableCell className={stacked.cell} data-label="Submitted">
                       <span title={fullTime(r.created_at)}>{relativeTime(r.created_at)}</span>
                       {everyone && <div className={sub}>{r.requested_by}{r.developer_email ? ` for ${r.developer_email}` : ''}</div>}

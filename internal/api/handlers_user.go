@@ -229,7 +229,7 @@ func (s *Server) createBlueprint(w http.ResponseWriter, r *http.Request, c calle
 		s.storeError(w, err)
 		return
 	}
-	s.audit(r.Context(), c, "blueprint.create", out.Name, nil)
+	s.audit(r.Context(), c, "service_bundle.create", out.Name, nil)
 	writeJSON(w, http.StatusCreated, out)
 }
 
@@ -248,7 +248,7 @@ func (s *Server) replaceBlueprint(w http.ResponseWriter, r *http.Request, c call
 		s.storeError(w, err)
 		return
 	}
-	s.audit(r.Context(), c, "blueprint.update", out.Name, nil)
+	s.audit(r.Context(), c, "service_bundle.update", out.Name, nil)
 	writeJSON(w, http.StatusOK, out)
 }
 
@@ -258,14 +258,14 @@ func (s *Server) deleteBlueprint(w http.ResponseWriter, r *http.Request, c calle
 		s.storeError(w, err)
 		return
 	}
-	s.audit(r.Context(), c, "blueprint.delete", name, nil)
+	s.audit(r.Context(), c, "service_bundle.delete", name, nil)
 	w.WriteHeader(http.StatusNoContent)
 }
 
 // ---- requests ---------------------------------------------------------------------------------
 
 type submitBody struct {
-	Blueprint string `json:"blueprint"`
+	Blueprint string `json:"service_bundle"`
 	// DeveloperEmail names whom a platform engineer is requesting for.
 	DeveloperEmail string `json:"developer_email"`
 	request.Request

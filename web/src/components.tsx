@@ -169,7 +169,7 @@ export function Courses({ rec }: { rec: RequestRecord }) {
         <section className="team" key={s.title} aria-label={s.project ? `Project ${s.title}` : 'Application'}>
           <div className="team-head">
             <h2>{s.title}</h2>
-            {s.project && <span className="font-mono text-[0.86em] text-muted-foreground">{rec.tenant}-{s.project}</span>}
+            {s.project && <span className="font-mono text-[0.86em] text-muted-foreground">{rec.application}-{s.project}</span>}
           </div>
           <ol className="courses">
             {s.steps.map((st) => (

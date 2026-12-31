@@ -128,7 +128,7 @@ func (s *Store) notifyRequest(ctx context.Context, tx pgx.Tx, event, requestID s
 		}
 	}
 	data := map[string]any{
-		"request_id": requestID, "tenant": tenant, "blueprint": blueprint, "projects": projects,
+		"request_id": requestID, "application": tenant, "service_bundle": blueprint, "projects": projects,
 		"requested_by": requester, "status": status,
 	}
 	if developer != "" {

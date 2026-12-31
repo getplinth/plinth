@@ -14,7 +14,7 @@ vi.mock('../api', () => ({
     const method = opts.method ?? 'GET'
     calls.push({ path, method, body: opts.body })
     if (path.startsWith('/requests/') && method === 'GET') return rec
-    if (path.startsWith('/tenants/')) throw new Error('not a member')
+    if (path.startsWith('/applications/')) throw new Error('not a member')
     return {}
   }),
   messageOf: (e: unknown) => (e instanceof Error ? e.message : String(e)),
@@ -24,7 +24,7 @@ vi.mock('../session', () => ({ useMe: () => me }))
 import { RequestPage } from './RequestDetail'
 
 const record = (status: RequestRecord['status'], extra: Partial<RequestRecord> = {}): RequestRecord => ({
-  id: 'r1', blueprint: 'standard', tenant: 'payments', requested_by: 'alice@example.test', status, error: '', created_at: new Date().toISOString(),
+  id: 'r1', service_bundle: 'standard', application: 'payments', requested_by: 'alice@example.test', status, error: '', created_at: new Date().toISOString(),
   state: { steps: { 'git/repo/app': { status: 'succeeded', attempts: 1 }, 'cluster/app/dev': { status: 'failed', attempts: 2, error: 'unreachable' } }, outputs: {} },
   plan: ['git/repo/app', 'cluster/app/dev'],
   ...extra,

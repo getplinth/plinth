@@ -66,8 +66,8 @@ const (
 // RequestRecord is a stored onboarding request.
 type RequestRecord struct {
 	ID          string `json:"id"`
-	Blueprint   string `json:"blueprint"`
-	Tenant      string `json:"tenant"`
+	Blueprint   string `json:"service_bundle"`
+	Tenant      string `json:"application"`
 	RequestedBy string `json:"requested_by"`
 	// DeveloperEmail: whom a platform engineer requested it for, if anyone.
 	DeveloperEmail string             `json:"developer_email,omitempty"`
@@ -158,12 +158,12 @@ func (s *Store) SubmitRequest(ctx context.Context, p Submit) (RequestRecord, err
 		if err := tx.QueryRow(ctx, `INSERT INTO tenants (name, owner_id) VALUES ($1, $2) RETURNING id`, tenant, p.UserID).Scan(&tenantID); err != nil {
 			return RequestRecord{}, mapErr(err) // a concurrent first request: conflict
 		}
-		_ = audit(ctx, tx, p.UserEmail, "tenant.create", tenant, nil)
+		_ = audit(ctx, tx, p.UserEmail, "application.create", tenant, nil)
 	case err != nil:
 		return RequestRecord{}, err
 	}
 
-	detail := map[string]any{"tenant": tenant, "blueprint": p.Blueprint, "projects": len(p.Req.Projects), "needs_approval": needsApproval}
+	detail := map[string]any{"application": tenant, "service_bundle": p.Blueprint, "projects": len(p.Req.Projects), "needs_approval": needsApproval}
 	if p.Developer != "" {
 		detail["developer"] = strings.ToLower(p.Developer)
 	}

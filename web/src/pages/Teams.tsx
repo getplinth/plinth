@@ -16,7 +16,7 @@ import { stacked, titleLink } from '../table-styles'
 export function TeamsPage() {
   const me = useMe()
   const [everyone, setEveryone] = useState(false)
-  const { data, error, loading } = useLoad((s) => api<Team[]>(`/tenants${everyone ? '?all=true' : ''}`, { signal: s }), [everyone])
+  const { data, error, loading } = useLoad((s) => api<Team[]>(`/applications${everyone ? '?all=true' : ''}`, { signal: s }), [everyone])
 
   return (
     <>

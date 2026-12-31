@@ -9,7 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/ui/card'
 
 export function TeamPage() {
   const { name = '' } = useParams()
-  const { data: team, error, loading } = useLoad((s) => api<Team>(`/tenants/${name}`, { signal: s }), [name])
+  const { data: team, error, loading } = useLoad((s) => api<Team>(`/applications/${name}`, { signal: s }), [name])
 
   if (loading && !team) return <p className="text-muted-foreground" role="status">Loading application…</p>
   if (error && !team) {

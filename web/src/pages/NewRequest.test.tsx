@@ -3,8 +3,8 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
 
-// What the server sends an administrator: the whole blueprint from /blueprints,
-// the short form from /blueprints?view=summary.
+// What the server sends an administrator: the whole blueprint from /service-bundles,
+// the short form from /service-bundles?view=summary.
 const full = { name: 'test', git_source: 'gitlab', environments: [{ name: 'dev', cluster: 'k8s' }] }
 const summary = { name: 'test', description: 'Web apps with a database', git_driver: 'gitlab', registry_driver: 'acr', environments: ['dev'], has_database: true, database_types: ['postgres'], has_registry: true, has_template: true, requires_approval: false }
 
@@ -24,8 +24,8 @@ vi.mock('../api', () => ({
       sent.push(opts.body)
       return { id: '1' }
     }
-    if (path === '/blueprints') return [full]
-    if (path === '/blueprints?view=summary') return [summary]
+    if (path === '/service-bundles') return [full]
+    if (path === '/service-bundles?view=summary') return [summary]
     if (path === '/quota-tiers') return {}
     return []
   }),
@@ -98,7 +98,7 @@ describe('new request page', () => {
     await user.type(screen.getByLabelText('Group name'), 'demo')
     expect(await screen.findByText('Available', {}, { timeout: 3000 })).toBeInTheDocument()
     expect(checked).toHaveLength(1) // not one per letter
-    expect(checked[0]).toMatchObject({ blueprint: 'test', tenant: 'demo', projects: [{ name: 'hello' }] })
+    expect(checked[0]).toMatchObject({ service_bundle: 'test', application: 'demo', projects: [{ name: 'hello' }] })
 
     await user.clear(screen.getByLabelText('Project name'))
     await user.type(screen.getByLabelText('Project name'), 'used')
