@@ -9,12 +9,6 @@ changes; they are called out under **Changed** with how to move over.
 First public development version. Plinth lets developers request a project and creates the repository, registry project,
 namespace (with RBAC, quota and network isolation) and database, delivers the credentials once, and reports progress.
 
-### Changed
-
-- The API says `application` and `service_bundle` where earlier development builds said `tenant`, `team` and `blueprint`:
-  addresses, fields, audit codes, webhook messages, the `{application}` template placeholder and the `plinth/application`
-  namespace label. Stored data is converted on upgrade.
-
 ### Added
 
 - **Engine**: requests expand into idempotent, resumable steps with retry; the state is saved before each attempt, a request is
@@ -47,9 +41,8 @@ namespace (with RBAC, quota and network isolation) and database, delivers the cr
   Connect identity providers configured in the control panel, with safeguards against locking yourself out. The first
   administrator is created at install.
 - **Master key rotation** without downtime (`plinth keys`, `plinth rekey`).
-- **Helm chart**: hardened, rolling upgrades without failed requests, tested on a real cluster.
+- **Helm chart**: hardened, rolling upgrades without failed requests.
 - **`make demo`**: the interface with simulated systems.
-- Open-source project files: Apache-2.0 licence, contributing guide, security policy, pull-request template and release
-  automation.
+- Open-source project files: Apache-2.0 licence, contributing guide, security policy and release automation.
 
 [Unreleased]: https://github.com/getplinth/plinth/commits/main

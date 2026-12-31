@@ -71,7 +71,7 @@ Administrators manage them under *Users*: `GET`, `POST /local-users`, `PUT`, `DE
 
 ### Identity providers
 
-Any OpenID Connect provider works (Keycloak, Microsoft Entra ID, Okta, Auth0, Google Workspace, ...). Under *Sign-in* an administrator adds one with `POST /oidc-providers` (`name`, `display_name`, `issuer`, `client_id`, and optionally `scopes`, `groups_claim`, `admin_group`, `engineer_group`, `trust_unverified_email`, `enabled`). Plinth contacts the issuer when you save, so a wrong address is found then. Several can coexist; each has its own administrator group, and the same subject at two providers is two different people. At the provider, register Plinth as a **public client** (authorization code with PKCE) with the redirect URI `https://<your Plinth address>/callback`; no client secret is involved. Providers from `PLINTH_OIDC_*` are listed read-only and keep their users' original identities.
+Any OpenID Connect provider works (Keycloak, Microsoft Entra ID, Okta, Auth0, Google Workspace, ...). Under *Sign-in* an administrator adds one with `POST /oidc-providers` (`name`, `display_name`, `issuer`, `client_id`, and optionally `scopes`, `groups_claim`, `admin_group`, `engineer_group`, `trust_unverified_email`, `enabled`). Plinth contacts the issuer when you save, so a wrong address is found then. Several can coexist; each has its own administrator group, and the same subject at two providers is two different people. At the provider, register Plinth as a **public client** (authorization code with PKCE, S256) with the redirect URI `https://<your Plinth address>/callback`; no client secret is involved. The provider must allow that origin (CORS) on its discovery and token endpoints, and put the `groups` claim in the ID token if groups decide roles. The browser keeps the token in `sessionStorage`, so it goes when the tab closes. Providers from `PLINTH_OIDC_*` are listed read-only and keep their users' original identities.
 
 - **The issuer is checked before Plinth contacts it:** `https`, a host, no credentials, query or fragment, never a link-local address (where cloud metadata lives), and not this machine unless `PLINTH_OIDC_ALLOW_HTTP` is set for local testing. Connections are checked again after name resolution and redirects to other hosts are not followed.
 - **A provider that is down does not stop Plinth or the other providers.** Keys are fetched on first use. Changes made through one replica reach the others within seconds, or at once when a token from an unknown issuer arrives.
@@ -152,7 +152,7 @@ If a failed request will never be fixed, an administrator or platform engineer c
 
 - **Nothing is deleted.** Plinth does not remove the repository, registry project, namespace or database the request had already created, because it cannot tell what is safe to delete. The steps run or tried are shown before confirming and written to the audit entry (`left_in_place`). Clean them up first: the setup steps are idempotent, so an application that later uses the same names adopts whatever is still there, including leftover data.
 - **Why only administrators, and why a reason.** Because of the above. The reason (3 to 500 characters) goes in the audit log, with who did it.
-- **Only what this request added.** A project that existed before it stays. A name is also kept while another live request of the same application still asks for it (older versions let a name be submitted twice), and is freed when the last one is given up.
+- **Only what this request added.** A project that existed before it stays. A name is also kept while another live request of the same application still asks for it, and is freed when the last one is given up.
 - **Final.** An abandoned request cannot be retried or released again; submit a new one.
 - Audited as `request.release`.
 
@@ -173,9 +173,8 @@ An application and its project names are shown to those with a request in it, an
 
 - **Anyone can add a project under an existing name.** A project that already exists is refused (see *A project is requested once*), but nothing stops a new one. Use a service bundle that requires approval where that matters.
 - **E-mail must be verified.** A developer is matched by e-mail address, without regard to case, only when the identity provider says it verified it (`email_verified`), or an administrator set it on a password account. Otherwise anyone able to register someone else's address at a permissive provider could see their requests. If your provider only allows addresses it controls but omits the claim, set `PLINTH_TRUST_UNVERIFIED_EMAIL=true` (Helm: `config.oidc.trustUnverifiedEmail`); Plinth logs a warning at startup when it is on.
-- **Upgrading** removes the member and invitation lists of earlier versions for good (migration `0011`). People keep seeing the requests they made themselves or that were made for them.
 
-In GitLab an application is a group, and in Gitea an organization. Plinth marks the ones it creates with `managed-by-plinth` in their description, and **uses only marked ones**: if one with the application's name already exists without the mark, the request fails at its first step, so that nobody can add projects to someone else's group by typing its name. To let Plinth use a group you made yourself, add `managed-by-plinth` to its description and retry the request. This includes groups made by earlier versions of Plinth. The `adopt_existing` setting does not apply to groups.
+In GitLab an application is a group, and in Gitea an organization. Plinth marks the ones it creates with `managed-by-plinth` in their description, and **uses only marked ones**: if one with the application's name already exists without the mark, the request fails at its first step, so that nobody can add projects to someone else's group by typing its name. To let Plinth use a group you made yourself, add `managed-by-plinth` to its description and retry the request. The `adopt_existing` setting does not apply to groups.
 
 ## Quota tiers
 
@@ -258,6 +257,8 @@ Sign-in is audited too: `auth.login`, `auth.lockout`, `auth.password_change`, `a
 - **Other people's requests** return 404, not 403, so their existence is not revealed.
 - Strict JSON (unknown fields rejected), 1 MiB body limit, per-user rate limit on submit and retry (burst 5, 10 per minute), `no-store` and restrictive headers on all responses, and request logs that never contain tokens, bodies or query strings.
 - Every administrative change and request transition is written to the audit log. Details never contain secrets.
+- The web app has a strict content security policy: scripts, styles and fonts only from its own origin, no inline script, no framing, and connections only to Plinth and the configured identity providers. Fonts are bundled; there are no third-party scripts.
+- The web app hides what a person cannot do, but the server enforces it.
 
 ## Rotating the master key
 
@@ -279,16 +280,8 @@ flowchart LR
 4. **Check** with `plinth keys`, which lists how many records use each key and warns about any key that is not configured. When everything is on the new key, roll out again without `PLINTH_MASTER_KEY_PREVIOUS`. At startup Plinth also logs a warning while any record is not on the current key, and an info line when the old key can be removed.
 5. **Destroy the old key** everywhere, including backups of the secret store. Old database backups are still encrypted with the old key, so keep it for as long as you may restore one of them.
 
-`plinth keys` and `plinth rekey` need only `PLINTH_DATABASE_URL` and the keys, not the identity provider. In Kubernetes run them as a one-off Job or `kubectl exec` in a running pod. Keys are identified in output by a short fingerprint that does not reveal them. Credentials written before this feature are read as they are and get a key id the first time they are re-wrapped.
+`plinth keys` and `plinth rekey` need only `PLINTH_DATABASE_URL` and the keys, not the identity provider. In Kubernetes run them as a one-off Job or `kubectl exec` in a running pod. Keys are identified in output by a short fingerprint that does not reveal them.
 
 ## Web interface
 
-The server also serves the web app for every non-API path; see [ui.md](ui.md). Public endpoints for it: `GET /api/v1/config` returns the identity provider and client id the browser signs in with. Admins also have `GET /api/v1/drivers` (the drivers compiled in).
-
-## Not built yet
-
-Notifications to other channels (chat apps with their own formats, SMS), and per-person preferences and digests.
-
-## Tests
-
-`make itest-app` runs the whole application on a disposable PostgreSQL with a fake identity provider and fake drivers: authentication, roles, integration and service bundle management, encryption at rest, validation, background execution, secrets never leaking, tenant ownership, name collisions, failure and retry, rate limiting, body limits, audit, lease takeover, and exactly-once claiming under concurrency.
+The server also serves the web app for every path outside the API. Admins also have `GET /api/v1/drivers` (the drivers compiled in).

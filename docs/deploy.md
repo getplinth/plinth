@@ -124,7 +124,7 @@ The full list, with comments, is in [`values.yaml`](../deploy/helm/plinth/values
 
 - Runs as a non-root user with a read-only root filesystem, all capabilities dropped, no privilege escalation and the runtime-default seccomp profile. Only `/tmp` is writable (git copies template repositories there).
 - Mounts no Kubernetes API token and creates no cluster roles or role bindings: Plinth manages other systems with the credentials in its integrations and never calls this cluster's API as itself.
-- The database URL and master key reach the pod only as `secretKeyRef` environment variables. They are never written into the pod spec, and the cluster test checks that they are absent from the pod specs and logs.
+- The database URL and master key reach the pod only as `secretKeyRef` environment variables. They are never written into the pod spec.
 - A chart-managed Secret changes the pod template when it changes, so pods roll to pick it up.
 - Every object names its namespace, so the chart is safe to render with Argo CD or Flux.
 - Optional NetworkPolicy limits who can reach Plinth. Outgoing traffic is deliberately not restricted: Plinth must reach your identity provider, database, Git host, registry and clusters.

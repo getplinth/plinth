@@ -19,46 +19,45 @@ flowchart LR
   D["Developer<br/>fills in one form"] --> P["Plinth"]
   A["Platform admin<br/>connects systems,<br/>defines service bundles"] --> P
   P --> G["Git host<br/>repository from a template"]
-  P --> R["Registry<br/>project and robot account"]
+  P --> R["Registry<br/>repository and token"]
   P --> K["Kubernetes<br/>namespace, RBAC, quota,<br/>network policy"]
   P --> B["Database<br/>role and database"]
   P -. "credentials, once" .-> D
 ```
 
-## Why
+## What you get
 
-Onboarding a team usually means a ticket, a wait, and a checklist someone follows by hand or a script only one person understands.
-Plinth turns that into a request that anyone on the team can make and that always produces the same result:
-
-- **Idempotent and resumable.** Every step can run twice or be picked up after a crash. A failed request keeps what it finished
-  and a retry continues from the step that failed.
-- **Secrets are handled carefully.** Credentials for the systems you connect are encrypted at rest (and the master key can be
-  rotated without downtime). Credentials created for a project are delivered once and never stored, logged or returned later.
-- **Product-neutral core.** "Git host", "registry", "cluster" and "database" are interfaces; products are drivers behind them.
-- **Built for control.** Projects grouped by application, approval for sensitive service bundles (nobody approves their
-  own request), quota tiers, an audit log, and notifications by e-mail and webhook.
-- **Works without an identity provider, and with any.** Password sign-in out of the box; add any OpenID Connect provider in the
-  control panel when you are ready.
+- **Idempotent and resumable.** A failed request keeps what it finished, and a retry continues from the step that failed.
+- **Careful with secrets.** Credentials of the systems you connect are encrypted at rest. Credentials created for a project are
+  delivered once and never stored.
+- **Control.** Approval for sensitive service bundles (nobody approves their own request), quota sizes, an audit log, and
+  notifications by e-mail and webhook.
+- **Sign-in** with passwords out of the box, or any OpenID Connect provider.
 
 ## Supported systems
 
-| | Supported today | Wanted (see the [roadmap](docs/roadmap.md)) |
+| | Supported | Not yet |
 |---|---|---|
 | Git host | [Gitea](docs/drivers/gitea.md), [GitLab](docs/drivers/gitlab.md) | GitHub, Bitbucket |
 | Registry | [Azure Container Registry](docs/drivers/acr.md) | Harbor, ECR, Artifact Registry |
 | Cluster | [Kubernetes](docs/drivers/kubernetes.md) (any distribution) | |
 | Database | [PostgreSQL](docs/drivers/postgres.md) | MySQL / MariaDB |
-| Sign-in | passwords, any OpenID Connect provider | |
 
-Adding a driver is the most useful contribution you can make: see [Contributing](CONTRIBUTING.md#writing-a-driver).
+Projects and what was created for them cannot yet be removed from Plinth.
 
 ## Try it
 
 You need Docker, Go and Node.
 
 ```bash
-make demo      # the real interface with simulated systems, in seconds
+make demo      # the real interface with simulated systems
 ```
+
+Open <http://127.0.0.1:8080> and sign in as **Alice** or **Bob** (developers) or **Root** or **Ada** (administrators), or with
+the password account `admin`, whose first password is printed in the terminal. The demo talks to no real system.
+
+Things to try: ask for a project in the `regulated` service bundle as Alice and approve it as Root; use an application name
+containing `fail` to see a failure and retry it. E-mails the demo sends are at <http://127.0.0.1:8025>.
 
 ## Install on Kubernetes
 
@@ -80,46 +79,12 @@ You bring a PostgreSQL database and two Secrets; the chart creates the first adm
 provider is needed to start. [docs/deploy.md](docs/deploy.md) covers creating the two Secrets. Versioned images and charts
 will be published to `ghcr.io` with each release ([docs/releasing.md](docs/releasing.md)).
 
-## Concepts
-
-- **Integration**: a configured external system, such as a Gitea instance or a cluster.
-- **Driver**: the code behind an integration (`gitea`, `gitlab`, `acr`, `kubernetes`, `postgres`).
-- **Service bundle**: a combination of integrations with defaults, which developers pick by name. It can require approval.
-- **Request**: a developer's order for one application and its projects; it expands into idempotent, resumable steps.
-- **Application**: the name projects are grouped under (a group in GitLab, an organisation in Gitea). It has no members.
-
 ## Documentation
 
-[Architecture](docs/architecture.md) · [Deploying on Kubernetes](docs/deploy.md) · [Web interface](docs/ui.md) ·
-[API, configuration and operation](docs/api.md) · [Onboarding flow](docs/onboarding.md) · [Drivers](docs/drivers) · [Roadmap](docs/roadmap.md) · [Where Plinth came from](docs/legacy-mapping.md)
-
-## Develop
-
-```bash
-make test          # Go and web unit tests
-make itest-app     # the whole application on a disposable PostgreSQL (needs Docker)
-make itest         # all integration tests; Kubernetes is skipped unless you provide a cluster (CONTRIBUTING.md)
-make lint          # go vet and gofmt
-./bin/plinth genkey    # create a PLINTH_MASTER_KEY
-```
-
-Configuration is by `PLINTH_*` environment variables, listed in [docs/api.md](docs/api.md).
-
-```
-cmd/plinth/             the server
-cmd/plinth-demo/        the demo (simulated systems)
-internal/api/           REST API
-internal/auth/          passwords, sessions, OpenID Connect verification across providers
-internal/provider/      the driver interfaces and their implementations (gitea, gitlab, acr, kubernetes, postgres)
-internal/onboarding/    what a request expands into
-internal/orchestrator/  the step runner: retry, resume, redaction of credentials
-internal/store/         PostgreSQL access and migrations
-internal/notify/        e-mail and webhook notifications
-internal/crypto/        envelope encryption and master key rotation
-web/                    the React interface (embedded in the binary)
-deploy/helm/plinth/     the Helm chart
-docs/                   documentation (diagrams are Mermaid)
-```
+- [Deploying on Kubernetes](docs/deploy.md)
+- [Configuration, API and operation](docs/api.md), and [API keys](docs/api-keys.md) for other systems
+- [Architecture](docs/architecture.md): how a request runs, the names it creates and where the code is
+- Drivers: [GitLab](docs/drivers/gitlab.md), [Gitea](docs/drivers/gitea.md), [Azure Container Registry](docs/drivers/acr.md), [Kubernetes](docs/drivers/kubernetes.md), [PostgreSQL](docs/drivers/postgres.md)
 
 ## Contributing and security
 

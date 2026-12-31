@@ -2,7 +2,17 @@
 
 Diagrams are [Mermaid](https://mermaid.js.org/) so they render on GitHub and live in version control.
 
-Plinth never assumes a particular product. "Git source", "registry", "cluster" and "database" are categories; GitHub, GitLab, a cloud registry, any Kubernetes distribution, Postgres or MySQL are interchangeable **drivers** behind them.
+Plinth never assumes a particular product. "Git source", "registry", "cluster" and "database" are categories, and each product is a **driver** behind one of them.
+
+## Concepts
+
+- **Integration**: a configured external system, such as a Gitea instance or a cluster.
+- **Driver**: the code behind an integration (`gitea`, `gitlab`, `acr`, `kubernetes`, `postgres`).
+- **Service bundle**: integrations combined with defaults, which developers pick by name. It holds the Git driver and parent
+  group, an optional template, an optional registry, and one or more environments, each with its own cluster and, optionally,
+  its own database server. It can require approval.
+- **Request**: a developer's order for one application and its projects; it expands into idempotent, resumable steps.
+- **Application**: the name projects are grouped under (a group in GitLab, an organisation in Gitea). It has no members.
 
 ## Components
 
@@ -22,7 +32,6 @@ flowchart LR
     R[Registry]
     C[Cluster]
     S[Database]
-    V[SecretStore<br/>optional]
   end
   A --> UI
   D --> UI
@@ -35,7 +44,6 @@ flowchart LR
   O --> R
   O --> C
   O --> S
-  O -.-> V
 ```
 
 ## Domain model
@@ -44,21 +52,21 @@ An admin configures **integrations**, then combines them into a **service bundle
 
 ```mermaid
 erDiagram
-  BLUEPRINT ||--o{ ENVIRONMENT : defines
-  BLUEPRINT }o--|| GITSOURCE : uses
-  BLUEPRINT }o--o| REGISTRY : uses
+  SERVICE_BUNDLE ||--o{ ENVIRONMENT : defines
+  SERVICE_BUNDLE }o--|| GITSOURCE : uses
+  SERVICE_BUNDLE }o--o| REGISTRY : uses
   ENVIRONMENT }o--|| CLUSTER : "maps to"
   ENVIRONMENT }o--o| DATABASE_SERVER : "maps to"
-  TENANT ||--o{ PROJECT : owns
-  REQUEST }o--|| BLUEPRINT : "built from"
-  REQUEST }o--|| TENANT : for
+  APPLICATION ||--o{ PROJECT : owns
+  REQUEST }o--|| SERVICE_BUNDLE : "built from"
+  REQUEST }o--|| APPLICATION : for
   REQUEST ||--o{ PROJECT : creates
   PROJECT ||--o{ ENVIRONMENT : "deployed to"
 ```
 
 Tables are in [`internal/store/migrations`](../internal/store/migrations/0001_init.sql).
 
-## Request lifecycle
+## How a request runs
 
 Every step is idempotent and keyed by a stable name (for example `cluster/shop/dev`). State is saved after each step, so a failed request resumes from the failed step.
 
@@ -89,53 +97,107 @@ sequenceDiagram
   Orch-->>Dev: status per step (created / exists / failed)
 ```
 
-## Credentials
+### Step order
 
-Providers create credentials; a delivery step places them where they are consumed. A credential exists in memory only, is redacted when printed or logged, and is returned only when newly created or rotated, so a re-run never silently changes a password. Plinth's database keeps a `SecretRef`, never the value.
+Steps run in dependency order, per project. Names are stable, which is what makes resume work.
+
+```mermaid
+flowchart TB
+  G["git/group<br/>(once per application)"] --> R["git/repo/&lt;project&gt;"]
+  R --> V["git/vars/&lt;project&gt;<br/>HOST, PORT"]
+  V --> RR["registry/repo/&lt;project&gt;"]
+  RR --> C["cluster/&lt;project&gt;/&lt;env&gt;<br/>one per environment"]
+  C --> RC["registry/credential/&lt;project&gt;<br/>issue + deliver"]
+  RC --> D["database/&lt;project&gt;/&lt;env&gt;<br/>only if requested, only where a server exists<br/>issue + deliver"]
+```
+
+The credential steps come after the cluster steps because they deliver into the namespaces.
+
+### Delivering credentials
+
+A provider hands out a secret at most once. The step that receives it delivers it to **every** destination before finishing, and never puts it in the request state.
 
 ```mermaid
 flowchart LR
-  P1[Registry.EnsureCredential] --> I1[Issued.Credential<br/>in memory only]
-  P2[Database.EnsureDatabase] --> I2[Issued.Credential<br/>in memory only]
-  I1 --> D{Deliver in the<br/>same step}
-  I2 --> D
-  D --> CI[GitSource.SetVariable<br/>CI variable, masked]
-  D --> KS[Cluster.EnsureSecret<br/>per environment]
-  D -.-> SS[SecretStore.Put<br/>optional]
-  D --> REF[(Postgres stores<br/>SecretRef only)]
+  I[Registry.EnsureCredential] --> S1[registry credential]
+  S1 --> V1["CI variables<br/>REGISTRY_USER, REGISTRY_PASSWORD, DOCKER_AUTH"]
+  I0[Registry.EnsureRepository] --> V0["CI variable<br/>REGISTRY_IMAGE (push to REGISTRY_IMAGE/name)"]
+  S1 --> K1["pull secret regcred<br/>in every environment's namespace"]
+  I2[Database.EnsureDatabase] --> S2[database credential]
+  S2 --> V2["CI variables, environment-scoped<br/>DB_HOST_DEV ... DB_PASS_DEV"]
+  S2 --> K2["secret db-credentials<br/>in that environment's namespace"]
 ```
+
+#### When delivery fails
+
+```mermaid
+sequenceDiagram
+  participant O as Orchestrator
+  participant S as Credential step
+  participant P as Provider (registry / database)
+  participant D as Destinations
+  O->>S: attempt 1 (state saved first)
+  S->>P: EnsureCredential(Rotate=false)
+  P-->>S: new secret (shown once)
+  S->>D: deliver to CI variables, dev, prod
+  D--xS: prod times out
+  S-->>O: error (the secret is now lost)
+  O->>S: attempt 2 (Attempt > 1)
+  S->>P: EnsureCredential(Rotate=true)
+  P-->>S: fresh secret, old one invalidated
+  S->>D: deliver to ALL destinations again
+  D-->>S: ok
+```
+
+The rule is simple: any attempt after the first rotates. State is saved **before** each attempt, so even a crash mid-delivery leaves a record, and the resumed run rotates instead of assuming the credential still exists. An attempt that never reached the provider rotates needlessly, which is harmless.
+
+### What is recorded
+
+`State.Steps` holds per-step status, error text and lifetime attempt count (for a status page). `State.Outputs` holds non-secret facts keyed `<step>.<key>` (for example `cluster/shop/dev.namespace` or `registry/credential/shop.issued`). Secrets are never in the state; a test scans every saved snapshot for them.
+
+### Running a request again
+
+Running the same request again, as a retry does, changes nothing: every provider call is idempotent, existing credentials are not re-issued (`...issued = false`), and developer work in repositories is never touched.
+
+## Credentials
+
+Drivers create credentials; the same step places them where they are used. A credential exists in memory only, is redacted when
+printed or logged, and is returned only when newly created or rotated, so a re-run never silently changes a password. Plinth
+never stores it.
+
+## Names
+
+| Thing | Name |
+|---|---|
+| Normalised name | lowercase, spaces removed, everything outside `a-z 0-9 _ -` removed |
+| Git repository | `{parent group}/{application}/{project}` (Gitea has no parent group) |
+| Namespace, the same in every cluster | `{application}-{project}` |
+| ServiceAccount, Role, RoleBinding, ResourceQuota, LimitRange, NetworkPolicy | `{namespace}-sa`, `-role`, `-role-binding`, `-quota`, `-limits`, `-isolation` |
+| Registry repository, scope map, token | `{application}-{project}`, then `-scope-map` and `-token` |
+| Database and its user | `{application}_{project}_{environment}`, normalised |
+| Secrets in the namespace | `regcred` (image pull), `db-credentials` |
 
 ## Code map
 
 | Package | Role |
 |---|---|
-| `internal/provider` | driver contracts and registry (`GitSource`, `Registry`, `Cluster`, `Database`, `SecretStore`) |
-| `internal/provider/kubernetes` | Cluster driver for any Kubernetes distribution (see [drivers/kubernetes.md](drivers/kubernetes.md)) |
-| `internal/provider/gitea` | GitSource driver for Gitea / Forgejo (see [drivers/gitea.md](drivers/gitea.md)) |
-| `internal/provider/acr` | Registry driver for Azure Container Registry (see [drivers/acr.md](drivers/acr.md)) |
-| `internal/provider/postgres` | Database driver for PostgreSQL (see [drivers/postgres.md](drivers/postgres.md)) |
-| `internal/onboarding` | turns a request + service bundle into steps and delivers credentials (see [onboarding.md](onboarding.md)) |
-| `internal/orchestrator` | step runner with retry and resume |
-| `internal/request` | request model and validation |
-| `internal/naming` | resource naming rules (legacy-compatible defaults) |
-| `internal/quota` | namespace resource tiers |
+| `cmd/plinth` | the server and its commands |
+| `cmd/plinth-demo`, `internal/demo` | simulated systems and a stand-in identity provider for `make demo` |
 | `internal/api` | REST API, authorization, rate limiting (see [api.md](api.md)) |
-| `internal/auth` | password hashing and policy, session tokens, and OIDC token verification across several providers |
-| `internal/identity` | assembles the identity providers (environment and control panel) into one registry |
-| `internal/store` | PostgreSQL persistence, migrations, request queue |
-| `internal/worker` | claims queued requests and runs them |
-| `internal/crypto` | envelope encryption of integration credentials |
+| `internal/auth` | passwords, session tokens, OpenID Connect verification across providers |
+| `internal/identity` | combines the identity providers from the environment and the control panel |
+| `internal/provider` | driver contracts and registry (`GitSource`, `Registry`, `Cluster`, `Database`) |
+| `internal/provider/gitea`, `gitlab`, `gitrepo` | Git hosts ([Gitea](drivers/gitea.md), [GitLab](drivers/gitlab.md)) and the shared repository code |
+| `internal/provider/acr` | [Azure Container Registry](drivers/acr.md) |
+| `internal/provider/kubernetes` | [Kubernetes](drivers/kubernetes.md) |
+| `internal/provider/postgres` | [PostgreSQL](drivers/postgres.md) |
+| `internal/onboarding` | turns a request and a service bundle into steps, and delivers credentials |
+| `internal/orchestrator` | step runner with retry and resume |
+| `internal/worker` | claims queued requests and runs them; renews cluster tokens |
+| `internal/request`, `internal/naming`, `internal/quota` | request validation, resource names, namespace sizes |
+| `internal/notify` | e-mail and webhook notifications |
+| `internal/store` | PostgreSQL access, migrations, request queue |
+| `internal/crypto` | encryption of integration credentials and key rotation |
 | `internal/config` | environment configuration |
-| `web` | React web interface, embedded into the binary (see [ui.md](ui.md)) |
-| `deploy/helm/plinth` | Helm chart, with render tests and a cluster test (see [deploy.md](deploy.md)) |
-| `internal/demo`, `cmd/plinth-demo` | simulated drivers and a stand-in identity provider for trying the interface |
-
-## Planned
-
-OIDC login, RBAC (admin/user), approval workflow, GitOps mode for cluster resources (commit manifests instead of applying), per-cluster pull agent so clusters need no inbound access, drift detection and deprovisioning.
-
-## Roadmap
-
-1. MVP: one git source, one cluster, one database driver; admin integrations UI; request form; status page.
-2. Service bundles with several environments, a registry driver, optional central secret store, approvals.
-3. More drivers, deprovision, drift detection, GitOps mode, plugin SDK.
+| `web` | React web interface, embedded in the binary |
+| `deploy/helm/plinth` | Helm chart (see [deploy.md](deploy.md)) |
