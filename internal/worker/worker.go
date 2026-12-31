@@ -225,7 +225,7 @@ func Build(rb store.ResolvedBlueprint, tiers quota.Tiers, tenant string) (onboar
 		vars := rb.TemplateVars
 		bp.TemplateVars = func(project string) map[string]string {
 			out := make(map[string]string, len(vars))
-			r := strings.NewReplacer("{project}", project, "{tenant}", tenant)
+			r := strings.NewReplacer("{project}", project, "{application}", tenant)
 			for k, v := range vars {
 				out[k] = r.Replace(v)
 			}

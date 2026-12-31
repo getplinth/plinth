@@ -201,7 +201,7 @@ type AuditEntry struct {
 	Detail json.RawMessage `json:"detail,omitempty"`
 	// Team and Projects name the request a "request.*" entry is about. They
 	// are looked up when the log is read, not stored in it.
-	Team     string   `json:"team,omitempty"`
+	Team     string   `json:"application,omitempty"`
 	Projects []string `json:"projects,omitempty"`
 }
 

@@ -23,7 +23,7 @@ func TestStaleWorker(t *testing.T) {
 
 	standardBlueprint(e)
 
-	v, _ := e.expect(202, e.alice(), "POST", "/api/v1/requests", `{"blueprint":"standard","tenant":"team-stale","projects":[{"name":"app"}]}`)
+	v, _ := e.expect(202, e.alice(), "POST", "/api/v1/requests", `{"service_bundle":"standard","application":"team-stale","projects":[{"name":"app"}]}`)
 	id := get(v, "id").(string)
 	claim := func(worker string) {
 		t.Helper()
@@ -75,7 +75,7 @@ func standardBlueprint(e *env) {
 	mk("gitsource", "fake", "git", map[string]string{"a": "b"})
 	mk("registry", "fake", "reg", map[string]string{"a": "b"})
 	mk("cluster", "fake", "cl-dev", map[string]string{"name": "dev"})
-	e.expect(201, e.admin(), "POST", "/api/v1/blueprints", map[string]any{
+	e.expect(201, e.admin(), "POST", "/api/v1/service-bundles", map[string]any{
 		"name": "standard", "git_source": "git", "registry": "reg",
 		"environments": []map[string]any{{"name": "dev", "cluster": "cl-dev"}},
 	})
@@ -103,7 +103,7 @@ func TestLeaseHeartbeat(t *testing.T) {
 		}
 		world.mu.Unlock()
 		v, _ := e.expect(202, e.alice(), "POST", "/api/v1/requests",
-			fmt.Sprintf(`{"blueprint":"standard","tenant":%q,"projects":[{"name":"app"}]}`, tenant))
+			fmt.Sprintf(`{"service_bundle":"standard","application":%q,"projects":[{"name":"app"}]}`, tenant))
 		done := make(chan error, 1)
 		go func() {
 			_, err := w.RunOne(ctx, "holder")

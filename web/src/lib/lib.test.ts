@@ -91,8 +91,8 @@ describe('request form', () => {
       { ...emptyProject(), name: 'blog', description: '  Notes  ', isPublic: true },
     ]
     expect(toPayload(f)).toEqual({
-      blueprint: 'standard',
-      tenant: 'Team-A',
+      service_bundle: 'standard',
+      application: 'Team-A',
       projects: [
         { name: 'shop', quota: 'silver', host_url: 'shop.example.com', application_port: 8080, use_db: true, db_type: 'postgres' },
         { name: 'blog', quota: 'bronze', description: 'Notes', public: true },
@@ -103,10 +103,10 @@ describe('request form', () => {
 
 const record = (over: Partial<RequestRecord> = {}): RequestRecord => ({
   id: 'r1',
-  blueprint: 'standard',
-  tenant: 'team-a',
+  service_bundle: 'standard',
+  application: 'team-a',
   requested_by: 'alice@example.test',
-  payload: { tenant: 'team-a', projects: [{ name: 'shop' }, { name: 'blog' }] },
+  payload: { application: 'team-a', projects: [{ name: 'shop' }, { name: 'blog' }] },
   status: 'running',
   state: { steps: {}, outputs: {} },
   plan: [

@@ -286,7 +286,7 @@ func projectSteps(bp Blueprint, tenant string, group provider.GroupSpec, p reque
 			out, err := env.Cluster.EnsureNamespace(ctx, provider.NamespaceSpec{
 				Name:             ns,
 				Quota:            bp.Tiers[p.QuotaTier()],
-				Labels:           map[string]string{"plinth/tenant": tenant, "plinth/project": name},
+				Labels:           map[string]string{"plinth/application": tenant, "plinth/project": name},
 				AccessGroups:     []string{naming.RBACGroup(env.AccessPrefix, bp.GitParent, tenant)},
 				IngressNamespace: env.IngressNS,
 			})

@@ -320,20 +320,20 @@ seed() { # harbor_enabled keycloak_enabled
   local name approval
   for name in standard regulated; do
     approval=False; [ "$name" = regulated ] && approval=True
-    if ! has /api/v1/blueprints "$name"; then
+    if ! has /api/v1/service-bundles "$name"; then
       local body; body="$(N="$name" A="$approval" R="$registry" python3 -c 'import os,json
 bp={"name":os.environ["N"],"git_source":"stack-git","git_parent":"tenants","template_repo":"platform/app-template",
  "template_vars":{"PROJECT_NAME":"{project}"},"extra_branches":["develop"],"requires_approval":os.environ["A"]=="True",
  "environments":[{"name":"dev","cluster":"stack-cluster","database":"stack-db","access_prefix":"oidc:","ingress_namespace":"kube-system"}]}
 if os.environ["R"]: bp["registry"]=os.environ["R"]
 print(json.dumps(bp))')"
-      [ "$(api POST /api/v1/blueprints "$body")" = 201 ] || die "service bundle $name: $(cat "$DIR/last.json")"
+      [ "$(api POST /api/v1/service-bundles "$body")" = 201 ] || die "service bundle $name: $(cat "$DIR/last.json")"
     elif [ -n "$registry" ]; then
       # Harbor was switched on after the blueprint was made: give it the registry, leaving everything else as it is.
-      api GET "/api/v1/blueprints/$name" >/dev/null
+      api GET "/api/v1/service-bundles/$name" >/dev/null
       if [ "$(python3 -c 'import json; print(json.load(open("'"$DIR"'/last.json")).get("registry",""))')" = "" ]; then
         local body; body="$(R="$registry" python3 -c 'import os,json; d=json.load(open("'"$DIR"'/last.json")); d["registry"]=os.environ["R"]; print(json.dumps(d))')"
-        [ "$(api PUT "/api/v1/blueprints/$name" "$body")" = 200 ] || die "service bundle $name: $(cat "$DIR/last.json")"
+        [ "$(api PUT "/api/v1/service-bundles/$name" "$body")" = 200 ] || die "service bundle $name: $(cat "$DIR/last.json")"
       fi
     fi
   done

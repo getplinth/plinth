@@ -86,10 +86,10 @@ export function validate(f: NewRequestForm, word = gitGroupWord()): FormErrors {
 }
 
 /** Build the API body. The server normalizes names again. */
-export function toPayload(f: NewRequestForm): RequestPayload & { blueprint: string } {
+export function toPayload(f: NewRequestForm): RequestPayload & { service_bundle: string } {
   return {
-    blueprint: f.blueprint,
-    tenant: f.tenant.trim(),
+    service_bundle: f.blueprint,
+    application: f.tenant.trim(),
     ...(f.developerEmail?.trim() && { developer_email: f.developerEmail.trim() }),
     projects: f.projects.map((p): ProjectInput => {
       const out: ProjectInput = { name: p.name.trim(), quota: p.quota }

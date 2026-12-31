@@ -19,7 +19,7 @@ import (
 // Request onboards one tenant (team) with one or more projects. The
 // environments to provision in come from the blueprint, not the request.
 type Request struct {
-	Tenant   string    `json:"tenant"`
+	Tenant   string    `json:"application"`
 	Projects []Project `json:"projects"`
 }
 

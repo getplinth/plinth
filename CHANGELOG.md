@@ -9,6 +9,12 @@ changes; they are called out under **Changed** with how to move over.
 First public development version. Plinth lets developers request a project and creates the repository, registry project,
 namespace (with RBAC, quota and network isolation) and database, delivers the credentials once, and reports progress.
 
+### Changed
+
+- The API says `application` and `service_bundle` where earlier development builds said `tenant`, `team` and `blueprint`:
+  addresses, fields, audit codes, webhook messages, the `{application}` template placeholder and the `plinth/application`
+  namespace label. Stored data is converted on upgrade.
+
 ### Added
 
 - **Engine**: requests expand into idempotent, resumable steps with retry; the state is saved before each attempt, a request is

@@ -6,14 +6,14 @@ const entry = (action: string, target: string, extra: Partial<AuditEntry> = {}):
 
 describe('audit log wording', () => {
   it('names a request by its team and projects, and links to it', () => {
-    const t = describeTarget(entry('request.approve', 'abc', { team: 'payments', projects: ['checkout', 'ledger'] }))
+    const t = describeTarget(entry('request.approve', 'abc', { application: 'payments', projects: ['checkout', 'ledger'] }))
     expect(t).toEqual({ kind: 'Request', name: 'payments / checkout, ledger', to: '/requests/abc' })
     expect(actionLabel('request.approve')).toBe('Approved a request')
   })
 
   it('says what kind of thing was changed', () => {
     expect(describeTarget(entry('local_user.create', 'dana'))).toEqual({ kind: 'User', name: 'dana' })
-    expect(describeTarget(entry('tenant.member.add', 'payments'))).toEqual({ kind: 'Application', name: 'payments', to: '/applications/payments' })
+    expect(describeTarget(entry('application.member.add', 'payments'))).toEqual({ kind: 'Application', name: 'payments', to: '/applications/payments' })
     expect(describeTarget(entry('auth.settings', 'local_login')).name).toBe('Password sign-in')
   })
 

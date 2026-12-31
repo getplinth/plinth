@@ -190,14 +190,14 @@ func TestNotifications(t *testing.T) {
 	e.expect(201, admin, "POST", "/api/v1/integrations", map[string]any{"kind": "gitsource", "driver": "fake", "name": "git", "config": map[string]string{"a": "b"}})
 	e.expect(201, admin, "POST", "/api/v1/integrations", map[string]any{"kind": "cluster", "driver": "fake", "name": "cl", "config": map[string]string{"name": "dev"}})
 	for name, approval := range map[string]bool{"open": false, "gated": true} {
-		e.expect(201, admin, "POST", "/api/v1/blueprints", map[string]any{"name": name, "git_source": "git", "requires_approval": approval,
+		e.expect(201, admin, "POST", "/api/v1/service-bundles", map[string]any{"name": name, "git_source": "git", "requires_approval": approval,
 			"environments": []map[string]any{{"name": "dev", "cluster": "cl"}}})
 	}
 	for _, tok := range []string{ada, alice, bob} {
 		e.expect(200, tok, "GET", "/api/v1/me", nil)
 	}
 	submit := func(token, blueprint, team, project string) string {
-		v, _ := e.expect(202, token, "POST", "/api/v1/requests", fmt.Sprintf(`{"blueprint":%q,"tenant":%q,"projects":[{"name":%q}]}`, blueprint, team, project))
+		v, _ := e.expect(202, token, "POST", "/api/v1/requests", fmt.Sprintf(`{"service_bundle":%q,"application":%q,"projects":[{"name":%q}]}`, blueprint, team, project))
 		return get(v, "id").(string)
 	}
 
@@ -261,7 +261,7 @@ func TestNotifications(t *testing.T) {
 		eng := e.mustLogin("erin", temp).Token
 		e.expect(204, eng, "POST", "/api/v1/auth/password", map[string]string{"current_password": temp, "new_password": secret(t)})
 
-		v, _ = e.expect(202, eng, "POST", "/api/v1/requests", `{"blueprint":"gated","tenant":"obo","developer_email":"Dev@Example.test","projects":[{"name":"made-for"}]}`)
+		v, _ = e.expect(202, eng, "POST", "/api/v1/requests", `{"service_bundle":"gated","application":"obo","developer_email":"Dev@Example.test","projects":[{"name":"made-for"}]}`)
 		id := get(v, "id").(string)
 		e.expect(200, ada, "POST", "/api/v1/requests/"+id+"/approve", nil)
 		e.waitStatus(eng, id, "succeeded")

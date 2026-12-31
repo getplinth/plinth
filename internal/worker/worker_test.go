@@ -50,7 +50,7 @@ func TestTemplateVarsSubstituteProjectAndTenant(t *testing.T) {
 	provider.Register(provider.KindGitSource, "ok-test", func(map[string]string) (provider.Provider, error) { return okGit{}, nil })
 	provider.Register(provider.KindCluster, "ok-test", func(map[string]string) (provider.Provider, error) { return nil, nil })
 	rb := store.ResolvedBlueprint{
-		Blueprint:    store.Blueprint{Name: "x", GitSource: "g", TemplateVars: map[string]string{"NAME": "{tenant}-{project}", "FIXED": "v"}},
+		Blueprint:    store.Blueprint{Name: "x", GitSource: "g", TemplateVars: map[string]string{"NAME": "{application}-{project}", "FIXED": "v"}},
 		Integrations: map[string]store.IntegrationSpec{"g": {Name: "g", Kind: "gitsource", Driver: "ok-test"}},
 	}
 	bp, err := Build(rb, quota.Default(), "team-a")

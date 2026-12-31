@@ -215,7 +215,7 @@ func parse(t *testing.T, s string) request.Request {
 	return r
 }
 
-const shopReq = `{"tenant":"Team-A","projects":[
+const shopReq = `{"application":"Team-A","projects":[
   {"name":"shop","quota":"silver","use_db":"true","db_type":"postgresql","host_url":"https://shop.example.com","application_port":"8080"}]}`
 
 var fast = orchestrator.Options{MaxAttempts: 3, Backoff: time.Millisecond}
@@ -388,7 +388,7 @@ func TestResumeSkipsFinishedStepsAndDoesNotRotateAgain(t *testing.T) {
 
 func TestMultipleProjectsAreSeparate(t *testing.T) {
 	r := newRig()
-	two := `{"tenant":"team-a","projects":[{"name":"shop"},{"name":"blog","quota":"gold"}]}`
+	two := `{"application":"team-a","projects":[{"name":"shop"},{"name":"blog","quota":"gold"}]}`
 	st := orchestrator.NewState()
 	if err := Execute(context.Background(), "req1", r.bp, parse(t, two), st, &memSaver{}, fast); err != nil {
 		t.Fatal(err)
@@ -419,10 +419,10 @@ func TestMultipleProjectsAreSeparate(t *testing.T) {
 func TestPlanRejectsWhatTheBlueprintCannotDo(t *testing.T) {
 	r := newRig()
 	cases := map[string]string{
-		"mysql not offered": `{"tenant":"t","projects":[{"name":"a","use_db":true,"db_type":"mysql"}]}`,
-		"unknown quota":     `{"tenant":"t","projects":[{"name":"a","quota":"platinum"}]}`,
-		"invalid name":      `{"tenant":"t","projects":[{"name":"a_b"}]}`,
-		"no projects":       `{"tenant":"t","projects":[]}`,
+		"mysql not offered": `{"application":"t","projects":[{"name":"a","use_db":true,"db_type":"mysql"}]}`,
+		"unknown quota":     `{"application":"t","projects":[{"name":"a","quota":"platinum"}]}`,
+		"invalid name":      `{"application":"t","projects":[{"name":"a_b"}]}`,
+		"no projects":       `{"application":"t","projects":[]}`,
 	}
 	for name, body := range cases {
 		if _, err := Plan(r.bp, parse(t, body)); err == nil {
@@ -441,7 +441,7 @@ func TestPlanRejectsWhatTheBlueprintCannotDo(t *testing.T) {
 	}
 	// Both spellings of the database type are accepted.
 	for _, tp := range []string{"postgresql", "postgres"} {
-		body := fmt.Sprintf(`{"tenant":"t","projects":[{"name":"a","use_db":true,"db_type":%q}]}`, tp)
+		body := fmt.Sprintf(`{"application":"t","projects":[{"name":"a","use_db":true,"db_type":%q}]}`, tp)
 		if _, err := Plan(r.bp, parse(t, body)); err != nil {
 			t.Errorf("db_type %q should be accepted: %v", tp, err)
 		}
@@ -451,7 +451,7 @@ func TestPlanRejectsWhatTheBlueprintCannotDo(t *testing.T) {
 func TestSkipsRegistryAndDatabaseWhenNotConfiguredOrRequested(t *testing.T) {
 	r := newRig()
 	r.bp.Registry = nil
-	steps, err := Plan(r.bp, parse(t, `{"tenant":"t","projects":[{"name":"a"}]}`))
+	steps, err := Plan(r.bp, parse(t, `{"application":"t","projects":[{"name":"a"}]}`))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -467,7 +467,7 @@ func TestSkipsRegistryAndDatabaseWhenNotConfiguredOrRequested(t *testing.T) {
 func TestStepNamesMatchPlan(t *testing.T) {
 	bodies := []string{
 		shopReq,
-		`{"tenant":"t","projects":[{"name":"a"},{"name":"b","use_db":true,"db_type":"postgres"}]}`,
+		`{"application":"t","projects":[{"name":"a"},{"name":"b","use_db":true,"db_type":"postgres"}]}`,
 	}
 	for _, withRegistry := range []bool{true, false} {
 		for _, body := range bodies {
@@ -492,7 +492,7 @@ func TestStepNamesMatchPlan(t *testing.T) {
 func TestTemplateCanBeSkippedPerProject(t *testing.T) {
 	r := newRig()
 	r.bp.TemplateRepo, r.bp.ExtraBranches = "platform/app", []string{"dev"}
-	req := parse(t, `{"tenant":"team-a","projects":[{"name":"with"},{"name":"without","skip_template":true}]}`)
+	req := parse(t, `{"application":"team-a","projects":[{"name":"with"},{"name":"without","skip_template":true}]}`)
 	if err := Execute(context.Background(), "req1", r.bp, req, orchestrator.NewState(), &memSaver{}, fast); err != nil {
 		t.Fatal(err)
 	}

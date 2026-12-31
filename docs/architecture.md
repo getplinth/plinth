@@ -40,7 +40,7 @@ flowchart LR
 
 ## Domain model
 
-An admin configures **integrations**, then combines them into a **service bundle** with one or more environments. A developer's **request** names an application (`tenant` in the API) and its projects; the service bundle decides where everything goes.
+An admin configures **integrations**, then combines them into a **service bundle** with one or more environments. A developer's **request** names an application and its projects; the service bundle decides where everything goes.
 
 ```mermaid
 erDiagram
@@ -71,7 +71,7 @@ sequenceDiagram
   participant Reg as Registry
   participant K as Cluster (per env)
   participant DBp as Database (per env)
-  Dev->>API: submit request (tenant + projects)
+  Dev->>API: submit request (application + projects)
   API->>API: validate, authorize, audit
   API->>Orch: enqueue request
   loop each project

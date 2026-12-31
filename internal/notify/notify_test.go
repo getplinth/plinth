@@ -26,7 +26,7 @@ func data(kv ...any) map[string]any {
 }
 
 func TestEveryEventRendersAndLinksOnlyWithAPublicAddress(t *testing.T) {
-	d := data("tenant", "payments", "blueprint", "standard", "projects", []any{"shop", "blog"}, "requested_by", "alice@example.test",
+	d := data("application", "payments", "service_bundle", "standard", "projects", []any{"shop", "blog"}, "requested_by", "alice@example.test",
 		"decided_by", "root@example.test", "note", "use a smaller size", "request_id", "r-1", "failed_step", "cluster/shop/dev",
 		"by", "root@example.test")
 	for _, ev := range []string{store.EventAwaitingApproval, store.EventApproved, store.EventRejected, store.EventSucceeded, store.EventFailed, store.EventAbandoned, store.EventTest, "something.new"} {
@@ -53,7 +53,7 @@ func TestEveryEventRendersAndLinksOnlyWithAPublicAddress(t *testing.T) {
 }
 
 func TestPeopleCannotInjectHeadersThroughNames(t *testing.T) {
-	evil := data("tenant", "x\r\nBcc: victim@example.test", "projects", []any{"a\nSubject: pwned"}, "requested_by", "a@b.c")
+	evil := data("application", "x\r\nBcc: victim@example.test", "projects", []any{"a\nSubject: pwned"}, "requested_by", "a@b.c")
 	m := Render(store.EventSucceeded, evil, "")
 	if strings.ContainsAny(m.Subject, "\r\n") || strings.ContainsAny(m.Text, "\r\n") {
 		t.Fatalf("subject or text kept a line break: %q %q", m.Subject, m.Text)
@@ -78,7 +78,7 @@ func TestWebhookSignsAndDeliversTheEvent(t *testing.T) {
 		gotHdr = r.Header.Clone()
 	}))
 	defer srv.Close()
-	body, err := Body(42, store.EventApproved, time.Unix(1700000000, 0), data("tenant", "payments", "projects", []any{"shop"}, "decided_by", "root@example.test"), "https://p.example.com")
+	body, err := Body(42, store.EventApproved, time.Unix(1700000000, 0), data("application", "payments", "projects", []any{"shop"}, "decided_by", "root@example.test"), "https://p.example.com")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -98,7 +98,7 @@ func TestWebhookSignsAndDeliversTheEvent(t *testing.T) {
 	if Sign("s3cret", mustInt(t, ts)+1, gotBody) == gotHdr.Get("X-Plinth-Signature") {
 		t.Error("the timestamp is part of the signature, so a replay with a new time fails")
 	}
-	for _, want := range []string{`"id":42`, `"type":"request.approved"`, `"text":"root@example.test approved`, `"tenant":"payments"`, `"time":"2023-11-14T22:13:20Z"`} {
+	for _, want := range []string{`"id":42`, `"type":"request.approved"`, `"text":"root@example.test approved`, `"application":"payments"`, `"time":"2023-11-14T22:13:20Z"`} {
 		if !strings.Contains(string(gotBody), want) {
 			t.Errorf("body lacks %s: %s", want, gotBody)
 		}
@@ -173,7 +173,7 @@ func parse(t *testing.T, raw string) (*mail.Message, string) {
 func TestSMTPDeliversOverSTARTTLSWithLogin(t *testing.T) {
 	srv := newFakeSMTP(t, false)
 	srv.Want = [2]string{"robot", "pw-secret"}
-	m := Render(store.EventRejected, data("tenant", "päyments", "projects", []any{"shop"}, "decided_by", "root@example.test", "note", "größer ändern"), "https://p.example.com")
+	m := Render(store.EventRejected, data("application", "päyments", "projects", []any{"shop"}, "decided_by", "root@example.test", "note", "größer ändern"), "https://p.example.com")
 	if err := smtpFor(srv, TLSStart).Send(context.Background(), "Bob <bob@example.test>", m); err != nil {
 		t.Fatal(err)
 	}

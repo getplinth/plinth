@@ -113,9 +113,9 @@ export function RequestPage() {
       <Link className="mb-2.5 inline-block text-[0.9rem] text-muted-foreground" to="/">← Requests</Link>
       <div className={pageHead}>
         <div>
-          <h1>{rec.tenant}</h1>
+          <h1>{rec.application}</h1>
           <p className={facts}>
-            <span>Service bundle <b>{rec.blueprint}</b></span>
+            <span>Service bundle <b>{rec.service_bundle}</b></span>
             <span>Requested by <b>{rec.requested_by}</b>{rec.developer_email && <> for <b>{rec.developer_email}</b></>}</span>
             <span title={fullTime(rec.created_at)}>{relativeTime(rec.created_at)}</span>
             {rec.decided_by && rec.status !== 'rejected' && rec.status !== 'cancelled' && rec.status !== 'abandoned' && <span>Approved by <b>{rec.decided_by}</b></span>}

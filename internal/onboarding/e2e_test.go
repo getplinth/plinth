@@ -276,7 +276,7 @@ func TestEndToEnd(t *testing.T) {
 			{Name: "prod", Cluster: flaky, AccessPrefix: "oidc:", IngressNS: "kube-system"},
 		},
 	}
-	req, err := request.Parse([]byte(`{"tenant":"Team-A","projects":[
+	req, err := request.Parse([]byte(`{"application":"Team-A","projects":[
 	  {"name":"shop","quota":"silver","use_db":"true","db_type":"postgresql","host_url":"https://shop.example.com","application_port":"8080"},
 	  {"name":"blog"}]}`))
 	if err != nil {

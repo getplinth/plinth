@@ -100,15 +100,15 @@ Any OpenID Connect provider works (Keycloak, Microsoft Entra ID, Okta, Auth0, Go
 | `GET /api/v1/integrations`, `POST` | admin | list / create a configured system (`kind`, `driver`, `name`, `config`) |
 | `GET`, `PUT`, `DELETE /api/v1/integrations/{name}` | admin | read key names / replace config / delete (409 while a service bundle uses it) |
 | `POST /api/v1/integrations/{name}/validate` | admin | contact the system with the stored config; returns `ok` or `error` |
-| `GET /api/v1/blueprints`, `GET /{name}` | user | admins see everything; users see name, description, environments, whether a database and registry exist, and which Git and registry products are used. On the list, `?view=summary` gives that short form to admins too (the *New request* page uses it). A bundle may carry a `description`: one line, at most 200 characters |
+| `GET /api/v1/service-bundles`, `GET /{name}` | user | admins see everything; users see name, description, environments, whether a database and registry exist, and which Git and registry products are used. On the list, `?view=summary` gives that short form to admins too (the *New request* page uses it). A bundle may carry a `description`: one line, at most 200 characters |
 | `POST`, `PUT /{name}`, `DELETE /{name}` | admin | manage service bundles. Each environment needs its own cluster: a project has one namespace name, so two environments on one cluster would overwrite each other, and its own database server if it has one (`400`) |
 | `GET /api/v1/quota-tiers` | user | available tiers |
 | `PUT /api/v1/quota-tiers/{name}` | admin | create (`201`) or replace (`200`) a tier; every problem is listed at once (`422`) |
 | `DELETE /api/v1/quota-tiers/{name}` | admin | delete a tier (`204`); refused (`409`) for `bronze`, the default, and while unfinished requests name the tier |
-| `POST /api/v1/requests` | user | submit `{blueprint, tenant, projects[]}`; returns `202` and the request. An engineer may add `developer_email`: that person can see, retry and withdraw the request. The request then carries `developer_email`, and its approved, rejected, succeeded and failed notifications go to that address too. A project with `skip_template: true` gets an empty repository: no template files, no extra branches. A project the team already has is refused (`409`), see *A project is requested once* |
+| `POST /api/v1/requests` | user | submit `{service_bundle, application, projects[]}`; returns `202` and the request. An engineer may add `developer_email`: that person can see, retry and withdraw the request. The request then carries `developer_email`, and its approved, rejected, succeeded and failed notifications go to that address too. A project with `skip_template: true` gets an empty repository: no template files, no extra branches. A project the application already has is refused (`409`), see *A project is requested once* |
 | `POST /api/v1/requests/check` | user | the same body as submit, with exactly one project; creates nothing. Returns `200` with `status` `available`, `taken` or `unknown` and, unless available, a `message`. Limited separately from submitting (30 a minute) |
 | `GET /api/v1/requests`, `GET /{id}` | user | your requests and those made for you (`?all=true` for admins and engineers; `?status=awaiting_approval` filters); status, per-step state, outputs, and the decision |
-| `GET /api/v1/tenants`, `GET /{name}` | user | applications you have a request in (`?all=true` for admins), and one application with its projects. `git` lists the kinds of Git host (driver names) its projects are on |
+| `GET /api/v1/applications`, `GET /{name}` | user | applications you have a request in (`?all=true` for admins), and one application with its projects. `git` lists the kinds of Git host (driver names) its projects are on |
 | `POST /api/v1/requests/{id}/retry` | requester, developer, admin or engineer | re-queue a failed request; finished steps are not repeated |
 | `POST /api/v1/requests/{id}/approve` | admin or engineer, never the requester | release a request that is awaiting approval (optional `note`) |
 | `POST /api/v1/requests/{id}/reject` | admin or engineer | refuse it; a `note` of at least 3 characters is required |
@@ -116,9 +116,7 @@ Any OpenID Connect provider works (Keycloak, Microsoft Entra ID, Okta, Auth0, Go
 | `POST /api/v1/requests/{id}/release` | admin or engineer | give up a failed request and free its names; a `note` of at least 3 characters is required. Nothing it created is removed |
 | `GET /api/v1/notifications` | admin | which channels are on and the latest notifications with their state (`waiting`, `sent`, `failed`) and reason |
 | `POST /api/v1/notifications/test` | admin | queue a test message to every channel; the e-mail goes to you (`202`; `409` when no channel is configured) |
-| `GET /api/v1/audit` | admin | who did what; entries about a request also carry its `team` and `projects` |
-
-Plinth's screens call these **service bundles**; the API and the audit action codes call them `blueprint`.
+| `GET /api/v1/audit` | admin | who did what; entries about a request also carry its `application` and `projects` |
 
 ## Request lifecycle
 
@@ -157,7 +155,7 @@ If a failed request will never be fixed, an administrator or platform engineer c
 
 ## Applications
 
-An application (`tenant` in the API) is a **name that projects are grouped under**. It has no members. The first request for a new name creates it, and **anyone signed in may request under any name**.
+An application is a **name that projects are grouped under**. It has no members. The first request for a new name creates it, and **anyone signed in may request under any name**.
 
 What a person may do follows from the request. The *developer* is the person a platform engineer named on it.
 
@@ -253,7 +251,7 @@ Sign-in is audited too: `auth.login`, `auth.lockout`, `auth.password_change`, `a
 - **Credentials of external systems** are envelope-encrypted (a per-record key, wrapped by the master key, bound to the row). They are decrypted only by workers, the validate endpoint and the name check when a request is submitted, and never returned: the API shows key *names* only. A ciphertext copied to another row does not decrypt.
 - **Credentials created for projects** (registry, database) are never stored. They go straight to their destinations; the request state, API responses and audit log contain none. Tests scan the database for them.
 - **Applications.** An application is a grouping name, not a permission: anyone signed in can request under it. Approval is the check on who adds what. See *Applications* above.
-- **Name collisions.** Derived names (namespace, registry project) are globally unique; tenant `a-b` + project `c` and tenant `a` + project `b-c` would collide, so the second is refused (409) before anything is provisioned.
+- **Name collisions.** Derived names (namespace, registry project) are globally unique; application `a-b` + project `c` and application `a` + project `b-c` would collide, so the second is refused (409) before anything is provisioned.
 - **Other people's requests** return 404, not 403, so their existence is not revealed.
 - Strict JSON (unknown fields rejected), 1 MiB body limit, per-user rate limit on submit and retry (burst 5, 10 per minute), `no-store` and restrictive headers on all responses, and request logs that never contain tokens, bodies or query strings.
 - Every administrative change and request transition is written to the audit log. Details never contain secrets.

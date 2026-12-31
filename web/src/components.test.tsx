@@ -5,10 +5,10 @@ import type { RequestRecord } from './types'
 
 const failed: RequestRecord = {
   id: 'r1',
-  blueprint: 'standard',
-  tenant: 'payments',
+  service_bundle: 'standard',
+  application: 'payments',
   requested_by: 'alice@example.test',
-  payload: { tenant: 'payments', projects: [{ name: 'checkout' }] },
+  payload: { application: 'payments', projects: [{ name: 'checkout' }] },
   status: 'failed',
   state: {
     steps: {
