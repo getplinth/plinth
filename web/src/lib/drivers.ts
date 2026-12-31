@@ -66,15 +66,6 @@ export const driverFields: Record<string, Field[]> = {
     { key: 'registry_name', label: 'Registry name', placeholder: 'myregistry', required: true, help: 'Without ".azurecr.io".' },
     adopt,
   ],
-  harbor: [
-    { key: 'base_url', label: 'URL', placeholder: 'https://harbor.example.com', required: true },
-    { key: 'username', label: 'Username', required: true, help: 'A dedicated account, for example "plinth". Projects it creates are the ones Plinth manages.' },
-    { key: 'password', label: 'Password', secret: true, required: true },
-    { key: 'robot_name', label: 'Robot name', placeholder: 'ci' },
-    { key: 'robot_ttl_days', label: 'Robot lifetime (days)', placeholder: '0 means never expires' },
-    caCert,
-    adopt,
-  ],
 }
 
 export function fieldsFor(driver: string): Field[] {
@@ -99,7 +90,6 @@ const driverNames: Record<string, string> = {
   acr: 'Azure Container Registry',
   gitea: 'Gitea',
   gitlab: 'GitLab',
-  harbor: 'Harbor',
   kubernetes: 'Kubernetes',
   postgres: 'PostgreSQL',
   demo: 'Demo (simulated)',

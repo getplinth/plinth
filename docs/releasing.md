@@ -39,7 +39,6 @@ tag when the release is built; the values in `Chart.yaml` in the repository are 
 - Someone who may approve can approve a request an engineer made on their behalf.
 - GitLab and Azure Container Registry are tested automatically against stand-ins only; tests against the real services need
   accounts and are not run in CI.
-- Harbor has not been tried against a real service.
 
 ### Verifying a release
 

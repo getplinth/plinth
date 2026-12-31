@@ -2,7 +2,7 @@
 //
 // A provider is a driver for one external system of some category: a git
 // host, a container registry, a Kubernetes cluster, a database server, a
-// secret store. Drivers are named by product ("github", "gitlab", "harbor",
+// secret store. Drivers are named by product ("github", "gitlab", "acr",
 // "postgres"...) but the interfaces below never assume a particular one.
 //
 // Every method MUST be idempotent: calling it twice with the same spec yields

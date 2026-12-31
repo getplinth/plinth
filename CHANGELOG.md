@@ -22,7 +22,7 @@ namespace (with RBAC, quota and network isolation) and database, delivers the cr
   everything stored and rotated on any retry.
 - **Drivers**: Kubernetes (namespace, ResourceQuota, LimitRange, RBAC, NetworkPolicy, image pull secret), PostgreSQL
   (database and role), Gitea (organisation, repository from a template, branches, variables), GitLab (group, project from a
-  template, branches, variables), Harbor (project, robot account) and Azure Container Registry (scope map and token).
+  template, branches, variables), Azure Container Registry (scope map and token).
   Product-neutral interfaces for Git hosts, registries, clusters and databases.
 - **Only Plinth's own Git groups**: an existing GitLab group or Gitea organisation is used only if it is marked
   `managed-by-plinth`.

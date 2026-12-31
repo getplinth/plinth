@@ -23,8 +23,8 @@ The web interface lives in `web/` (`cd web && npm ci && npm run dev` proxies to 
 | `make itest-app` | the whole application on a disposable PostgreSQL (needs Docker) |
 | `make itest` | all tests against real systems; run it if you change a driver (needs Docker) |
 
-Two driver tests need a system you provide and are **skipped** without it, so a passing run does not mean they ran:
-[Kubernetes](docs/drivers/kubernetes.md#tests) and [Harbor](docs/drivers/harbor.md#tests). The GitLab and Azure Container Registry
+The [Kubernetes driver test](docs/drivers/kubernetes.md#tests) needs a cluster you provide and is **skipped** without one, so a
+passing run does not mean it ran. The GitLab and Azure Container Registry
 tests against the real services also need your own accounts (see their driver pages).
 
 ## Writing a driver

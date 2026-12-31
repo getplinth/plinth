@@ -6,10 +6,10 @@ issue so work is not duplicated. Items marked **(good first)** are small and wel
 ## Drivers
 
 Plinth's core is neutral about products; each system it manages is a driver (see [docs/drivers](drivers)). Today there are
-Kubernetes, PostgreSQL, Gitea, GitLab, Harbor and Azure Container Registry. Wanted:
+Kubernetes, PostgreSQL, Gitea, GitLab and Azure Container Registry. Wanted:
 
 - **Git hosts**: GitHub, Bitbucket.
-- **Registries**: Amazon ECR, Google Artifact Registry, GitHub Container Registry.
+- **Registries**: Harbor, Amazon ECR, Google Artifact Registry, GitHub Container Registry.
 - **Databases**: MySQL / MariaDB, and managed services' equivalents of "create a role and a database".
 - **Secret stores**: HashiCorp Vault and the cloud secret managers, to deliver credentials somewhere other than a Kubernetes Secret.
 

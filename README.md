@@ -11,7 +11,7 @@ network isolation) and the database, hands over the credentials once, and shows 
 ![status: pre-1.0](https://img.shields.io/badge/status-pre--1.0-orange.svg)
 
 > **Status: pre-1.0.** It works and has been tried by hand with GitLab, Gitea, Azure Container Registry, Kubernetes and
-> PostgreSQL. The Harbor driver has not been tried against a real Harbor. The API, configuration and schema can still change before 1.0; breaking changes are listed in the [changelog](CHANGELOG.md).
+> PostgreSQL. The API, configuration and schema can still change before 1.0; breaking changes are listed in the [changelog](CHANGELOG.md).
 > It holds administrative credentials, so read [SECURITY.md](SECURITY.md) before you run it for real.
 
 ```mermaid
@@ -45,7 +45,7 @@ Plinth turns that into a request that anyone on the team can make and that alway
 | | Supported today | Wanted (see the [roadmap](docs/roadmap.md)) |
 |---|---|---|
 | Git host | [Gitea](docs/drivers/gitea.md), [GitLab](docs/drivers/gitlab.md) | GitHub, Bitbucket |
-| Registry | [Harbor](docs/drivers/harbor.md), [Azure Container Registry](docs/drivers/acr.md) | ECR, Artifact Registry |
+| Registry | [Azure Container Registry](docs/drivers/acr.md) | Harbor, ECR, Artifact Registry |
 | Cluster | [Kubernetes](docs/drivers/kubernetes.md) (any distribution) | |
 | Database | [PostgreSQL](docs/drivers/postgres.md) | MySQL / MariaDB |
 | Sign-in | passwords, any OpenID Connect provider | |
@@ -83,7 +83,7 @@ will be published to `ghcr.io` with each release ([docs/releasing.md](docs/relea
 ## Concepts
 
 - **Integration**: a configured external system, such as a Gitea instance or a cluster.
-- **Driver**: the code behind an integration (`gitea`, `gitlab`, `harbor`, `acr`, `kubernetes`, `postgres`).
+- **Driver**: the code behind an integration (`gitea`, `gitlab`, `acr`, `kubernetes`, `postgres`).
 - **Service bundle**: a combination of integrations with defaults, which developers pick by name. It can require approval.
 - **Request**: a developer's order for one application and its projects; it expands into idempotent, resumable steps.
 - **Application**: the name projects are grouped under (a group in GitLab, an organisation in Gitea). It has no members.
@@ -98,7 +98,7 @@ will be published to `ghcr.io` with each release ([docs/releasing.md](docs/relea
 ```bash
 make test          # Go and web unit tests
 make itest-app     # the whole application on a disposable PostgreSQL (needs Docker)
-make itest         # all integration tests; Kubernetes and Harbor are skipped unless you provide them (CONTRIBUTING.md)
+make itest         # all integration tests; Kubernetes is skipped unless you provide a cluster (CONTRIBUTING.md)
 make lint          # go vet and gofmt
 ./bin/plinth genkey    # create a PLINTH_MASTER_KEY
 ```
@@ -110,7 +110,7 @@ cmd/plinth/             the server
 cmd/plinth-demo/        the demo (simulated systems)
 internal/api/           REST API
 internal/auth/          passwords, sessions, OpenID Connect verification across providers
-internal/provider/      the driver interfaces and their implementations (gitea, gitlab, harbor, acr, kubernetes, postgres)
+internal/provider/      the driver interfaces and their implementations (gitea, gitlab, acr, kubernetes, postgres)
 internal/onboarding/    what a request expands into
 internal/orchestrator/  the step runner: retry, resume, redaction of credentials
 internal/store/         PostgreSQL access and migrations
