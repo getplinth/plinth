@@ -107,7 +107,7 @@ function Editor({ existing, integrations, onDone, onCancel }: { existing?: Bluep
         <Field id="bp-reg" label="Container registry" optional>{select('bp-reg', 'registry', f.registry, (v) => setF({ ...f, registry: v }), true)}</Field>
       </div>
       <div className="grid gap-x-3.5 sm:grid-cols-[repeat(auto-fit,minmax(210px,1fr))]">
-        <Field id="bp-parent" label="Git organization or group" optional hint="Where team groups are created. Some Git hosts ignore this.">
+        <Field id="bp-parent" label="Git organization or group" optional hint="Where application groups are created. Some Git hosts ignore this.">
           <Input id="bp-parent" type="text" value={f.git_parent} onChange={(e) => setF({ ...f, git_parent: e.target.value })} placeholder="tenants" />
         </Field>
         <Field id="bp-tpl" label="Template repository" optional hint="Copied into every new repository, as owner/name.">

@@ -41,7 +41,7 @@ var (
 type ErrNamespaceTaken struct{ Namespace string }
 
 func (e ErrNamespaceTaken) Error() string {
-	return fmt.Sprintf("the name %q is already used by a project of another tenant", e.Namespace)
+	return fmt.Sprintf("the name %q is already used by a project of another application", e.Namespace)
 }
 
 // ErrProjectExists means the team already has a project of this name, held by a
@@ -49,7 +49,7 @@ func (e ErrNamespaceTaken) Error() string {
 type ErrProjectExists struct{ Tenant, Project string }
 
 func (e ErrProjectExists) Error() string {
-	return fmt.Sprintf("project %q already exists in team %q: choose another name, or retry its earlier request if that failed", e.Project, e.Tenant)
+	return fmt.Sprintf("project %q already exists in application %q: choose another name, or retry its earlier request if that failed", e.Project, e.Tenant)
 }
 
 // Store is the database handle.

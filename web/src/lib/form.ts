@@ -52,7 +52,7 @@ export function validate(f: NewRequestForm): FormErrors {
   if (!f.blueprint) errors.blueprint = 'Choose a service bundle.'
 
   const tenant = normalize(f.tenant)
-  if (!f.tenant.trim()) errors.tenant = 'Enter a team name.'
+  if (!f.tenant.trim()) errors.tenant = 'Enter an application name.'
   else if (!isDnsLabel(tenant)) errors.tenant = LETTERS
 
   const developer = f.developerEmail?.trim()

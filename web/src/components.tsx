@@ -160,13 +160,13 @@ export function ConfirmButton({ label, confirmLabel, onConfirm, disabled }: { la
   )
 }
 
-/** Every step of a request as stacked courses, grouped by team and project. */
+/** Every step of a request as stacked courses, grouped by application and project. */
 export function Courses({ rec }: { rec: RequestRecord }) {
   const sections = buildSections(rec)
   return (
     <div aria-live="polite">
       {sections.map((s) => (
-        <section className="team" key={s.title} aria-label={s.project ? `Project ${s.title}` : 'Team'}>
+        <section className="team" key={s.title} aria-label={s.project ? `Project ${s.title}` : 'Application'}>
           <div className="team-head">
             <h2>{s.title}</h2>
             {s.project && <span className="font-mono text-[0.86em] text-muted-foreground">{rec.tenant}-{s.project}</span>}

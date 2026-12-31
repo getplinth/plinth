@@ -15,7 +15,7 @@ export interface Field {
 const adopt: Field = {
   key: 'adopt_existing',
   label: 'Take over existing objects',
-  help: 'Type true once when migrating teams that were set up before Plinth. Leave empty otherwise.',
+  help: 'Type true once when migrating applications that were set up before Plinth. Leave empty otherwise.',
   placeholder: 'true',
 }
 

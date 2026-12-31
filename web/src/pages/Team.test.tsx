@@ -27,8 +27,8 @@ const open = (path: string) =>
   render(
     <MemoryRouter initialEntries={[path]}>
       <Routes>
-        <Route path="/teams" element={<TeamsPage />} />
-        <Route path="/teams/:name" element={<TeamPage />} />
+        <Route path="/applications" element={<TeamsPage />} />
+        <Route path="/applications/:name" element={<TeamPage />} />
       </Routes>
     </MemoryRouter>,
   )
@@ -41,7 +41,7 @@ beforeEach(() => {
 
 describe('teams', () => {
   it('lists teams with their projects, without people or roles', async () => {
-    open('/teams')
+    open('/applications')
     expect(await screen.findByRole('link', { name: 'payments' })).toBeInTheDocument()
     expect(screen.getByText('checkout')).toBeInTheDocument()
     expect(screen.queryByText(/your role|people/i)).not.toBeInTheDocument()
@@ -50,20 +50,20 @@ describe('teams', () => {
 
   it('lets an administrator list every team', async () => {
     me = { ...me, role: 'admin' }
-    open('/teams')
-    await userEvent.click(await screen.findByRole('checkbox', { name: 'Show every team' }))
+    open('/applications')
+    await userEvent.click(await screen.findByRole('checkbox', { name: 'Show every application' }))
     expect(calls).toContain('/tenants?all=true')
   })
 
   it('shows a team as its projects, with nobody to manage', async () => {
-    open('/teams/payments')
+    open('/applications/payments')
     expect(await screen.findByRole('heading', { name: 'payments' })).toBeInTheDocument()
     expect(screen.getByText('checkout')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /add|remove|leave/i })).not.toBeInTheDocument()
   })
 
   it('says when a team cannot be opened', async () => {
-    open('/teams/secret')
-    expect(await screen.findByText('This team could not be opened.')).toBeInTheDocument()
+    open('/applications/secret')
+    expect(await screen.findByText('This application could not be opened.')).toBeInTheDocument()
   })
 })

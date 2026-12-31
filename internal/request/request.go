@@ -81,9 +81,9 @@ func (r Request) Validate(opt Options) error {
 
 	tenant := naming.Normalize(r.Tenant)
 	if tenant == "" {
-		add("tenant is required")
+		add("application name is required")
 	} else if !naming.IsDNSLabel(tenant) { // stricter: tenant becomes part of a namespace name
-		add("tenant %q must be a valid DNS label after normalization (got %q)", r.Tenant, tenant)
+		add("application name %q must be a valid DNS label after normalization (got %q)", r.Tenant, tenant)
 	}
 	if len(r.Projects) == 0 {
 		add("at least one project is required")

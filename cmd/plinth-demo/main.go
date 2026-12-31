@@ -164,7 +164,7 @@ func run(log *slog.Logger) error {
 		"  Sign in as Alice or Bob to request a project, or as Root or Ada to administer.\n"+
 		"%s"+
 		"  Try    the \"regulated\" service bundle waits for an administrator other than the requester.\n"+
-		"  Tip    a tenant name containing \"fail\" fails once so you can try Retry.\n"+
+		"  Tip    an application name containing \"fail\" fails once so you can try Retry.\n"+
 		"%s\n"+
 		"Press Ctrl+C to stop.\n\n", appAddr, adminNote, mailNote)
 	if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {

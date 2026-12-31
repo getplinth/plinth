@@ -20,7 +20,7 @@ export function RequestsPage() {
   const me = useMe()
   const [everyone, setEveryone] = useState(false)
   const [params, setParams] = useSearchParams()
-  const team = params.get('team') ?? ''
+  const team = params.get('application') ?? ''
   const { data: all, error, loading } = useLoad(
     (signal) => api<RequestRecord[]>(`/requests${everyone ? '?all=true' : ''}`, { signal }),
     [everyone],
@@ -35,7 +35,7 @@ export function RequestsPage() {
         <div>
           <h1>Requests</h1>
           <p className={pageSub}>
-            {team ? <>Requests of the team <b>{team}</b>. <Button variant="ghost" size="sm" onClick={() => setParams({})}>Show all</Button></> : everyone ? 'Every request on this platform.' : 'Your requests and those of your teams.'}
+            {team ? <>Requests of the application <b>{team}</b>. <Button variant="ghost" size="sm" onClick={() => setParams({})}>Show all</Button></> : everyone ? 'Every request on this platform.' : 'Your requests and those of your applications.'}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -74,7 +74,7 @@ export function RequestsPage() {
             <TableHeader className={stacked.header}>
               <TableRow>
                 <TableHead scope="col" className={stacked.head}>Progress</TableHead>
-                <TableHead scope="col" className={stacked.head}>Team and projects</TableHead>
+                <TableHead scope="col" className={stacked.head}>Application and projects</TableHead>
                 <TableHead scope="col" className={stacked.head}>Service bundle</TableHead>
                 <TableHead scope="col" className={stacked.head}>Submitted</TableHead>
               </TableRow>
@@ -93,7 +93,7 @@ export function RequestsPage() {
                         </div>
                       </div>
                     </TableCell>
-                    <TableCell className={stacked.cell} data-label="Team and projects">
+                    <TableCell className={stacked.cell} data-label="Application and projects">
                       <Link className={titleLink} to={`/requests/${r.id}`}>{r.tenant}</Link>
                       <div className={sub}>{listProjects(r.payload.projects.map((x) => x.name))}{r.requested_by !== me.email && !everyone ? ` · by ${r.requested_by}` : ''}{r.developer_email && !everyone ? ` · for ${r.developer_email}` : ''}</div>
                     </TableCell>

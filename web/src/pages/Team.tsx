@@ -10,12 +10,12 @@ export function TeamPage() {
   const { name = '' } = useParams()
   const { data: team, error, loading } = useLoad((s) => api<Team>(`/tenants/${name}`, { signal: s }), [name])
 
-  if (loading && !team) return <p className="text-muted-foreground" role="status">Loading team…</p>
+  if (loading && !team) return <p className="text-muted-foreground" role="status">Loading application…</p>
   if (error && !team) {
     return (
       <>
-        <Link className="mb-2.5 inline-block text-[0.9rem] text-muted-foreground" to="/teams">← Teams</Link>
-        <Banner title="This team could not be opened.">{' '}It may not exist, or you may have no request in it. {error}</Banner>
+        <Link className="mb-2.5 inline-block text-[0.9rem] text-muted-foreground" to="/applications">← Applications</Link>
+        <Banner title="This application could not be opened.">{' '}It may not exist, or you may have no request in it. {error}</Banner>
       </>
     )
   }
@@ -23,7 +23,7 @@ export function TeamPage() {
 
   return (
     <>
-      <Link className="mb-2.5 inline-block text-[0.9rem] text-muted-foreground" to="/teams">← Teams</Link>
+      <Link className="mb-2.5 inline-block text-[0.9rem] text-muted-foreground" to="/applications">← Applications</Link>
       <div className={pageHead}>
         <div>
           <h1>{team.name}</h1>
@@ -32,7 +32,7 @@ export function TeamPage() {
           </p>
         </div>
         <Button asChild variant="outline">
-          <Link className="no-underline" to={`/?team=${team.name}`}>See this team&rsquo;s requests</Link>
+          <Link className="no-underline" to={`/?application=${team.name}`}>See this application&rsquo;s requests</Link>
         </Button>
       </div>
 

@@ -63,7 +63,7 @@ export function Layout() {
         <nav id="menu" className={`${open ? 'block' : 'hidden'} px-3 pb-4 lg:block`} aria-label="Main">
           <Item to="/" icon={List} label="Requests" end />
           <Item to="/new" icon={Plus} label="New request" />
-          <Item to="/teams" icon={Users} label="Teams" />
+          <Item to="/applications" icon={Users} label="Applications" />
           {approver && (
             <>
               <Group>Operate</Group>

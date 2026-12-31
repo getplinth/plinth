@@ -1649,7 +1649,7 @@ func TestReleaseNames(t *testing.T) {
 		e.waitStatus(alice, done, "succeeded")
 		for _, blueprint := range []string{"open", "other"} {
 			_, raw := e.expect(409, alice, "POST", "/api/v1/requests", `{"blueprint":"`+blueprint+`","tenant":"rel-twice","projects":[{"name":"api"},{"name":"Front"}]}`)
-			if !strings.Contains(raw, "already exists in team") {
+			if !strings.Contains(raw, "already exists in application") {
 				t.Errorf("unexpected message: %s", raw)
 			}
 		}

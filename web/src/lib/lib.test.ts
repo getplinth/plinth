@@ -121,16 +121,16 @@ const record = (over: Partial<RequestRecord> = {}): RequestRecord => ({
 
 describe('steps', () => {
   it('describes keys in words', () => {
-    expect(describeStep('git/group').label).toBe('Team group')
+    expect(describeStep('git/group').label).toBe('Application group')
     expect(describeStep('cluster/shop/dev')).toMatchObject({ label: 'Namespace', project: 'shop', env: 'dev' })
     expect(describeStep('database/shop/dev')).toMatchObject({ label: 'Database', project: 'shop', env: 'dev' })
     expect(describeStep('registry/credential/shop')).toMatchObject({ label: 'Registry access', project: 'shop' })
     expect(describeStep('something/odd').label).toBe('something/odd')
   })
 
-  it('groups into a team section and one per project, in plan order', () => {
+  it('groups into an application section and one per project, in plan order', () => {
     const s = buildSections(record())
-    expect(s.map((x) => x.title)).toEqual(['Team', 'shop', 'blog'])
+    expect(s.map((x) => x.title)).toEqual(['Application', 'shop', 'blog'])
     expect(s[1]?.steps.map((x) => x.label)).toEqual(['Repository', 'Repository variables', 'Registry project', 'Namespace', 'Namespace', 'Registry access', 'Database'])
     expect(s[1]?.steps[3]?.env).toBe('dev')
   })

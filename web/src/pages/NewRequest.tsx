@@ -93,7 +93,7 @@ export function NewRequestPage() {
         {/* Not clipped, so that the service bundle's details can hang below the card. */}
         <Card className="mb-4 overflow-visible">
           <CardHeader>
-            <CardTitle role="heading" aria-level={2}>Team</CardTitle>
+            <CardTitle role="heading" aria-level={2}>Application</CardTitle>
           </CardHeader>
           <CardContent>
           <div className={pair}>
@@ -108,7 +108,7 @@ export function NewRequestPage() {
                 {bp && <BundleInfo key={bp.name} bundle={bp} />}
               </div>
             </Field>
-            <Field id="tenant" label="Team name" error={shown.tenant} hint={myTeam ? 'You have requested for this team before. The project is added to it.' : 'Lowercase letters, numbers and dashes. A new name creates the team.'}>
+            <Field id="tenant" label="Application name" error={shown.tenant} hint={myTeam ? 'You have requested for this application before. The project is added to it.' : 'Lowercase letters, numbers and dashes. A new name creates the application.'}>
               <Input id="tenant" type="text" list="my-teams" autoComplete="off" value={form.tenant} onChange={(e) => setForm({ ...form, tenant: e.target.value })} placeholder="payments" {...describe('tenant', shown.tenant, 'x')} />
               <datalist id="my-teams">{teams.data?.map((t) => <option key={t.name} value={t.name} />)}</datalist>
             </Field>
