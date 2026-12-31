@@ -19,8 +19,8 @@ namespace (with RBAC, quota and network isolation) and database, delivers the cr
   account). Product-neutral interfaces for Git hosts, registries, clusters and databases.
 - **REST API and web interface**: integrations and blueprints (admin), requests with live progress, retry, audit log.
 - **Approval** for sensitive blueprints, with four-eyes: nobody approves their own request.
-- **Teams** with owners and members, invitations for people who have not signed in yet (claimed only by an e-mail address the
-  identity provider verified), and a team name that cannot be used by two teams.
+- **Teams** as the name projects are grouped under, with no members: people see the requests they made and those made for
+  them (matched by a verified e-mail address), and a team cannot have the same project twice.
 - **Quota tiers** that administrators manage, validated so the cluster never receives a tier it would refuse.
 - **Releasing the names** of a failed request, with a record of what was left behind.
 - **Notifications** by e-mail (SMTP, STARTTLS verified) and webhook (signed), queued in the database with the change they

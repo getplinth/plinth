@@ -26,7 +26,7 @@ Plinth is a single binary: REST API plus background workers, backed by PostgreSQ
 | `PLINTH_WEBHOOK_URL` | no | receives every notification as JSON; must be `https` |
 | `PLINTH_WEBHOOK_SECRET` | no | signs webhook requests, see [Notifications](#notifications) |
 | `PLINTH_NOTIFY_ALLOW_INSECURE` | no | `true` allows an `http` webhook or public address and unencrypted mail, for local testing only |
-| `PLINTH_TRUST_UNVERIFIED_EMAIL` | no | `true` accepts e-mail addresses the provider did not mark `email_verified`, for team invitations and add-by-email. Off by default; see Teams |
+| `PLINTH_TRUST_UNVERIFIED_EMAIL` | no | `true` accepts e-mail addresses the provider did not mark `email_verified`, when matching a developer to the requests made for them. Off by default; see Teams |
 
 All configuration problems are reported together at startup, and secrets are never printed.
 
@@ -53,7 +53,7 @@ Every call except health, version, `GET /config` and `POST /auth/login` needs `A
 |---|---|---|
 | `admin` (Platform Admin) | a password account with the role, or a member of the provider's administrator group | manage integrations and service bundles, users and sign-in, read the audit log, see and retry anyone's requests |
 | `engineer` (Platform Engineer) | a password account with the role, or a member of the provider's engineer group (if one is set) | submit requests for any team, on behalf of a developer with `developer_email`; see and retry anyone's requests; approve, reject and give up requests. No administration |
-| `user` (Developer) | everyone else | list service bundles (as a summary), submit requests, see and retry **their own** requests |
+| `user` (Developer) | everyone else | list service bundles (as a summary), submit requests, see and retry **their own** requests and those made for them |
 
 For identity providers the role is refreshed from the token on every call, so removing someone from the administrator or engineer group takes effect at once. For password accounts an administrator sets it.
 
@@ -105,16 +105,13 @@ Any OpenID Connect provider works (Keycloak, Microsoft Entra ID, Okta, Auth0, Go
 | `GET /api/v1/quota-tiers` | user | available tiers |
 | `PUT /api/v1/quota-tiers/{name}` | admin | create (`201`) or replace (`200`) a tier; every problem is listed at once (`422`) |
 | `DELETE /api/v1/quota-tiers/{name}` | admin | delete a tier (`204`); refused (`409`) for `bronze`, the default, and while unfinished requests name the tier |
-| `POST /api/v1/requests` | user | submit `{blueprint, tenant, projects[]}`; returns `202` and the request. An engineer may add `developer_email`: that person joins the team (owner if it has none yet), or is invited if they have no account. The request then carries `developer_email`, and its approved, rejected, succeeded and failed notifications go to that address too. A project with `skip_template: true` gets an empty repository: no template files, no extra branches. A project the team already has is refused (`409`), see *A project is requested once* |
-| `GET /api/v1/requests`, `GET /{id}` | user | your requests and your teams' (`?all=true` for admins and engineers; `?status=awaiting_approval` filters); status, per-step state, outputs, and the decision |
-| `GET /api/v1/tenants`, `GET /{name}` | user | teams you belong to (`?all=true` for admins), and one team with its members and projects |
-| `POST /api/v1/tenants/{name}/members` | owner, admin | add a person by e-mail (`email`, `role`): `201` and the member if they have an account, `202` and an invitation if not |
-| `DELETE /api/v1/tenants/{name}/invitations/{id}` | owner, admin | revoke an open invitation (`204`) |
-| `PUT`, `DELETE /api/v1/tenants/{name}/members/{user}` | owner, admin (anyone can DELETE themselves) | change a role / remove or leave |
-| `POST /api/v1/requests/{id}/retry` | owner or admin | re-queue a failed request; finished steps are not repeated |
+| `POST /api/v1/requests` | user | submit `{blueprint, tenant, projects[]}`; returns `202` and the request. An engineer may add `developer_email`: that person can see, retry and withdraw the request. The request then carries `developer_email`, and its approved, rejected, succeeded and failed notifications go to that address too. A project with `skip_template: true` gets an empty repository: no template files, no extra branches. A project the team already has is refused (`409`), see *A project is requested once* |
+| `GET /api/v1/requests`, `GET /{id}` | user | your requests and those made for you (`?all=true` for admins and engineers; `?status=awaiting_approval` filters); status, per-step state, outputs, and the decision |
+| `GET /api/v1/tenants`, `GET /{name}` | user | teams you have a request in (`?all=true` for admins), and one team with its projects |
+| `POST /api/v1/requests/{id}/retry` | requester, developer, admin or engineer | re-queue a failed request; finished steps are not repeated |
 | `POST /api/v1/requests/{id}/approve` | admin or engineer, never the requester | release a request that is awaiting approval (optional `note`) |
 | `POST /api/v1/requests/{id}/reject` | admin or engineer | refuse it; a `note` of at least 3 characters is required |
-| `POST /api/v1/requests/{id}/cancel` | owner or admin | withdraw a request that is awaiting approval |
+| `POST /api/v1/requests/{id}/cancel` | requester, developer or admin | withdraw a request that is awaiting approval |
 | `POST /api/v1/requests/{id}/release` | admin or engineer | give up a failed request and free its names; a `note` of at least 3 characters is required. Nothing it created is removed |
 | `GET /api/v1/notifications` | admin | which channels are on and the latest notifications with their state (`waiting`, `sent`, `failed`) and reason |
 | `POST /api/v1/notifications/test` | admin | queue a test message to every channel; the e-mail goes to you (`202`; `409` when no channel is configured) |
@@ -159,29 +156,24 @@ If a failed request will never be fixed, an administrator or platform engineer c
 
 ## Teams
 
-A team (tenant) has **owners** and **members**. The first request for a new team name creates it and makes the requester its owner; after that, only people in the team can request for it.
+A team (tenant) is a **name that projects are grouped under**. It has no members. The first request for a new name creates it, and **anyone signed in may request under any name**.
 
-| | administrator | owner | member | everyone else |
-|---|---|---|---|---|
-| See the team, its people and projects | yes | yes | yes | no (404, as if it did not exist) |
-| Request projects for the team | yes | yes | yes | no (403, "ask one of its owners to add you") |
-| See the team's requests | yes | yes | yes | no (404) |
-| Retry a failed request | yes | yes | yes | no |
-| Withdraw a waiting request | yes | yes | only their own | no |
-| Add, remove, change roles | yes | yes | no (403); can **leave** | no |
-| Approve a request | yes (not their own) | no | no | no |
+What a person may do follows from the request. The *developer* is the person a platform engineer named on it.
 
-Platform engineers can also approve (not their own), reject and give up requests, whatever their place in the team.
+| | requester | developer | engineer | administrator | everyone else |
+|---|---|---|---|---|---|
+| See the request | yes | yes | yes | yes | no (404) |
+| Retry it when failed | yes | yes | yes | yes | no |
+| Withdraw it while it waits | yes | yes | no | yes | no |
+| Approve it | no | no | yes (not their own) | yes (not their own) | no |
+
+A team and its project names are shown to those with a request in it, and to administrators; to others it does not exist (404).
+
+- **Anyone can add a project under an existing name.** A project that already exists is refused (see *A project is requested once*), but nothing stops a new one. Use a service bundle that requires approval where that matters.
+- **E-mail must be verified.** A developer is matched by e-mail address, without regard to case, only when the identity provider says it verified it (`email_verified`), or an administrator set it on a password account. Otherwise anyone able to register someone else's address at a permissive provider could see their requests. If your provider only allows addresses it controls but omits the claim, set `PLINTH_TRUST_UNVERIFIED_EMAIL=true` (Helm: `config.oidc.trustUnverifiedEmail`); Plinth logs a warning at startup when it is on.
+- **Upgrading** removes the member and invitation lists of earlier versions for good (migration `0011`). People keep seeing the requests they made themselves or that were made for them.
 
 In GitLab a team is a group, and in Gitea an organization. Plinth marks the ones it creates with `managed-by-plinth` in their description, and **uses only marked ones**: if one with the team's name already exists without the mark, the request fails at its first step, so that nobody can add projects to someone else's group by typing its name. To let Plinth use a group you made yourself, add `managed-by-plinth` to its description and retry the request. This includes groups made by earlier versions of Plinth. The `adopt_existing` setting does not apply to groups.
-
-- **Adding people.** By e-mail address, compared without regard to case. Someone who already has an account is added at once (`201`). Someone who has never signed in gets an **invitation** (`202`): they join, with the invited role, the first time they sign in with that address. With [e-mail notifications](#notifications) on, the invitation is mailed to them; otherwise the owner has to tell them. If two accounts share one address it refuses (409) rather than guess.
-- **Invitations.** Open for 30 days, at most 50 per team, one per address (inviting again renews it and can change the role). Only owners and administrators see them. They can be revoked, and an expired one grants nothing.
-- **E-mail must be verified.** An address only counts when the identity provider says it verified it (`email_verified`). Otherwise anyone able to register an account with someone else's address at a permissive provider could claim their invitation. An unverified account is never matched by e-mail, so adding it creates an invitation instead; it joins once the provider verifies the address. If your provider only allows addresses it controls but omits the claim, set `PLINTH_TRUST_UNVERIFIED_EMAIL=true` (Helm: `config.oidc.trustUnverifiedEmail`); Plinth logs a warning at startup when it is on. Accounts that existed before invitations count as unverified until their next sign-in.
-- **A team always keeps an owner.** The last owner cannot be demoted, removed, or leave (409), not even by an administrator. Two owners removing each other at the same moment still leave one: changes lock the team.
-- **Leaving.** Ends access to the team and its requests. What you requested yourself stays visible to you, but you cannot retry or withdraw it any more.
-- **Everything is audited**: `tenant.create`, `tenant.member.add`, `.role`, `.remove`, `.leave`, `tenant.invitation.create`, `.accept`, `.revoke`, with the e-mail addresses and roles involved.
-- Existing teams keep their owner when upgrading (migration `0003`).
 
 ## Quota tiers
 
@@ -217,7 +209,7 @@ Plinth can tell people what happened by **e-mail** and to a **webhook**. Both ar
 
 ```mermaid
 flowchart LR
-  E["Something happens<br/>invitation, approval,<br/>request finished"] --> T["Same database transaction:<br/>change + queued notification"]
+  E["Something happens<br/>approval,<br/>request finished"] --> T["Same database transaction:<br/>change + queued notification"]
   T --> Q[("notification_outbox")]
   Q --> D1["Dispatcher<br/>(replica 1)"]
   Q --> D2["Dispatcher<br/>(replica 2)"]
@@ -231,7 +223,6 @@ flowchart LR
 
 | Event | E-mail goes to | Webhook |
 |---|---|---|
-| `invitation.created` | the invited address | yes |
 | `request.awaiting_approval` | every administrator and platform engineer except the requester | yes |
 | `request.approved`, `request.rejected` | the requester (a rejection carries the reason) | yes |
 | `request.succeeded`, `request.failed` | the requester (a failure names the step that stopped) | yes |
@@ -240,7 +231,7 @@ flowchart LR
 - **Nothing is lost, nothing is invented.** A notification is written in the same transaction as the change it reports, so a crash cannot drop it and a rolled-back change sends nothing. Dispatchers on any replica pick queued items up with a lease, so each is delivered by one at a time, and one whose dispatcher died is taken over. Delivery is *at least once*: a crash between sending and recording repeats it, so webhook receivers should deduplicate on `X-Plinth-Delivery`.
 - **Retries.** A temporary failure (network error, mail server 4xx, webhook 5xx, 408 or 429) is retried after 30 s, doubling up to an hour, at most 8 times. A refusal for good (mail server 5xx such as an unknown mailbox, webhook 4xx or a redirect) is not retried. Items that gave up stay visible, with the reason, in the *Notifications* page (`GET /notifications`) for 30 days; sent ones are removed after 7.
 - **What messages contain.** Who did what, the team, the projects and a link, plus a rejection reason. Never credentials, error text or anything a step produced: credentials are shown once on the request page. Text that came from people is stripped of line breaks, so a name cannot add mail headers.
-- **E-mail.** Plain UTF-8 text. `starttls` (default) refuses to send, and never sends the password, unless the server offers STARTTLS and its certificate is valid for the host; `tls` connects encrypted from the start; `none` needs `PLINTH_NOTIFY_ALLOW_INSECURE=true`. Messages are marked `Auto-Submitted: auto-generated`. A team owner can make Plinth mail an invitation to any address, limited to 50 open invitations per team, with a fixed text that names the inviter.
+- **E-mail.** Plain UTF-8 text. `starttls` (default) refuses to send, and never sends the password, unless the server offers STARTTLS and its certificate is valid for the host; `tls` connects encrypted from the start; `none` needs `PLINTH_NOTIFY_ALLOW_INSECURE=true`. Messages are marked `Auto-Submitted: auto-generated`.
 - **Webhook.** `POST` of `{"id", "type", "time", "text", "data"}`; `text` is one line, so Slack-style incoming webhooks show something readable. With `PLINTH_WEBHOOK_SECRET`, each request has `X-Plinth-Timestamp` (unix seconds) and `X-Plinth-Signature: sha256=<hex>`, the HMAC-SHA256 of `<timestamp>.<body>`: verify it and reject old timestamps. Redirects are not followed, since that would send the signed body somewhere else. The address is administrator configuration, never user input, and is treated as a secret (it is not printed or logged).
 - **Trying it.** The *Notifications* page and `POST /notifications/test` send a test message to every channel. `make demo` starts a local Mailpit, so the demo's e-mails can be read at <http://127.0.0.1:8025>.
 - Audited: `notifications.test`.
@@ -251,7 +242,7 @@ Sign-in is audited too: `auth.login`, `auth.lockout`, `auth.password_change`, `a
 
 - **Credentials of external systems** are envelope-encrypted (a per-record key, wrapped by the master key, bound to the row). They are decrypted only by workers and the validate endpoint, and never returned: the API shows key *names* only. A ciphertext copied to another row does not decrypt.
 - **Credentials created for projects** (registry, database) are never stored. They go straight to their destinations; the request state, API responses and audit log contain none. Tests scan the database for them.
-- **Teams.** Only members of a team (and administrators) can request projects for it, so nobody can add projects to another team's name. See *Teams* above.
+- **Teams.** A team is a grouping name, not a permission: anyone signed in can request under it. Approval is the check on who adds what. See *Teams* above.
 - **Name collisions.** Derived names (namespace, registry project) are globally unique; tenant `a-b` + project `c` and tenant `a` + project `b-c` would collide, so the second is refused (409) before anything is provisioned.
 - **Other people's requests** return 404, not 403, so their existence is not revealed.
 - Strict JSON (unknown fields rejected), 1 MiB body limit, per-user rate limit on submit and retry (burst 5, 10 per minute), `no-store` and restrictive headers on all responses, and request logs that never contain tokens, bodies or query strings.
@@ -285,7 +276,7 @@ The server also serves the web app for every non-API path; see [ui.md](ui.md). P
 
 ## Not built yet
 
-Notifications to other channels (chat apps with their own formats, SMS), per-person preferences and digests, and e-mail to team members about their team's requests.
+Notifications to other channels (chat apps with their own formats, SMS), and per-person preferences and digests.
 
 ## Tests
 

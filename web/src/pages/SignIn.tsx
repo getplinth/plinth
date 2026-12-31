@@ -92,7 +92,7 @@ function Editor({ existing, onDone, onCancel }: { existing?: OidcProvider; onDon
         </Field>
       </div>
       <CheckRow id="p-trust" checked={f.trust_unverified_email} onChange={(on) => set('trust_unverified_email', on)} title="Trust e-mail addresses this provider did not verify">
-        Only if people cannot choose an address they do not own (a company directory). Team invitations are claimed by e-mail address.
+        Only if people cannot choose an address they do not own (a company directory). Requests made for a developer are matched by e-mail address.
       </CheckRow>
       <CheckRow id="p-enabled" checked={f.enabled} onChange={(on) => set('enabled', on)} title="Offer it on the sign-in page" />
       <div className="flex flex-wrap items-center gap-2">

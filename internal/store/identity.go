@@ -65,9 +65,8 @@ func scanLocal(row pgx.Row) (LocalAccount, error) {
 }
 
 // CreateLocalAccount adds a password account. The hash comes from the auth
-// package. With an e-mail address the administrator vouches for it, so team
-// invitations waiting for it are claimed at once; without one the username
-// stands in and is never matched against invitations.
+// package. With an e-mail address the administrator vouches for it; without one
+// the username stands in and counts as unverified.
 func (s *Store) CreateLocalAccount(ctx context.Context, username, email, role, hash string, mustChange bool) (LocalAccount, error) {
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {
@@ -80,11 +79,6 @@ func (s *Store) CreateLocalAccount(ctx context.Context, username, email, role, h
 	}
 	if err := tx.Commit(ctx); err != nil {
 		return a, err
-	}
-	if email = strings.ToLower(strings.TrimSpace(email)); strings.Contains(email, "@") {
-		if err := s.claimInvitations(ctx, User{ID: a.UserID, Email: email, Role: role}); err != nil {
-			return a, err
-		}
 	}
 	return a, nil
 }
@@ -259,18 +253,11 @@ func (s *Store) UpdateLocalAccount(ctx context.Context, userID string, p LocalAc
 	if err := tx.Commit(ctx); err != nil {
 		return out, err
 	}
-	if p.Email != nil && strings.Contains(out.Email, "@") && verifiedEmail(out) {
-		if err := s.claimInvitations(ctx, User{ID: out.UserID, Email: out.Email, Role: out.Role}); err != nil {
-			return out, err
-		}
-	}
 	return out, nil
 }
 
-func verifiedEmail(a LocalAccount) bool { return a.Email != a.Username }
-
 // DeleteLocalAccount removes an account that never did anything. One with
-// history (requests, team membership records) cannot be deleted: disable it.
+// history (requests) cannot be deleted: disable it.
 func (s *Store) DeleteLocalAccount(ctx context.Context, userID string, anotherWay bool) error {
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {

@@ -337,7 +337,7 @@ print(json.dumps(bp))')"
       fi
     fi
   done
-  # Two developers with passwords of their own, so teams, approvals and invitations can be tried at once.
+  # Two developers with passwords of their own, so teams and approvals can be tried at once.
   secret USER_PASSWORD 20; load
   local u
   for u in alice bob; do
@@ -417,7 +417,7 @@ cmd_status() {
   echo
   echo "Plinth      $PLINTH_URL   ($ps)"
   row "admin" "admin / ${ADMIN_PASSWORD:-?}"
-  row "users" "alice, bob / ${USER_PASSWORD:-?}   (password accounts; a team to try: request as alice, invite bob)"
+  row "users" "alice, bob / ${USER_PASSWORD:-?}   (password accounts)"
   if [ "${WANT_KEYCLOAK:-0}" = 1 ]; then
     echo "Keycloak    http://127.0.0.1:$STACK_KEYCLOAK_PORT   ($(state_of "$KC"))"
     row "sign in" "'Continue with Keycloak': alice (user) and ada (administrator) / ${USER_PASSWORD:-?}"

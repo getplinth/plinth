@@ -30,8 +30,7 @@ type User struct {
 }
 
 // UpsertUser records a login and refreshes the role and the e-mail address
-// (with whether the provider verified it) from the token. When the address can
-// be trusted, any team invitations waiting for it are claimed.
+// (with whether the provider verified it) from the token.
 func (s *Store) UpsertUser(ctx context.Context, sub, email string, emailVerified bool, role string) (User, error) {
 	var u User
 	// An identity provider chooses the subject it sends. Password accounts are
@@ -46,11 +45,6 @@ func (s *Store) UpsertUser(ctx context.Context, sub, email string, emailVerified
 	u.AuthSource = "oidc"
 	if err != nil {
 		return u, mapErr(err)
-	}
-	if (emailVerified || s.trustUnverifiedEmail.Load()) && strings.Contains(email, "@") {
-		if err := s.claimInvitations(ctx, u); err != nil {
-			return u, err
-		}
 	}
 	return u, nil
 }
@@ -126,20 +120,14 @@ type Submit struct {
 	Blueprint string
 	UserID    string
 	UserEmail string
-	// AnyTeam: administrators and platform engineers may request for a team
-	// they are not in.
-	AnyTeam bool
 	// Developer is the e-mail address of the person the request is for, when
-	// that is not the requester. They join the team, or are invited to it.
+	// that is not the requester.
 	Developer string
 	Req       request.Request
 }
 
-// SubmitRequest stores a request after checking tenant ownership and
-// reserving the derived names, atomically:
-//   - the first request for a tenant makes the requester its owner;
-//   - later requests need a team member, or AnyTeam (ErrNotMember);
-//   - with a Developer named, they join the team instead of the requester;
+// SubmitRequest stores a request and reserves the derived names, atomically:
+//   - anyone may request under any tenant name; a new name creates the tenant;
 //   - a project whose derived name belongs to another tenant is refused with
 //     ErrNamespaceTaken (for example tenant "a-b"/project "c" vs "a"/"b-c");
 //   - a project the tenant already has is refused with ErrProjectExists,
@@ -166,34 +154,17 @@ func (s *Store) SubmitRequest(ctx context.Context, p Submit) (RequestRecord, err
 	err = tx.QueryRow(ctx, `SELECT id FROM tenants WHERE name = $1 FOR UPDATE`, tenant).Scan(&tenantID)
 	switch {
 	case errors.Is(err, pgx.ErrNoRows):
-		// The first request for a team creates it and makes the requester its owner.
+		// The first request for a team creates it.
 		if err := tx.QueryRow(ctx, `INSERT INTO tenants (name, owner_id) VALUES ($1, $2) RETURNING id`, tenant, p.UserID).Scan(&tenantID); err != nil {
 			return RequestRecord{}, mapErr(err) // a concurrent first request: conflict
-		}
-		if p.Developer == "" {
-			if _, err := tx.Exec(ctx, `INSERT INTO tenant_members (tenant_id, user_id, role, added_by) VALUES ($1, $2, 'owner', $2)`, tenantID, p.UserID); err != nil {
-				return RequestRecord{}, err
-			}
 		}
 		_ = audit(ctx, tx, p.UserEmail, "tenant.create", tenant, nil)
 	case err != nil:
 		return RequestRecord{}, err
-	default:
-		role, err := memberRole(ctx, tx, tenantID, p.UserID)
-		if err != nil {
-			return RequestRecord{}, err
-		}
-		if role == "" && !p.AnyTeam {
-			return RequestRecord{}, ErrNotMember
-		}
 	}
 
 	detail := map[string]any{"tenant": tenant, "blueprint": p.Blueprint, "projects": len(p.Req.Projects), "needs_approval": needsApproval}
 	if p.Developer != "" {
-		by := Actor{ID: p.UserID, Email: p.UserEmail}
-		if err := s.addDeveloper(ctx, tx, tenantID, tenant, by, p.Developer); err != nil {
-			return RequestRecord{}, err
-		}
 		detail["developer"] = strings.ToLower(p.Developer)
 	}
 
@@ -254,9 +225,9 @@ func (s *Store) ListRequests(ctx context.Context, userID, status string, limit i
 	q := requestSelect + ` WHERE true`
 	args := []any{limit}
 	if userID != "" {
-		args = append(args, userID)
-		// Their own requests (even after leaving a team) and everything in teams they belong to.
-		q += fmt.Sprintf(` AND (r.requested_by = $%[1]d OR r.tenant_id IN (SELECT tenant_id FROM tenant_members WHERE user_id = $%[1]d))`, len(args))
+		// Their own requests and those made for them.
+		args = append(args, userID, s.trustUnverifiedEmail.Load())
+		q += ` AND ` + involves(len(args)-1, len(args))
 	}
 	if status != "" {
 		args = append(args, status)
@@ -509,13 +480,14 @@ func (s *Store) DecideRequest(ctx context.Context, id string, d Decision) (Reque
 		}
 		next = StatusRejected
 	case DecisionCancel:
-		// The requester, an owner of the team, or an administrator.
+		// The requester, the developer it was made for, or an administrator.
 		if !d.ActorAdmin && requester != d.ActorID {
-			role, err := memberRole(ctx, tx, tenantID, d.ActorID)
-			if err != nil {
+			var theirs bool
+			if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM requests r WHERE r.id = $1 AND `+involves(2, 3)+`)`,
+				id, d.ActorID, s.trustUnverifiedEmail.Load()).Scan(&theirs); err != nil {
 				return RequestRecord{}, err
 			}
-			if role != RoleOwner {
+			if !theirs {
 				return RequestRecord{}, ErrForbidden
 			}
 		}

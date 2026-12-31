@@ -13,7 +13,6 @@ import (
 
 // Notification event types.
 const (
-	EventInvitation       = "invitation.created"
 	EventAwaitingApproval = "request.awaiting_approval"
 	EventApproved         = "request.approved"
 	EventRejected         = "request.rejected"

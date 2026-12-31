@@ -68,7 +68,7 @@ function CreateForm({ onDone, onCancel }: { onDone: (a: LocalAccount) => void; o
         <Field id="lu-name" label="Username" error={tried ? nameProblem : undefined}>
           <Input id="lu-name" type="text" autoComplete="off" autoCapitalize="none" spellCheck={false} value={username} onChange={(e) => setUsername(e.target.value)} />
         </Field>
-        <Field id="lu-email" label="E-mail address" optional hint="Team invitations for this address are accepted at once.">
+        <Field id="lu-email" label="E-mail address" optional hint="Requests made for this address are shown to this account.">
           <Input id="lu-email" type="text" inputMode="email" autoComplete="off" value={email} onChange={(e) => setEmail(e.target.value)} />
         </Field>
         <Field id="lu-role" label="Role">

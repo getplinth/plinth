@@ -32,7 +32,8 @@ type Identity struct {
 	// EmailVerified is true only when the token has an e-mail address AND the
 	// identity provider says it checked that the person owns it
 	// ("email_verified"). Anything that grants access by e-mail address (such as
-	// team invitations) must rely on this and not on Email alone.
+	// showing a developer the requests made for them) must rely on this and not
+	// on Email alone.
 	EmailVerified bool
 	Role          string
 }

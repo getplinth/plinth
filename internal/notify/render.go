@@ -1,4 +1,4 @@
-// Package notify delivers notifications about invitations and requests by
+// Package notify delivers notifications about requests by
 // e-mail and webhook. Events are queued by the store in the same transaction as
 // the change they report; a Dispatcher sends them with retries.
 //
@@ -9,7 +9,6 @@ package notify
 import (
 	"fmt"
 	"strings"
-	"time"
 
 	"github.com/getplinth/plinth/internal/store"
 )
@@ -64,16 +63,6 @@ func Render(event string, d map[string]any, base string) Message {
 	req := "/requests/" + str(d, "request_id")
 	var m Message
 	switch event {
-	case store.EventInvitation:
-		role := str(d, "role")
-		exp := ""
-		if t, err := time.Parse(time.RFC3339, str(d, "expires_at")); err == nil {
-			exp = " The invitation expires on " + t.UTC().Format("2 January 2006") + "."
-		}
-		m.Subject = fmt.Sprintf("%s invited you to the team %s on Plinth", str(d, "invited_by"), team)
-		m.Body = fmt.Sprintf("%s invited you to join the team %q on Plinth as %s.\n\nSign in with this e-mail address (%s) and you join automatically.%s%s",
-			str(d, "invited_by"), team, article(role), str(d, "email"), exp, link("/"))
-		m.Text = fmt.Sprintf("%s invited %s to the team %s as %s", str(d, "invited_by"), str(d, "email"), team, role)
 	case store.EventAwaitingApproval:
 		m.Subject = fmt.Sprintf("Approval needed: %s for team %s", projects(d), team)
 		m.Body = fmt.Sprintf("%s asked for %s in the team %q using the service bundle %q. Nothing is set up until another administrator approves it.%s",
@@ -118,11 +107,4 @@ func Render(event string, d map[string]any, base string) Message {
 		m.Text = "Plinth: " + clean(event)
 	}
 	return m
-}
-
-func article(role string) string {
-	if role == "owner" {
-		return "an owner"
-	}
-	return "a member"
 }

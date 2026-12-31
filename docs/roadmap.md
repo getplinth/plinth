@@ -21,8 +21,7 @@ Kubernetes, PostgreSQL, Gitea, GitLab, Harbor and Azure Container Registry. Want
 - **Importing existing projects** that were created by other means, so teams and projects appear in Plinth.
 - **Metrics** (`/metrics`) and a `ServiceMonitor` in the chart.
 - **Multi-factor authentication** for password accounts.
-- **More notification channels** (chat applications), per-person preferences and digests, and e-mail to team members about their
-  team's requests.
+- **More notification channels** (chat applications), and per-person preferences and digests.
 - **GitOps mode**: commit cluster manifests to a repository instead of applying them directly.
 
 ## Chart and operations

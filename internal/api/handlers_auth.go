@@ -405,7 +405,7 @@ func (s *Server) deleteLocalUser(w http.ResponseWriter, r *http.Request, c calle
 	acc, _ := s.d.Store.GetLocalAccount(r.Context(), id)
 	if err := s.d.Store.DeleteLocalAccount(r.Context(), id, s.hasProvider(r)); err != nil {
 		if errors.Is(err, store.ErrInUse) {
-			writeErr(w, http.StatusConflict, "this account has requests or team memberships on record: disable it instead")
+			writeErr(w, http.StatusConflict, "this account has requests on record: disable it instead")
 			return
 		}
 		s.storeError(w, err)

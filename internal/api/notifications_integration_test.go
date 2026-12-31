@@ -237,20 +237,11 @@ func TestNotifications(t *testing.T) {
 	}
 	reset()
 
-	t.Run("an invitation is e-mailed to the invitee and sent to the webhook", func(t *testing.T) {
-		e.expect(202, alice, "POST", "/api/v1/tenants/notif/members", map[string]string{"email": "Newbie@Example.test", "role": "member"})
+	t.Run("the webhook is signed", func(t *testing.T) {
+		e.expect(202, admin, "POST", "/api/v1/notifications/test", nil)
 		drain()
-		m, ok := find("alice@example.test invited you to the team notif", "newbie@example.test")
-		if !ok {
-			t.Fatalf("no invitation mail: %v", mp.messages(t))
-		}
-		for _, want := range []string{"https://plinth.example.com/", "newbie@example.test", "a member", "join automatically"} {
-			if !strings.Contains(m.Body, want) {
-				t.Errorf("invitation body lacks %q:\n%s", want, m.Body)
-			}
-		}
 		calls := hook.calls()
-		if len(calls) != 1 || calls[0].Event["type"] != "invitation.created" {
+		if len(calls) != 1 || calls[0].Event["type"] != "test" {
 			t.Fatalf("webhook: %v", hook.types())
 		}
 		c := calls[0]
@@ -261,20 +252,7 @@ func TestNotifications(t *testing.T) {
 		if _, err := strconv.Atoi(c.Headers.Get("X-Plinth-Delivery")); err != nil {
 			t.Errorf("delivery id: %q", c.Headers.Get("X-Plinth-Delivery"))
 		}
-		if get(c.Event, "data", "email") != "newbie@example.test" || get(c.Event, "data", "tenant") != "notif" {
-			t.Errorf("event data: %v", c.Event)
-		}
-		if _, ok := find("alice@example.test invited you", "alice@example.test"); ok {
-			t.Error("the inviter must not get the invitation")
-		}
 		reset()
-
-		// Someone who already has an account is added at once: that is not an invitation.
-		before := count(`SELECT count(*)::text FROM notification_outbox`)
-		e.expect(201, alice, "POST", "/api/v1/tenants/notif/members", map[string]string{"email": "bob@example.test", "role": "member"})
-		if count(`SELECT count(*)::text FROM notification_outbox`) != before {
-			t.Error("adding an existing account queued a notification")
-		}
 	})
 
 	t.Run("a request made for a developer tells them as well as the engineer", func(t *testing.T) {
@@ -514,7 +492,7 @@ func TestNotifications(t *testing.T) {
 		e.st.SetNotificationChannels(false, true)
 		defer e.st.SetNotificationChannels(true, true)
 		before := count(`SELECT count(*)::text FROM notification_outbox WHERE channel = 'email'`)
-		e.expect(202, alice, "POST", "/api/v1/tenants/notif/members", map[string]string{"email": "later@example.test", "role": "member"})
+		e.expect(202, admin, "POST", "/api/v1/notifications/test", nil)
 		if count(`SELECT count(*)::text FROM notification_outbox WHERE channel = 'email'`) != before {
 			t.Error("e-mail was queued with e-mail switched off")
 		}
