@@ -59,7 +59,7 @@ describe('new request page', () => {
     const box = await screen.findByRole('checkbox', { name: /Start from the template/ })
     expect(box).toBeChecked()
     await user.click(box)
-    await user.type(screen.getByLabelText('Application name'), 'demo')
+    await user.type(screen.getByLabelText('Group name'), 'demo')
     await user.type(screen.getByLabelText('Project name'), 'hello')
     await user.click(screen.getByRole('button', { name: /request/i }))
     await vi.waitFor(() => expect(sent).toHaveLength(1))
@@ -72,11 +72,21 @@ describe('new request page', () => {
     const user = userEvent.setup()
     render(<MemoryRouter><NewRequestPage /></MemoryRouter>)
     await user.type(await screen.findByLabelText(/Developer's email/), 'dana@example.test')
-    await user.type(screen.getByLabelText('Application name'), 'demo')
+    await user.type(screen.getByLabelText('Group name'), 'demo')
     await user.type(screen.getByLabelText('Project name'), 'hello')
     await user.click(screen.getByRole('button', { name: /request/i }))
     await vi.waitFor(() => expect(sent).toHaveLength(1))
     expect(sent[0]).toMatchObject({ developer_email: 'dana@example.test' })
+  })
+
+  it('uses the words of the Git host of the chosen bundle', async () => {
+    summary.git_driver = 'gitea'
+    const user = userEvent.setup()
+    render(<MemoryRouter><NewRequestPage /></MemoryRouter>)
+    await user.type(await screen.findByLabelText('Organization name'), 'shop')
+    await user.type(screen.getByLabelText('Project name'), 'front')
+    expect(screen.getByText(/Creates organization/)).toHaveTextContent('Creates organization shop, project front in Gitea')
+    summary.git_driver = 'gitlab'
   })
 
   it('says whether a name is free once typing stops', async () => {
@@ -85,7 +95,7 @@ describe('new request page', () => {
     render(<MemoryRouter><NewRequestPage /></MemoryRouter>)
     await screen.findByText(/Sets up dev/)
     await user.type(screen.getByLabelText('Project name'), 'hello')
-    await user.type(screen.getByLabelText('Application name'), 'demo')
+    await user.type(screen.getByLabelText('Group name'), 'demo')
     expect(await screen.findByText('Available', {}, { timeout: 3000 })).toBeInTheDocument()
     expect(checked).toHaveLength(1) // not one per letter
     expect(checked[0]).toMatchObject({ blueprint: 'test', tenant: 'demo', projects: [{ name: 'hello' }] })

@@ -5,6 +5,7 @@ import { Banner, pageHead, pageSub } from '../components'
 import { useLoad } from '../hooks'
 import { useMe } from '../session'
 import type { Team } from '../types'
+import { inGit } from '../lib/git-words'
 import { Button } from '@/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/ui/card'
 import { Checkbox } from '@/ui/checkbox'
@@ -55,6 +56,7 @@ export function TeamsPage() {
             <TableHeader className={stacked.header}>
               <TableRow className={stacked.row}>
                 <TableHead scope="col" className={stacked.head}>Application</TableHead>
+                <TableHead scope="col" className={stacked.head}>In Git</TableHead>
                 <TableHead scope="col" className={stacked.head}>Projects</TableHead>
               </TableRow>
             </TableHeader>
@@ -62,6 +64,7 @@ export function TeamsPage() {
               {data.map((t) => (
                 <TableRow key={t.name} className={stacked.row}>
                   <TableCell className={stacked.cell} data-label="Application"><Link className={titleLink} to={`/applications/${t.name}`}>{t.name}</Link></TableCell>
+                  <TableCell className={stacked.cell} data-label="In Git">{t.git?.length ? t.git.map(inGit).join(', ') : <span className="text-muted-foreground">nothing yet</span>}</TableCell>
                   <TableCell className={stacked.cell} data-label="Projects">{t.projects.length > 0 ? t.projects.join(', ') : <span className="text-muted-foreground">none yet</span>}</TableCell>
                 </TableRow>
               ))}

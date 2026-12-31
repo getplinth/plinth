@@ -214,6 +214,8 @@ export interface QuotaTier {
 export interface Team {
   name: string
   projects: string[]
+  /** Kinds of Git host its projects are on, e.g. "gitlab". */
+  git?: string[]
   created_at: string
 }
 

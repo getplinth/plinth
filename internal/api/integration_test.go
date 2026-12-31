@@ -1206,7 +1206,10 @@ func TestRequestAccess(t *testing.T) {
 			t.Errorf("teams: %s", got)
 		}
 		e.expect(404, carol, "GET", "/api/v1/tenants/team-t", nil)
-		e.expect(200, e.admin(), "GET", "/api/v1/tenants/team-t", nil)
+		v, _ := e.expect(200, e.admin(), "GET", "/api/v1/tenants/team-t", nil)
+		if got := fmt.Sprint(get(v, "git")); got != "[fake]" {
+			t.Errorf("kinds of Git host: %s", got)
+		}
 
 		own := submit(bob, "open", "team-t", "web")
 		e.waitStatus(bob, own, "succeeded")
