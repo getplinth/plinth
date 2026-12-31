@@ -143,13 +143,21 @@ func GeneratePassword() (string, error) {
 // from identity provider tokens (JWTs, which contain dots and never start so).
 const SessionPrefix = "plt_"
 
+// APIKeyPrefix marks a key another system signs its requests with.
+const APIKeyPrefix = "plk_"
+
+// NewAPIKey returns a random API key: 256 bits, URL-safe.
+func NewAPIKey() (string, error) { return newToken(APIKeyPrefix) }
+
 // NewSessionToken returns a random session token: 256 bits, URL-safe.
-func NewSessionToken() (string, error) {
+func NewSessionToken() (string, error) { return newToken(SessionPrefix) }
+
+func newToken(prefix string) (string, error) {
 	b := make([]byte, 32)
 	if _, err := rand.Read(b); err != nil {
 		return "", err
 	}
-	return SessionPrefix + base64.RawURLEncoding.EncodeToString(b), nil
+	return prefix + base64.RawURLEncoding.EncodeToString(b), nil
 }
 
 // ErrNoSession reports a bearer token that is not a session token.

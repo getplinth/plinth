@@ -3,6 +3,7 @@ import { Link, Navigate, Route, Routes } from 'react-router-dom'
 import { Layout } from './Layout'
 import { Empty, Mark } from './components'
 import { ApprovalsPage } from './pages/Approvals'
+import { ApiKeysPage } from './pages/ApiKeys'
 import { AuditPage } from './pages/Audit'
 import { BlueprintsPage } from './pages/Blueprints'
 import { TiersPage } from './pages/Tiers'
@@ -89,6 +90,7 @@ export function App() {
           <Route path="admin/tiers" element={<AdminOnly><TiersPage /></AdminOnly>} />
           <Route path="admin/notifications" element={<AdminOnly><NotificationsPage /></AdminOnly>} />
           <Route path="admin/users" element={<AdminOnly><LocalUsersPage /></AdminOnly>} />
+          <Route path="admin/api-keys" element={<AdminOnly><ApiKeysPage /></AdminOnly>} />
           <Route path="admin/sign-in" element={<AdminOnly><SignInPage /></AdminOnly>} />
           <Route path="account/password" element={<ChangePasswordPage />} />
           <Route path="admin/audit" element={<AdminOnly><AuditPage /></AdminOnly>} />

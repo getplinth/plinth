@@ -30,6 +30,7 @@ For UI development run `make demo` in one terminal and `cd web && npm run dev` i
 | Service bundles | admins | combine integrations into what developers can request |
 | Notifications | admins | which channels are on, a **Send a test message** button, and the latest e-mails and webhook calls with their outcome and reason |
 | Users | admins | password accounts: create (with a one-time password), change role, disable, reset password, delete |
+| API keys | admins | keys for other systems: create (shown once), see when last used, revoke ([guide](api-keys.md)) |
 | Sign-in | admins | the password sign-in switch and the identity providers, with the redirect address to register at each |
 | Quota tiers | admins | the sizes developers choose: namespace totals and per-container defaults |
 | Audit log | admins | who changed what |

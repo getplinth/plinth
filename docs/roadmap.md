@@ -17,7 +17,6 @@ Kubernetes, PostgreSQL, Gitea, GitLab, Harbor and Azure Container Registry. Want
 
 - **Decommissioning**: remove a project and what was created for it, safely (with ownership checks, a dry run, and an audit trail).
   The drivers already know how to delete; nothing exposes it yet.
-- **Long-lived API tokens** for scripts and CI, so they do not need a password session.
 - **Importing existing projects** that were created by other means, so teams and projects appear in Plinth.
 - **Metrics** (`/metrics`) and a `ServiceMonitor` in the chart.
 - **Multi-factor authentication** for password accounts.

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { Bell, CircleCheck, Gauge, History, LayoutTemplate, List, Lock, Menu, Plug, Plus, UserRound, Users, type LucideIcon } from 'lucide-react'
+import { Bell, CircleCheck, Gauge, History, KeyRound, LayoutTemplate, List, Lock, Menu, Plug, Plus, UserRound, Users, type LucideIcon } from 'lucide-react'
 import { api } from './api'
 import { useLoad } from './hooks'
 import { approvalsChanged, waitingPath } from './pages/Approvals'
@@ -80,6 +80,7 @@ export function Layout() {
               <Item to="/admin/tiers" icon={Gauge} label="Quota tiers" />
               <Group>Administer</Group>
               <Item to="/admin/users" icon={UserRound} label="Users" />
+              <Item to="/admin/api-keys" icon={KeyRound} label="API keys" />
               <Item to="/admin/sign-in" icon={Lock} label="Sign-in" />
               <Item to="/admin/notifications" icon={Bell} label="Notifications" />
               <Item to="/admin/audit" icon={History} label="Audit log" />

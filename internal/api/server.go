@@ -80,20 +80,21 @@ func New(d Deps) http.Handler {
 	mux.HandleFunc("GET /api/v1/config", s.publicConfig)
 	mux.HandleFunc("POST /api/v1/auth/login", s.login)
 
-	// any authenticated user
+	// any authenticated user; those marked userOrKey also take an API key, and
+	// every other route refuses one
 	mux.Handle("GET /api/v1/me", s.user(s.me))
 	mux.Handle("POST /api/v1/auth/logout", s.user(s.logout))
 	mux.Handle("POST /api/v1/auth/password", s.user(s.changePassword))
-	mux.Handle("GET /api/v1/service-bundles", s.user(s.listBlueprints))
-	mux.Handle("GET /api/v1/service-bundles/{name}", s.user(s.getBlueprint))
-	mux.Handle("GET /api/v1/quota-tiers", s.user(s.listTiers))
+	mux.Handle("GET /api/v1/service-bundles", s.userOrKey(s.listBlueprints))
+	mux.Handle("GET /api/v1/service-bundles/{name}", s.userOrKey(s.getBlueprint))
+	mux.Handle("GET /api/v1/quota-tiers", s.userOrKey(s.listTiers))
 	mux.Handle("GET /api/v1/applications", s.user(s.listTenants))
 	mux.Handle("GET /api/v1/applications/{name}", s.user(s.getTenant))
-	mux.Handle("POST /api/v1/requests", s.user(s.submitRequest))
-	mux.Handle("POST /api/v1/requests/check", s.user(s.checkRequest))
-	mux.Handle("GET /api/v1/requests", s.user(s.listRequests))
-	mux.Handle("GET /api/v1/requests/{id}", s.user(s.getRequest))
-	mux.Handle("POST /api/v1/requests/{id}/retry", s.user(s.retryRequest))
+	mux.Handle("POST /api/v1/requests", s.userOrKey(s.submitRequest))
+	mux.Handle("POST /api/v1/requests/check", s.userOrKey(s.checkRequest))
+	mux.Handle("GET /api/v1/requests", s.userOrKey(s.listRequests))
+	mux.Handle("GET /api/v1/requests/{id}", s.userOrKey(s.getRequest))
+	mux.Handle("POST /api/v1/requests/{id}/retry", s.userOrKey(s.retryRequest))
 	mux.Handle("POST /api/v1/requests/{id}/cancel", s.user(s.decide(store.DecisionCancel)))
 
 	// admins
@@ -125,6 +126,9 @@ func New(d Deps) http.Handler {
 	mux.Handle("PUT /api/v1/auth-settings", s.admin(s.putAuthSettings))
 	mux.Handle("GET /api/v1/notifications", s.admin(s.listNotifications))
 	mux.Handle("POST /api/v1/notifications/test", s.admin(s.testNotification))
+	mux.Handle("GET /api/v1/api-keys", s.admin(s.listAPIKeys))
+	mux.Handle("POST /api/v1/api-keys", s.admin(s.createAPIKey))
+	mux.Handle("DELETE /api/v1/api-keys/{id}", s.admin(s.revokeAPIKey))
 	mux.Handle("GET /api/v1/drivers", s.admin(s.listDrivers))
 
 	if d.UI != nil {
@@ -194,6 +198,20 @@ func (s *Server) authenticate(w http.ResponseWriter, r *http.Request) (caller, b
 		return caller{}, false
 	}
 	raw = strings.TrimSpace(raw)
+	if strings.HasPrefix(raw, auth.APIKeyPrefix) {
+		u, err := s.d.Store.APIKeyUser(r.Context(), store.HashToken(raw))
+		if err != nil {
+			if !errors.Is(err, store.ErrNotFound) {
+				s.d.Log.Error("api key lookup", "err", err)
+				writeErr(w, http.StatusInternalServerError, "internal error")
+				return caller{}, false
+			}
+			w.Header().Set("WWW-Authenticate", `Bearer realm="plinth", error="invalid_token"`)
+			writeErr(w, http.StatusUnauthorized, "invalid token")
+			return caller{}, false
+		}
+		return caller{u}, true
+	}
 	if strings.HasPrefix(raw, auth.SessionPrefix) { // a password session
 		u, err := s.d.Store.SessionUser(r.Context(), store.HashToken(raw), s.d.ForceLocalLogin)
 		if err != nil {
@@ -230,7 +248,18 @@ func (s *Server) authenticate(w http.ResponseWriter, r *http.Request) (caller, b
 
 type handlerFunc func(w http.ResponseWriter, r *http.Request, c caller)
 
+// user lets in any signed-in person, but not an API key.
 func (s *Server) user(h handlerFunc) http.Handler {
+	return s.userOrKey(func(w http.ResponseWriter, r *http.Request, c caller) {
+		if c.AuthSource == store.AuthSourceAPIKey {
+			writeErr(w, http.StatusForbidden, "an API key cannot do this")
+			return
+		}
+		h(w, r, c)
+	})
+}
+
+func (s *Server) userOrKey(h handlerFunc) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		c, ok := s.authenticate(w, r)
 		if !ok {
