@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/getplinth/plinth/internal/naming"
 	"github.com/getplinth/plinth/internal/onboarding"
@@ -25,6 +26,7 @@ import (
 // It names the products used, never the integrations or their settings.
 type blueprintSummary struct {
 	Name             string   `json:"name"`
+	Description      string   `json:"description,omitempty"`
 	GitDriver        string   `json:"git_driver"`
 	RegistryDriver   string   `json:"registry_driver"`
 	Environments     []string `json:"environments"`
@@ -37,7 +39,7 @@ type blueprintSummary struct {
 
 func summarize(b store.Blueprint, drivers map[string]string) blueprintSummary {
 	dbTypes := dbTypesOf(b, drivers)
-	s := blueprintSummary{Name: b.Name, GitDriver: drivers[b.GitSource], RegistryDriver: drivers[b.Registry], HasRegistry: b.Registry != "", HasTemplate: b.TemplateRepo != "", Environments: []string{}, DatabaseTypes: dbTypes, RequiresApproval: b.RequiresApproval}
+	s := blueprintSummary{Name: b.Name, Description: b.Description, GitDriver: drivers[b.GitSource], RegistryDriver: drivers[b.Registry], HasRegistry: b.Registry != "", HasTemplate: b.TemplateRepo != "", Environments: []string{}, DatabaseTypes: dbTypes, RequiresApproval: b.RequiresApproval}
 	if s.DatabaseTypes == nil {
 		s.DatabaseTypes = []string{}
 	}
@@ -166,7 +168,13 @@ func (s *Server) deleteTier(w http.ResponseWriter, r *http.Request, c caller) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
+const maxDescription = 200
+
 func validBlueprint(b *store.Blueprint) string {
+	b.Description = strings.TrimSpace(b.Description)
+	if utf8.RuneCountInString(b.Description) > maxDescription || strings.ContainsAny(b.Description, "\r\n") {
+		return fmt.Sprintf("the description must be one line of at most %d characters", maxDescription)
+	}
 	switch {
 	case !nameRe.MatchString(b.Name):
 		return "name must be lowercase letters, digits and dashes"

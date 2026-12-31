@@ -22,6 +22,7 @@ type BlueprintEnv struct {
 // Blueprint is a named combination of integrations plus defaults.
 type Blueprint struct {
 	Name          string            `json:"name"`
+	Description   string            `json:"description,omitempty"`
 	GitSource     string            `json:"git_source"`
 	Registry      string            `json:"registry,omitempty"`
 	GitParent     string            `json:"git_parent,omitempty"`
@@ -91,13 +92,13 @@ func (s *Store) SaveBlueprint(ctx context.Context, b Blueprint, create bool) (Bl
 
 	var bpID string
 	if create {
-		err = tx.QueryRow(ctx, `INSERT INTO blueprints (name, gitsource_id, registry_id, git_parent, template_repo, template_vars, extra_branches, requires_approval)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id`,
-			b.Name, gitID, regID, b.GitParent, b.TemplateRepo, vars, branches, b.RequiresApproval).Scan(&bpID)
+		err = tx.QueryRow(ctx, `INSERT INTO blueprints (name, gitsource_id, registry_id, git_parent, template_repo, template_vars, extra_branches, requires_approval, description)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id`,
+			b.Name, gitID, regID, b.GitParent, b.TemplateRepo, vars, branches, b.RequiresApproval, b.Description).Scan(&bpID)
 	} else {
 		err = tx.QueryRow(ctx, `UPDATE blueprints SET gitsource_id = $2, registry_id = $3, git_parent = $4, template_repo = $5,
-			template_vars = $6, extra_branches = $7, requires_approval = $8, updated_at = now() WHERE name = $1 RETURNING id`,
-			b.Name, gitID, regID, b.GitParent, b.TemplateRepo, vars, branches, b.RequiresApproval).Scan(&bpID)
+			template_vars = $6, extra_branches = $7, requires_approval = $8, description = $9, updated_at = now() WHERE name = $1 RETURNING id`,
+			b.Name, gitID, regID, b.GitParent, b.TemplateRepo, vars, branches, b.RequiresApproval, b.Description).Scan(&bpID)
 	}
 	if err != nil {
 		return b, mapErr(err)
@@ -133,7 +134,7 @@ func nonNilMap(m map[string]string) map[string]string {
 }
 
 const blueprintSelect = `SELECT b.id, b.name, g.name, coalesce(r.name, ''), b.git_parent, b.template_repo,
-	b.template_vars, b.extra_branches, b.requires_approval, b.updated_at
+	b.template_vars, b.extra_branches, b.requires_approval, b.updated_at, b.description
 	FROM blueprints b JOIN integrations g ON g.id = b.gitsource_id LEFT JOIN integrations r ON r.id = b.registry_id`
 
 func (s *Store) scanBlueprints(ctx context.Context, where string, args ...any) ([]Blueprint, error) {
@@ -150,7 +151,7 @@ func (s *Store) scanBlueprints(ctx context.Context, where string, args ...any) (
 		var r row
 		var vars []byte
 		if err := rows.Scan(&r.id, &r.b.Name, &r.b.GitSource, &r.b.Registry, &r.b.GitParent, &r.b.TemplateRepo,
-			&vars, &r.b.ExtraBranches, &r.b.RequiresApproval, &r.b.UpdatedAt); err != nil {
+			&vars, &r.b.ExtraBranches, &r.b.RequiresApproval, &r.b.UpdatedAt, &r.b.Description); err != nil {
 			rows.Close()
 			return nil, err
 		}

@@ -19,6 +19,7 @@ const blankEnv = (): BlueprintEnv => ({ name: '', cluster: '', database: '', acc
 function toForm(b?: Blueprint) {
   return {
     name: b?.name ?? '',
+    description: b?.description ?? '',
     git_source: b?.git_source ?? '',
     registry: b?.registry ?? '',
     git_parent: b?.git_parent ?? '',
@@ -37,6 +38,7 @@ function Editor({ existing, integrations, onDone, onCancel }: { existing?: Bluep
 
   const body = () => ({
     name: f.name.trim(),
+    description: f.description.trim() || undefined,
     git_source: f.git_source,
     registry: f.registry || undefined,
     git_parent: f.git_parent.trim() || undefined,
@@ -106,6 +108,9 @@ function Editor({ existing, integrations, onDone, onCancel }: { existing?: Bluep
         <Field id="bp-git" label="Git host" error={tried ? problems.git : undefined}>{select('bp-git', 'gitsource', f.git_source, (v) => setF({ ...f, git_source: v }))}</Field>
         <Field id="bp-reg" label="Container registry" optional>{select('bp-reg', 'registry', f.registry, (v) => setF({ ...f, registry: v }), true)}</Field>
       </div>
+      <Field id="bp-description" label="Description" optional hint="One line that helps people choose. Shown on the request form.">
+        <Input id="bp-description" type="text" maxLength={200} value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} placeholder="Web applications with a PostgreSQL database" />
+      </Field>
       <div className="grid gap-x-3.5 sm:grid-cols-[repeat(auto-fit,minmax(210px,1fr))]">
         <Field id="bp-parent" label="Git organization or group" optional hint="Where application groups are created. Some Git hosts ignore this.">
           <Input id="bp-parent" type="text" value={f.git_parent} onChange={(e) => setF({ ...f, git_parent: e.target.value })} placeholder="tenants" />
@@ -189,6 +194,7 @@ function BlueprintCard({ bp, integrations, onChanged }: { bp: Blueprint; integra
       </CardHeader>
       <CardContent>
         {del.error && <p className="text-sm font-medium text-destructive">{del.error === 'still referenced by other objects' ? 'Requests were made with this service bundle, so it cannot be deleted.' : del.error}</p>}
+        {bp.description && <p className="mt-0 mb-2 break-words">{bp.description}</p>}
         <dl className="m-0 grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 [&_dd]:m-0 [&_dd]:break-words [&_dt]:font-mono [&_dt]:text-xs [&_dt]:text-muted-foreground">
           <dt>git host</dt><dd>{bp.git_source}{bp.git_parent ? ` (${bp.git_parent})` : ''}</dd>
           <dt>registry</dt><dd>{bp.registry || 'none'}</dd>

@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from 'vitest'
 // What the server sends an administrator: the whole blueprint from /blueprints,
 // the short form from /blueprints?view=summary.
 const full = { name: 'test', git_source: 'gitlab', environments: [{ name: 'dev', cluster: 'k8s' }] }
-const summary = { name: 'test', git_driver: 'gitlab', registry_driver: 'acr', environments: ['dev'], has_database: true, database_types: ['postgres'], has_registry: true, has_template: true, requires_approval: false }
+const summary = { name: 'test', description: 'Web apps with a database', git_driver: 'gitlab', registry_driver: 'acr', environments: ['dev'], has_database: true, database_types: ['postgres'], has_registry: true, has_template: true, requires_approval: false }
 
 const sent: unknown[] = []
 const checked: unknown[] = []
@@ -38,6 +38,7 @@ describe('new request page', () => {
   it('opens for an administrator when there is a blueprint', async () => {
     render(<MemoryRouter><NewRequestPage /></MemoryRouter>)
     expect(await screen.findByText(/Sets up dev, with a container registry/)).toBeInTheDocument()
+    expect(screen.getByText('Web apps with a database')).toBeInTheDocument()
   })
 
   it('lists what the service bundle creates when asked', async () => {
