@@ -584,8 +584,8 @@ func TestApplication(t *testing.T) {
 		if n := e.rawQuery(`SELECT count(*)::text FROM tenants WHERE name = 'a'`); n != "0" {
 			t.Errorf("the rejected request left a tenant behind (%s)", n)
 		}
-		// Re-submitting your own project is fine.
-		e.expect(202, e.alice(), "POST", "/api/v1/requests", `{"blueprint":"standard","tenant":"a-b","projects":[{"name":"c"}]}`)
+		// Your own project cannot be submitted a second time either.
+		e.expect(409, e.alice(), "POST", "/api/v1/requests", `{"blueprint":"standard","tenant":"a-b","projects":[{"name":"c"}]}`)
 	})
 
 	t.Run("failure is reported, retry resumes without repeating finished steps", func(t *testing.T) {
@@ -2229,8 +2229,10 @@ func TestReleaseNames(t *testing.T) {
 		failing("rel-keep-app", true)
 		old := submit(alice, "rel-keep", "app")
 		e.waitStatus(alice, old, "failed")
-		newer := submit(alice, "rel-keep", "app") // the team submits it again
-		e.waitStatus(alice, newer, "failed")
+		// Older versions let a team submit the same name again, so such pairs can
+		// be in the database. The API refuses it now: copy the request instead.
+		newer := e.rawQuery(`INSERT INTO requests (blueprint_id, tenant_id, requested_by, payload, status)
+			SELECT blueprint_id, tenant_id, requested_by, payload, 'failed' FROM requests WHERE id = '` + old + `' RETURNING id::text`)
 		e.expect(200, admin, "POST", "/api/v1/requests/"+old+"/release", map[string]string{"note": "superseded"})
 		if got := projects("rel-keep"); len(got) != 1 || got[0] != "app" {
 			t.Fatalf("the project the newer request needs must stay: %v", got)
@@ -2245,14 +2247,38 @@ func TestReleaseNames(t *testing.T) {
 		}
 	})
 
+	t.Run("a project that exists cannot be requested again", func(t *testing.T) {
+		e.expect(201, admin, "POST", "/api/v1/blueprints", map[string]any{
+			"name": "other", "git_source": "git", "environments": []map[string]any{{"name": "dev", "cluster": "cl"}}})
+		done := submit(alice, "rel-twice", "front")
+		e.waitStatus(alice, done, "succeeded")
+		for _, blueprint := range []string{"open", "other"} {
+			_, raw := e.expect(409, alice, "POST", "/api/v1/requests", `{"blueprint":"`+blueprint+`","tenant":"rel-twice","projects":[{"name":"api"},{"name":"Front"}]}`)
+			if !strings.Contains(raw, "already exists in team") {
+				t.Errorf("unexpected message: %s", raw)
+			}
+		}
+		// Nothing of the refused request was kept.
+		if got := projects("rel-twice"); len(got) != 1 || got[0] != "front" {
+			t.Errorf("projects: %v", got)
+		}
+		// A failed request holds its name until it is given up.
+		failing("rel-twice-api", true)
+		broken := submit(alice, "rel-twice", "api")
+		e.waitStatus(alice, broken, "failed")
+		e.expect(409, alice, "POST", "/api/v1/requests", `{"blueprint":"open","tenant":"rel-twice","projects":[{"name":"api"}]}`)
+		e.expect(200, admin, "POST", "/api/v1/requests/"+broken+"/release", map[string]string{"note": "start again"})
+		failing("rel-twice-api", false)
+		submit(alice, "rel-twice", "api")
+	})
+
 	t.Run("projects that already existed are never released", func(t *testing.T) {
 		old := submit(alice, "rel-pre", "old")
 		e.waitStatus(alice, old, "succeeded")
 		failing("rel-pre-new", true)
-		v, _ := e.expect(202, alice, "POST", "/api/v1/requests", `{"blueprint":"open","tenant":"rel-pre","projects":[{"name":"old"},{"name":"new"}]}`)
-		both := get(v, "id").(string)
-		e.waitStatus(alice, both, "failed")
-		e.expect(200, admin, "POST", "/api/v1/requests/"+both+"/release", map[string]string{"note": "dropping the new one"})
+		added := submit(alice, "rel-pre", "new")
+		e.waitStatus(alice, added, "failed")
+		e.expect(200, admin, "POST", "/api/v1/requests/"+added+"/release", map[string]string{"note": "dropping the new one"})
 		if got := projects("rel-pre"); len(got) != 1 || got[0] != "old" {
 			t.Errorf("only the name this request added may be freed: %v", got)
 		}

@@ -28,6 +28,7 @@ const (
 // errors are logged and reported generically so internals do not leak.
 func (s *Server) storeError(w http.ResponseWriter, err error) {
 	var taken store.ErrNamespaceTaken
+	var exists store.ErrProjectExists
 	var badRef store.ErrBadReference
 	var verrs request.Errors
 	var tierBusy store.ErrTierInUse
@@ -58,6 +59,8 @@ func (s *Server) storeError(w http.ResponseWriter, err error) {
 		writeErr(w, http.StatusConflict, "still referenced by other objects")
 	case errors.Is(err, store.ErrConflict):
 		writeErr(w, http.StatusConflict, "already exists or the object is in a different state")
+	case errors.As(err, &exists):
+		writeErr(w, http.StatusConflict, exists.Error())
 	case errors.As(err, &taken):
 		writeErr(w, http.StatusConflict, taken.Error())
 	case errors.As(err, &badRef):
