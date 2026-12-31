@@ -8,6 +8,7 @@ import { databaseTitle } from '../lib/drivers'
 import { emptyProject, hasErrors, toPayload, validate, type FormErrors, type NewRequestForm, type ProjectForm } from '../lib/form'
 import { BundleInfo } from '../bundle-info'
 import { namespaceOf, normalize } from '../lib/naming'
+import { ProjectNameStatus } from '../name-status'
 import type { BlueprintSummary, QuotaTier, RequestRecord, Team } from '../types'
 import { Button } from '@/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/ui/card'
@@ -54,6 +55,14 @@ export function NewRequestPage() {
       return
     }
     await submit.run()
+  }
+
+  // What to ask about project i, once everything the answer depends on is filled in.
+  const nameCheck = (i: number): string => {
+    const e = errors.projects[i]
+    if (errors.blueprint || errors.tenant || !e || e.name || e.dbType) return ''
+    const { name, quota, useDb, dbType } = form.projects[i]!
+    return JSON.stringify(toPayload({ blueprint: form.blueprint, tenant: form.tenant, projects: [{ ...emptyProject(quota), name, useDb, dbType }] }))
   }
 
   const setProject = (i: number, patch: Partial<ProjectForm>) =>
@@ -139,9 +148,12 @@ export function NewRequestPage() {
               </CardHeader>
               <CardContent>
               <div className={pair}>
-                <Field id={`${id}-name`} label="Project name" error={e.name} hint="Used in the repository, registry project and namespace.">
-                  <Input id={`${id}-name`} type="text" autoComplete="off" value={p.name} onChange={(ev) => setProject(i, { name: ev.target.value })} placeholder="checkout" {...describe(`${id}-name`, e.name, 'x')} />
-                </Field>
+                <div>
+                  <Field id={`${id}-name`} label="Project name" error={e.name} hint="Used in the repository, registry project and namespace.">
+                    <Input id={`${id}-name`} type="text" autoComplete="off" value={p.name} onChange={(ev) => setProject(i, { name: ev.target.value })} placeholder="checkout" {...describe(`${id}-name`, e.name, 'x')} />
+                  </Field>
+                  <ProjectNameStatus body={nameCheck(i)} />
+                </div>
                 <Field id={`${id}-quota`} label="Size" hint={tiers.data?.[p.quota] ? tierSummary(tiers.data[p.quota]!) : undefined}>
                   <NativeSelect className="w-full" id={`${id}-quota`} value={p.quota} onChange={(ev) => setProject(i, { quota: ev.target.value })}>
                     {tierNames.length === 0 && <NativeSelectOption value={p.quota}>{p.quota}</NativeSelectOption>}

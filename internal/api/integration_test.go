@@ -1287,7 +1287,28 @@ func TestNameCheck(t *testing.T) {
 		set(world.down, key, false)
 		nothingKept()
 	}
+
+	// The form's check answers the same questions without submitting.
+	check := func(body, status, mention string) {
+		t.Helper()
+		v, raw := e.expect(200, alice, "POST", "/api/v1/requests/check", body)
+		if get(v, "status") != status || !strings.Contains(raw, mention) || strings.Contains(raw, "10.0.0.1") {
+			t.Errorf("want %s mentioning %q, got %s", status, mention, raw)
+		}
+	}
+	check(body, "available", "")
+	set(world.taken, "namespace/chk-app", true)
+	check(body, "taken", "namespace/chk-app")
+	set(world.taken, "namespace/chk-app", false)
+	set(world.down, "repo/chk/app", true)
+	check(body, "unknown", "could not check")
+	set(world.down, "repo/chk/app", false)
+	nothingKept()
+	e.expect(400, alice, "POST", "/api/v1/requests/check", `{"blueprint":"full","tenant":"chk","projects":[]}`)
+
 	e.expect(202, alice, "POST", "/api/v1/requests", body)
+	check(body, "taken", "already exists")
+	check(`{"blueprint":"full","tenant":"chk-app","projects":[{"name":"x"}]}`, "available", "")
 }
 
 func TestMasterKeyRotation(t *testing.T) {

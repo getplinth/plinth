@@ -9,11 +9,17 @@ const full = { name: 'test', git_source: 'gitlab', environments: [{ name: 'dev',
 const summary = { name: 'test', git_driver: 'gitlab', registry_driver: 'acr', environments: ['dev'], has_database: true, database_types: ['postgres'], has_registry: true, has_template: true, requires_approval: false }
 
 const sent: unknown[] = []
+const checked: unknown[] = []
 let role = 'admin'
 vi.mock('../session', () => ({ useMe: () => ({ id: 'u', email: 'u@example.test', role }) }))
 
 vi.mock('../api', () => ({
   api: vi.fn(async (path: string, opts: { body?: unknown } = {}) => {
+    if (path === '/requests/check') {
+      checked.push(opts.body)
+      const { projects } = opts.body as { projects: { name: string }[] }
+      return projects[0]!.name === 'used' ? { status: 'taken', message: 'namespace demo-used exists' } : { status: 'available' }
+    }
     if (path === '/requests') {
       sent.push(opts.body)
       return { id: '1' }
@@ -70,6 +76,23 @@ describe('new request page', () => {
     await user.click(screen.getByRole('button', { name: /request/i }))
     await vi.waitFor(() => expect(sent).toHaveLength(1))
     expect(sent[0]).toMatchObject({ developer_email: 'dana@example.test' })
+  })
+
+  it('says whether a name is free once typing stops', async () => {
+    checked.length = 0
+    const user = userEvent.setup()
+    render(<MemoryRouter><NewRequestPage /></MemoryRouter>)
+    await screen.findByText(/Sets up dev/)
+    await user.type(screen.getByLabelText('Project name'), 'hello')
+    await user.type(screen.getByLabelText('Application name'), 'demo')
+    expect(await screen.findByText('Available', {}, { timeout: 3000 })).toBeInTheDocument()
+    expect(checked).toHaveLength(1) // not one per letter
+    expect(checked[0]).toMatchObject({ blueprint: 'test', tenant: 'demo', projects: [{ name: 'hello' }] })
+
+    await user.clear(screen.getByLabelText('Project name'))
+    await user.type(screen.getByLabelText('Project name'), 'used')
+    expect(screen.queryByText('Available')).not.toBeInTheDocument()
+    expect(await screen.findByText('Already taken: namespace demo-used exists', {}, { timeout: 3000 })).toBeInTheDocument()
   })
 
   it('does not offer that to anyone else', async () => {

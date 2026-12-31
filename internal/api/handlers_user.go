@@ -301,38 +301,107 @@ func (s *Server) withPlans(r *http.Request, recs ...store.RequestRecord) []store
 // checkTimeout bounds how long submitting waits for the systems to answer.
 const checkTimeout = 20 * time.Second
 
-// namesAvailable asks the systems of the service bundle whether the names of
-// the request are free, and answers the caller itself when they are not or a
-// system cannot be asked. The job checks again when it runs.
-func (s *Server) namesAvailable(w http.ResponseWriter, r *http.Request, blueprint string, tiers quota.Tiers, req request.Request) bool {
-	rb, err := s.d.Store.ResolveBlueprint(r.Context(), blueprint)
+// namesInSystems asks the systems of the service bundle whether the names of
+// the request are free. A zero code means they are; otherwise code and message
+// say why not, ready for the caller. The job checks again when it runs.
+func (s *Server) namesInSystems(ctx context.Context, blueprint string, tiers quota.Tiers, req request.Request) (code int, message string, err error) {
+	rb, err := s.d.Store.ResolveBlueprint(ctx, blueprint)
 	if err != nil {
-		s.storeError(w, err)
-		return false
+		return 0, "", err
 	}
 	bp, err := worker.Build(rb, tiers, naming.Normalize(req.Tenant))
 	if err != nil {
 		s.d.Log.Warn("service bundle cannot be used", "blueprint", blueprint, "err", err)
-		writeErr(w, http.StatusServiceUnavailable, "this service bundle is not set up correctly: ask an administrator")
-		return false
+		return http.StatusServiceUnavailable, "this service bundle is not set up correctly: ask an administrator", nil
 	}
-	ctx, cancel := context.WithTimeout(r.Context(), checkTimeout)
+	ctx, cancel := context.WithTimeout(ctx, checkTimeout)
 	defer cancel()
 	err = onboarding.CheckNames(ctx, bp, req)
 	var refused provider.RefusedError
 	var down onboarding.Unreachable
 	switch {
 	case err == nil:
-		return true
+		return 0, "", nil
 	case errors.As(err, &refused):
-		writeErr(w, http.StatusConflict, refused.Error())
+		return http.StatusConflict, refused.Error(), nil
 	case errors.As(err, &down):
 		s.d.Log.Warn("checking names failed", "blueprint", blueprint, "err", down.Err)
-		writeErr(w, http.StatusServiceUnavailable, "could not check the names in "+down.What+": try again later, or ask an administrator")
-	default:
-		s.storeError(w, err)
+		return http.StatusServiceUnavailable, "could not check the names in " + down.What + ": try again later, or ask an administrator", nil
 	}
-	return false
+	return 0, "", err
+}
+
+// validShape answers the caller itself when the request does not fit the
+// service bundle it names.
+func (s *Server) validShape(w http.ResponseWriter, r *http.Request, blueprint string, req request.Request) (onboarding.Shape, bool) {
+	bp, err := s.d.Store.GetBlueprint(r.Context(), blueprint)
+	if err != nil {
+		if errors.Is(err, store.ErrNotFound) {
+			writeErr(w, http.StatusUnprocessableEntity, "unknown service bundle")
+			return onboarding.Shape{}, false
+		}
+		s.storeError(w, err)
+		return onboarding.Shape{}, false
+	}
+	sh, err := s.shapeOf(r, bp)
+	if err == nil {
+		err = onboarding.ValidateRequest(sh, req)
+	}
+	if err != nil {
+		s.storeError(w, err)
+		return onboarding.Shape{}, false
+	}
+	return sh, true
+}
+
+// nameStatus is what the form shows next to a project name.
+type nameStatus struct {
+	Status  string `json:"status"` // "available", "taken" or "unknown"
+	Message string `json:"message,omitempty"`
+}
+
+// checkRequest says whether one project's names are free, without submitting.
+func (s *Server) checkRequest(w http.ResponseWriter, r *http.Request, c caller) {
+	if !s.checks.allow(c.ID) {
+		w.Header().Set("Retry-After", "2")
+		writeErr(w, http.StatusTooManyRequests, "too many checks, slow down")
+		return
+	}
+	var b submitBody
+	if !readJSON(w, r, &b) {
+		return
+	}
+	if len(b.Request.Projects) != 1 {
+		writeErr(w, http.StatusBadRequest, "check one project at a time")
+		return
+	}
+	sh, ok := s.validShape(w, r, b.Blueprint, b.Request)
+	if !ok {
+		return
+	}
+	// Plinth's own projects first: the systems report those as free to reuse.
+	err := s.d.Store.NamesHeld(r.Context(), naming.Normalize(b.Request.Tenant), b.Request.Projects[0].Normalized())
+	var exists store.ErrProjectExists
+	var held store.ErrNamespaceTaken
+	switch {
+	case errors.As(err, &exists), errors.As(err, &held):
+		writeJSON(w, http.StatusOK, nameStatus{"taken", err.Error()})
+		return
+	case err != nil:
+		s.storeError(w, err)
+		return
+	}
+	code, message, err := s.namesInSystems(r.Context(), b.Blueprint, sh.Tiers, b.Request)
+	switch {
+	case err != nil:
+		s.storeError(w, err)
+	case code == 0:
+		writeJSON(w, http.StatusOK, nameStatus{Status: "available"})
+	case code == http.StatusConflict:
+		writeJSON(w, http.StatusOK, nameStatus{"taken", message})
+	default:
+		writeJSON(w, http.StatusOK, nameStatus{"unknown", message})
+	}
 }
 
 func (s *Server) submitRequest(w http.ResponseWriter, r *http.Request, c caller) {
@@ -356,25 +425,17 @@ func (s *Server) submitRequest(w http.ResponseWriter, r *http.Request, c caller)
 			return
 		}
 	}
-	bp, err := s.d.Store.GetBlueprint(r.Context(), b.Blueprint)
-	if err != nil {
-		if errors.Is(err, store.ErrNotFound) {
-			writeErr(w, http.StatusUnprocessableEntity, "unknown service bundle")
-			return
-		}
-		s.storeError(w, err)
+	sh, ok := s.validShape(w, r, b.Blueprint, b.Request)
+	if !ok {
 		return
 	}
-	sh, err := s.shapeOf(r, bp)
+	code, message, err := s.namesInSystems(r.Context(), b.Blueprint, sh.Tiers, b.Request)
 	if err != nil {
 		s.storeError(w, err)
 		return
 	}
-	if err := onboarding.ValidateRequest(sh, b.Request); err != nil {
-		s.storeError(w, err)
-		return
-	}
-	if !s.namesAvailable(w, r, b.Blueprint, sh.Tiers, b.Request) {
+	if code != 0 {
+		writeErr(w, code, message)
 		return
 	}
 	rec, err := s.d.Store.SubmitRequest(r.Context(), store.Submit{
