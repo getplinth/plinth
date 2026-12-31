@@ -6,6 +6,8 @@ changes; they are called out under **Changed** with how to move over.
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-31
+
 First public development version. Plinth lets developers request a project and creates the Git repository, registry repository,
 namespace (with RBAC, quota and network isolation) and database, delivers the credentials once, and reports progress.
 
@@ -45,4 +47,11 @@ namespace (with RBAC, quota and network isolation) and database, delivers the cr
 - **`make demo`**: the interface with simulated systems.
 - Open-source project files: Apache-2.0 licence, contributing guide, security policy and release automation.
 
-[Unreleased]: https://github.com/getplinth/plinth/commits/main
+### Known limits
+
+- Plinth cannot yet remove a project or what it created.
+- Someone who may approve can approve a request an engineer made on their behalf.
+- The automatic tests of GitLab and Azure Container Registry use stand-ins; tests against the real services need accounts.
+
+[Unreleased]: https://github.com/getplinth/plinth/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/getplinth/plinth/releases/tag/v0.1.0
