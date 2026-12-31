@@ -8,11 +8,11 @@ A single-page app (React, TypeScript, Vite) compiled into the Plinth binary, so 
 make demo        # builds the UI, starts PostgreSQL in Docker, runs Plinth with simulated systems
 ```
 
-Open <http://127.0.0.1:8080> and sign in as **Alice** or **Bob** (developers) or **Root** or **Ada** (administrators), or with the password account `admin` (its first-run password is printed in the terminal and must be changed). The demo uses a stand-in identity provider with no passwords, simulated Git/registry/cluster/database drivers, and binds only to `127.0.0.1`. It talks to no real system. A team name containing `fail` fails once per project so the Retry flow can be tried.
+Open <http://127.0.0.1:8080> and sign in as **Alice** or **Bob** (developers) or **Root** or **Ada** (administrators), or with the password account `admin` (its first-run password is printed in the terminal and must be changed). The demo uses a stand-in identity provider with no passwords, simulated Git/registry/cluster/database drivers, and binds only to `127.0.0.1`. It talks to no real system. An application name containing `fail` fails once per project so the Retry flow can be tried.
 
 Things to try:
 - **Approval.** The `regulated` service bundle needs approval: ask for a project as Alice, then approve it as Root. Root cannot approve Root's own request; Ada can.
-- **Teams.** As Alice, request a project for a new team, then open *Teams*: it lists the team and its project. Bob, who has no request there, does not see it.
+- **Applications.** As Alice, request a project for a new application, then open *Applications*: it lists the application and its project. Bob, who has no request there, does not see it.
 - **Notifications.** `make demo` also starts Mailpit. Open <http://127.0.0.1:8025> while you try the two flows above: administrators and platform engineers get *Approval needed*, the requester gets *Approved* or *Rejected* and then *Ready*. As Root, the Notifications page lists what was sent. (Sign each person in once first: approvers are only e-mailed after they have signed in.)
 
 For UI development run `make demo` in one terminal and `cd web && npm run dev` in another (the dev server proxies `/api` to the demo).
@@ -21,10 +21,10 @@ For UI development run `make demo` in one terminal and `cd web && npm run dev` i
 
 | Page | Who | Purpose |
 |---|---|---|
-| Requests | everyone | your requests and those made for you, with progress and status; filter by team; admins can switch to everyone's |
-| Teams | everyone | the teams you have requested projects in (administrators can show every team); a team page lists its projects |
+| Requests | everyone | your requests and those made for you, with progress and status; filter by application; admins can switch to everyone's |
+| Applications | everyone | the applications you have requested projects in (administrators can show every one) and whether each is a group or an organization in Git; an application page lists its projects |
 | Request detail | requester, developer, admins, platform engineers | every step as a course of stone, live while it runs; the reason for a failure; **Retry failed steps** |
-| New request | everyone | choose a service bundle (the form says when one needs approval), name the team, add projects; shows the exact names that will be created before you submit |
+| New request | everyone | choose a service bundle (the form says when one needs approval), name the application (a group in GitLab, an organization in Gitea), add projects; shows the exact names that will be created before you submit |
 | Approvals | admins, platform engineers | requests waiting for a decision, what each would create, with Approve and Reject (a reason is required to reject); the navigation shows how many wait for you |
 | Integrations | admins | add, check, replace and delete connections to Git, registry, clusters and databases |
 | Service bundles | admins | combine integrations into what developers can request |

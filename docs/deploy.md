@@ -96,7 +96,7 @@ A new pod is started and ready before an old one stops (`maxUnavailable: 0`), a 
 | `config.oidc.adminGroup` / `groupsClaim` | `plinth-admins` / `groups` | who is an administrator |
 | `config.oidc.engineerGroup` | none | who is a platform engineer |
 | `config.oidc.allowHttp` | `false` | accept an `http://` issuer (testing only) |
-| `config.oidc.trustUnverifiedEmail` | `false` | accept e-mail addresses the provider did not verify, to match developers to requests made for them (see [the API notes](api.md#teams)) |
+| `config.oidc.trustUnverifiedEmail` | `false` | accept e-mail addresses the provider did not verify, to match developers to requests made for them (see [the API notes](api.md#applications)) |
 | `config.workers` | `2` | onboarding requests processed at once, per replica |
 | `database.existingSecret` (+ `existingSecretKey`) | required | Secret holding the PostgreSQL URL |
 | `database.url` | | alternative: the chart creates the Secret (the URL is then visible in `helm get values`) |

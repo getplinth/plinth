@@ -10,14 +10,15 @@ network isolation) and the database, hands over the credentials once, and shows 
 [![licence: Apache-2.0](https://img.shields.io/badge/licence-Apache--2.0-blue.svg)](LICENSE)
 ![status: pre-1.0](https://img.shields.io/badge/status-pre--1.0-orange.svg)
 
-> **Status: pre-1.0.** It works and is tested end to end against real systems (Gitea, Harbor, Kubernetes, PostgreSQL), but
-> the API, configuration and schema can still change before 1.0; breaking changes are listed in the [changelog](CHANGELOG.md).
+> **Status: pre-1.0.** It works and is tested end to end against real systems (Gitea, Harbor, Kubernetes, PostgreSQL);
+> GitLab and Azure Container Registry have been tried by hand. The API, configuration and schema can still change before
+> 1.0; breaking changes are listed in the [changelog](CHANGELOG.md).
 > It holds administrative credentials, so read [SECURITY.md](SECURITY.md) before you run it for real.
 
 ```mermaid
 flowchart LR
   D["Developer<br/>fills in one form"] --> P["Plinth"]
-  A["Platform admin<br/>connects systems,<br/>defines blueprints"] --> P
+  A["Platform admin<br/>connects systems,<br/>defines service bundles"] --> P
   P --> G["Git host<br/>repository from a template"]
   P --> R["Registry<br/>project and robot account"]
   P --> K["Kubernetes<br/>namespace, RBAC, quota,<br/>network policy"]
@@ -35,7 +36,7 @@ Plinth turns that into a request that anyone on the team can make and that alway
 - **Secrets are handled carefully.** Credentials for the systems you connect are encrypted at rest (and the master key can be
   rotated without downtime). Credentials created for a project are delivered once and never stored, logged or returned later.
 - **Product-neutral core.** "Git host", "registry", "cluster" and "database" are interfaces; products are drivers behind them.
-- **Built for teams and control.** Projects grouped by team, approval for sensitive service bundles (nobody approves their
+- **Built for control.** Projects grouped by application, approval for sensitive service bundles (nobody approves their
   own request), quota tiers, an audit log, and notifications by e-mail and webhook.
 - **Works without an identity provider, and with any.** Password sign-in out of the box; add any OpenID Connect provider in the
   control panel when you are ready.
@@ -88,10 +89,10 @@ will be published to `ghcr.io` with each release ([docs/releasing.md](docs/relea
 ## Concepts
 
 - **Integration**: a configured external system, such as a Gitea instance or a cluster.
-- **Driver**: the code behind an integration (`gitea`, `gitlab`, `harbor`, `kubernetes`, `postgres`).
+- **Driver**: the code behind an integration (`gitea`, `gitlab`, `harbor`, `acr`, `kubernetes`, `postgres`).
 - **Service bundle**: a combination of integrations with defaults, which developers pick by name. It can require approval.
-- **Request**: a developer's order for one team and its projects; it expands into idempotent, resumable steps.
-- **Team**: the name projects are grouped under. It has no members.
+- **Request**: a developer's order for one application and its projects; it expands into idempotent, resumable steps.
+- **Application**: the name projects are grouped under (a group in GitLab, an organisation in Gitea). It has no members.
 
 ## Documentation
 
@@ -117,7 +118,7 @@ cmd/plinth/             the server
 cmd/plinth-demo/        the demo (simulated systems), cmd/devidp: a development identity provider for tests
 internal/api/           REST API
 internal/auth/          passwords, sessions, OpenID Connect verification across providers
-internal/provider/      the driver interfaces and their implementations (gitea, gitlab, harbor, kubernetes, postgres)
+internal/provider/      the driver interfaces and their implementations (gitea, gitlab, harbor, acr, kubernetes, postgres)
 internal/onboarding/    what a request expands into
 internal/orchestrator/  the step runner: retry, resume, redaction of credentials
 internal/store/         PostgreSQL access and migrations
