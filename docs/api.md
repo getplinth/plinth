@@ -248,7 +248,7 @@ Sign-in is audited too: `auth.login`, `auth.lockout`, `auth.password_change`, `a
 
 ## Security properties
 
-- **Credentials of external systems** are envelope-encrypted (a per-record key, wrapped by the master key, bound to the row). They are decrypted only by workers and the validate endpoint, and never returned: the API shows key *names* only. A ciphertext copied to another row does not decrypt.
+- **Credentials of external systems** are envelope-encrypted (a per-record key, wrapped by the master key, bound to the row). They are decrypted only by workers, the validate endpoint and the name check when a request is submitted, and never returned: the API shows key *names* only. A ciphertext copied to another row does not decrypt.
 - **Credentials created for projects** (registry, database) are never stored. They go straight to their destinations; the request state, API responses and audit log contain none. Tests scan the database for them.
 - **Teams.** A team is a grouping name, not a permission: anyone signed in can request under it. Approval is the check on who adds what. See *Teams* above.
 - **Name collisions.** Derived names (namespace, registry project) are globally unique; tenant `a-b` + project `c` and tenant `a` + project `b-c` would collide, so the second is refused (409) before anything is provisioned.

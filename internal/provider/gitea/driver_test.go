@@ -95,12 +95,15 @@ func TestEnsureGroupUsesOnlyItsOwnOrganizations(t *testing.T) {
 	check := func(org string) error {
 		return d.CheckRepository(ctx, provider.RepoSpec{Group: provider.GroupSpec{Name: org}, Name: "cart"})
 	}
-	var taken provider.TakenError
+	var taken provider.RefusedError
 	if err := check("theirs"); !errors.As(err, &taken) {
 		t.Errorf("check of an unmarked organization: %v", err)
 	}
 	if err := check("absent"); err != nil {
 		t.Errorf("check where nothing exists: %v", err)
+	}
+	if err := check("not a name"); !errors.As(err, &taken) {
+		t.Errorf("a name Gitea cannot have is a refusal, not an outage: %v", err)
 	}
 	for name, want := range map[string]string{"ours": "false", "new": "true"} {
 		if out, err := ensure(name); err != nil || out["created"] != want {

@@ -398,7 +398,7 @@ func (d *Driver) DeleteRepository(ctx context.Context, spec provider.RegistrySpe
 // CheckRepository reports whether the project is taken.
 func (d *Driver) CheckRepository(ctx context.Context, spec provider.RegistrySpec) error {
 	if err := checkProject(spec.Repo); err != nil {
-		return err
+		return provider.Refuse("%v", err)
 	}
 	p, err := d.getProject(ctx, spec.Repo)
 	switch {
@@ -407,7 +407,7 @@ func (d *Driver) CheckRepository(ctx context.Context, spec provider.RegistrySpec
 	case err != nil:
 		return err
 	case !d.managed(p) && !d.adopt:
-		return provider.Taken("harbor: project %q exists but was not created by Plinth", spec.Repo)
+		return provider.Refuse("harbor: project %q exists but was not created by Plinth", spec.Repo)
 	}
 	return nil
 }

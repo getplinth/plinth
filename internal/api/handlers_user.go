@@ -311,18 +311,21 @@ func (s *Server) namesAvailable(w http.ResponseWriter, r *http.Request, blueprin
 		return false
 	}
 	bp, err := worker.Build(rb, tiers, naming.Normalize(req.Tenant))
-	if err == nil {
-		ctx, cancel := context.WithTimeout(r.Context(), checkTimeout)
-		defer cancel()
-		err = onboarding.CheckNames(ctx, bp, req)
+	if err != nil {
+		s.d.Log.Warn("service bundle cannot be used", "blueprint", blueprint, "err", err)
+		writeErr(w, http.StatusServiceUnavailable, "this service bundle is not set up correctly: ask an administrator")
+		return false
 	}
-	var taken provider.TakenError
+	ctx, cancel := context.WithTimeout(r.Context(), checkTimeout)
+	defer cancel()
+	err = onboarding.CheckNames(ctx, bp, req)
+	var refused provider.RefusedError
 	var down onboarding.Unreachable
 	switch {
 	case err == nil:
 		return true
-	case errors.As(err, &taken):
-		writeErr(w, http.StatusConflict, taken.Error())
+	case errors.As(err, &refused):
+		writeErr(w, http.StatusConflict, refused.Error())
 	case errors.As(err, &down):
 		s.d.Log.Warn("checking names failed", "blueprint", blueprint, "err", down.Err)
 		writeErr(w, http.StatusServiceUnavailable, "could not check the names in "+down.What+": try again later, or ask an administrator")

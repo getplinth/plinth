@@ -53,7 +53,7 @@ func TestUnmanagedNamespaceNotTakenOverByDefault(t *testing.T) {
 	if _, err := New(cs, false).EnsureNamespace(ctx, spec()); err == nil || !strings.Contains(err.Error(), "not managed") {
 		t.Fatalf("expected refusal, got %v", err)
 	}
-	var taken provider.TakenError
+	var taken provider.RefusedError
 	if err := New(cs, false).CheckNamespace(ctx, "team-a-shop"); !errors.As(err, &taken) {
 		t.Errorf("check: %v", err)
 	}

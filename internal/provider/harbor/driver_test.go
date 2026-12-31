@@ -170,7 +170,7 @@ func TestProjectsOfOthersAreRefusedUnlessAdopted(t *testing.T) {
 	if err := d.DeleteRepository(ctx, provider.RegistrySpec{Repo: "theirs"}); err == nil {
 		t.Fatal("must not delete an unmanaged project")
 	}
-	var taken provider.TakenError
+	var taken provider.RefusedError
 	if err := d.CheckRepository(ctx, provider.RegistrySpec{Repo: "theirs"}); !errors.As(err, &taken) {
 		t.Errorf("check: %v", err)
 	}

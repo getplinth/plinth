@@ -209,7 +209,7 @@ func (d *Driver) CheckNamespace(ctx context.Context, name string) error {
 	case err != nil:
 		return fmt.Errorf("kubernetes: get namespace %q: %w", name, err)
 	case !isManaged(existing) && !d.adoptExisting:
-		return provider.Taken("kubernetes: namespace %q exists but is not managed by Plinth", name)
+		return provider.Refuse("kubernetes: namespace %q exists but is not managed by Plinth", name)
 	}
 	return nil
 }

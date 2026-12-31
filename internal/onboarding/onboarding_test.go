@@ -512,3 +512,31 @@ func (c *fakeCluster) CheckNamespace(context.Context, string) error { return nil
 func (d *fakeDB) CheckDatabase(context.Context, provider.DatabaseSpec) error {
 	return nil
 }
+
+type takenNames struct {
+	*fakeCluster
+	taken map[string]bool
+}
+
+func (c takenNames) CheckNamespace(_ context.Context, name string) error {
+	if c.taken[name] {
+		return provider.Refuse("namespace %s is taken", name)
+	}
+	return nil
+}
+
+// Checks run several at once; the answer must still be the first in the order of
+// the request.
+func TestCheckNamesReportsTheFirstInOrder(t *testing.T) {
+	req := request.Request{Tenant: "shop"}
+	for i := range 40 {
+		req.Projects = append(req.Projects, request.Project{Name: fmt.Sprintf("p%02d", i)})
+	}
+	bp := Blueprint{Git: &fakeGit{}, Envs: []Environment{{Name: "dev",
+		Cluster: takenNames{taken: map[string]bool{"shop-p07": true, "shop-p31": true}}}}}
+	for range 20 {
+		if err := CheckNames(context.Background(), bp, req); err == nil || err.Error() != "namespace shop-p07 is taken" {
+			t.Fatalf("got %v", err)
+		}
+	}
+}

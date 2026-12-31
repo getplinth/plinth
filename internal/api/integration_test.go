@@ -61,7 +61,7 @@ func (w *fakeWorld) check(_ map[string]string, key string) error {
 		return fmt.Errorf("dial tcp 10.0.0.1: connection refused")
 	}
 	if w.taken[key] {
-		return provider.Taken("%s exists but is not managed by Plinth", key)
+		return provider.Refuse("%s exists but is not managed by Plinth", key)
 	}
 	return nil
 }

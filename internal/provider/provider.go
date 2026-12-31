@@ -113,7 +113,7 @@ type GitSource interface {
 	SetVariable(ctx context.Context, repo RepoSpec, v VariableSpec) error
 	DeleteRepository(ctx context.Context, spec RepoSpec) error
 	// CheckRepository reports, without changing anything, whether EnsureGroup
-	// and EnsureRepository would refuse because a name is taken (TakenError).
+	// and EnsureRepository would refuse a name (RefusedError).
 	CheckRepository(ctx context.Context, spec RepoSpec) error
 }
 
@@ -132,7 +132,7 @@ type Registry interface {
 	EnsureCredential(ctx context.Context, spec RegistrySpec) (Issued, error)
 	DeleteRepository(ctx context.Context, spec RegistrySpec) error
 	// CheckRepository is EnsureRepository's and EnsureCredential's refusal of a
-	// taken name (TakenError), without changing anything.
+	// taken name (RefusedError), without changing anything.
 	CheckRepository(ctx context.Context, spec RegistrySpec) error
 }
 
@@ -164,7 +164,7 @@ type Cluster interface {
 	// EnsureSecret creates or updates a Secret (upsert).
 	EnsureSecret(ctx context.Context, spec SecretSpec) error
 	DeleteNamespace(ctx context.Context, name string) error
-	// CheckNamespace is EnsureNamespace's refusal of a taken name (TakenError),
+	// CheckNamespace is EnsureNamespace's refusal of a taken name (RefusedError),
 	// without changing anything.
 	CheckNamespace(ctx context.Context, name string) error
 }
@@ -183,7 +183,7 @@ type Database interface {
 	// set; Issued.Credential keys: "host", "name", "user", "password".
 	EnsureDatabase(ctx context.Context, spec DatabaseSpec) (Issued, error)
 	DeleteDatabase(ctx context.Context, spec DatabaseSpec) error
-	// CheckDatabase is EnsureDatabase's refusal of a taken name (TakenError),
+	// CheckDatabase is EnsureDatabase's refusal of a taken name (RefusedError),
 	// without changing anything.
 	CheckDatabase(ctx context.Context, spec DatabaseSpec) error
 }
@@ -199,11 +199,12 @@ type SecretStore interface {
 	Delete(ctx context.Context, ref SecretRef) error
 }
 
-// TakenError means a name is already used by something Plinth did not make, so
-// Plinth will not use it. Its message is shown to the person asking.
-type TakenError struct{ msg string }
+// RefusedError means the job would refuse a name, for example because something
+// Plinth did not make already uses it. Retrying does not help, and the message
+// is shown to the person asking.
+type RefusedError struct{ msg string }
 
-func (e TakenError) Error() string { return e.msg }
+func (e RefusedError) Error() string { return e.msg }
 
-// Taken makes a TakenError.
-func Taken(format string, args ...any) error { return TakenError{fmt.Sprintf(format, args...)} }
+// Refuse makes a RefusedError.
+func Refuse(format string, args ...any) error { return RefusedError{fmt.Sprintf(format, args...)} }

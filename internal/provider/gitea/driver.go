@@ -121,7 +121,7 @@ func (d *Driver) checkOwnOrg(ctx context.Context, name string) error {
 	if strings.Contains(o.Description, managedTopic) {
 		return nil
 	}
-	return provider.Taken("gitea: organization %q already exists and was not made by Plinth (to let Plinth use it, add %s to its description in Gitea, then retry)", name, managedTopic)
+	return provider.Refuse("gitea: organization %q already exists and was not made by Plinth (to let Plinth use it, add %s to its description in Gitea, then retry)", name, managedTopic)
 }
 
 // EnsureGroup creates the organization if missing, marked as made by Plinth. An
@@ -376,7 +376,7 @@ func (d *Driver) DeleteRepository(ctx context.Context, spec provider.RepoSpec) e
 func (d *Driver) CheckRepository(ctx context.Context, spec provider.RepoSpec) error {
 	org, name := spec.Group.Name, spec.Name
 	if err := checkNames(org, name); err != nil {
-		return err
+		return provider.Refuse("%v", err)
 	}
 	err := d.checkOwnOrg(ctx, org)
 	if isStatus(err, 404) {
@@ -398,7 +398,7 @@ func (d *Driver) CheckRepository(ctx context.Context, spec provider.RepoSpec) er
 		return err
 	}
 	if !managed && !d.adopt {
-		return provider.Taken("gitea: repository %s/%s exists but is not managed by Plinth", org, name)
+		return provider.Refuse("gitea: repository %s/%s exists but is not managed by Plinth", org, name)
 	}
 	return nil
 }

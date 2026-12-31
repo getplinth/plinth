@@ -172,7 +172,7 @@ func TestOthersScopeMapIsRefused(t *testing.T) {
 	if err := d.DeleteRepository(ctx, spec); err == nil {
 		t.Error("expected refusal")
 	}
-	var taken provider.TakenError
+	var taken provider.RefusedError
 	if err := d.CheckRepository(ctx, spec); !errors.As(err, &taken) {
 		t.Errorf("check: %v", err)
 	}

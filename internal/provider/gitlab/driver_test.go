@@ -254,7 +254,7 @@ func TestEnsureGroupRefusesAGroupItDidNotMake(t *testing.T) {
 	if _, err := d.EnsureGroup(ctx, team); err == nil || !strings.Contains(err.Error(), "not made by Plinth") {
 		t.Fatalf("unmarked group: %v", err)
 	}
-	var taken provider.TakenError
+	var taken provider.RefusedError
 	if err := d.CheckRepository(ctx, provider.RepoSpec{Group: team, Name: "cart"}); !errors.As(err, &taken) {
 		t.Errorf("check of an unmarked group: %v", err)
 	}
@@ -314,7 +314,7 @@ func TestUnmanagedRepositoryIsLeftAlone(t *testing.T) {
 		t.Error("expected refusal")
 	}
 	f.groups["tenants/shop"], f.descriptions["tenants/shop"] = 7, managedTopic
-	var taken provider.TakenError
+	var taken provider.RefusedError
 	if err := d.CheckRepository(ctx, repo); !errors.As(err, &taken) {
 		t.Errorf("check of an unmanaged repository: %v", err)
 	}

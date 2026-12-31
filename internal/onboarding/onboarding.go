@@ -27,6 +27,7 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+	"sync"
 
 	"github.com/getplinth/plinth/internal/naming"
 	"github.com/getplinth/plinth/internal/orchestrator"
@@ -425,42 +426,63 @@ type Unreachable struct {
 func (e Unreachable) Error() string { return "could not check " + e.What + ": " + e.Err.Error() }
 func (e Unreachable) Unwrap() error { return e.Err }
 
-// CheckNames asks every system a request would use whether the names it would
-// create are taken, changing nothing. It stops at the first that is
-// (provider.TakenError) or that cannot be asked (Unreachable). The request
-// must already be valid for the blueprint.
+// checksAtOnce bounds how many names are asked about at the same time.
+const checksAtOnce = 8
+
+// CheckNames asks every system a request would use whether it would refuse the
+// names to be created, changing nothing. It reports the first problem in the
+// order of the request: a refusal (provider.RefusedError) or a system that
+// cannot be asked (Unreachable). The request must already be valid for the
+// blueprint.
 func CheckNames(ctx context.Context, bp Blueprint, req request.Request) error {
-	ask := func(what string, err error) error {
-		var taken provider.TakenError
-		if err == nil || errors.As(err, &taken) {
-			return err
-		}
-		return Unreachable{What: what, Err: err}
+	var checks []func() error
+	add := func(what string, check func() error) {
+		checks = append(checks, func() error {
+			err := check()
+			var refused provider.RefusedError
+			if err == nil || errors.As(err, &refused) {
+				return err
+			}
+			return Unreachable{What: what, Err: err}
+		})
 	}
 	tenant := naming.Normalize(req.Tenant)
 	group := provider.GroupSpec{Name: tenant, Parent: bp.GitParent}
 	for _, p := range req.Projects {
 		name := p.Normalized()
-		repoName := naming.RegistryRepo(tenant, name)
-		if err := ask("the Git host", bp.Git.CheckRepository(ctx, provider.RepoSpec{Group: group, Name: name})); err != nil {
-			return err
-		}
+		repo := provider.RepoSpec{Group: group, Name: name}
+		add("the Git host", func() error { return bp.Git.CheckRepository(ctx, repo) })
 		if bp.Registry != nil {
-			if err := ask("the container registry", bp.Registry.CheckRepository(ctx, provider.RegistrySpec{Repo: repoName})); err != nil {
-				return err
-			}
+			spec := provider.RegistrySpec{Repo: naming.RegistryRepo(tenant, name)}
+			add("the container registry", func() error { return bp.Registry.CheckRepository(ctx, spec) })
 		}
 		for _, env := range bp.Envs {
-			if err := ask(fmt.Sprintf("the cluster of %q", env.Name), env.Cluster.CheckNamespace(ctx, naming.Namespace(tenant, name))); err != nil {
-				return err
-			}
+			ns := naming.Namespace(tenant, name)
+			add(fmt.Sprintf("the cluster of %q", env.Name), func() error { return env.Cluster.CheckNamespace(ctx, ns) })
 			if !p.UseDB || env.Database == nil || env.Database.Type() != canonicalDBType(p.DBType) {
 				continue
 			}
-			err := env.Database.CheckDatabase(ctx, provider.DatabaseSpec{Name: naming.DBName(tenant, name, env.Name)})
-			if err := ask(fmt.Sprintf("the database server of %q", env.Name), err); err != nil {
-				return err
-			}
+			spec := provider.DatabaseSpec{Name: naming.DBName(tenant, name, env.Name)}
+			add(fmt.Sprintf("the database server of %q", env.Name), func() error { return env.Database.CheckDatabase(ctx, spec) })
+		}
+	}
+
+	errs := make([]error, len(checks))
+	slots := make(chan struct{}, checksAtOnce)
+	var wg sync.WaitGroup
+	for i, check := range checks {
+		slots <- struct{}{}
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			defer func() { <-slots }()
+			errs[i] = check()
+		}()
+	}
+	wg.Wait()
+	for _, err := range errs {
+		if err != nil {
+			return err
 		}
 	}
 	return nil

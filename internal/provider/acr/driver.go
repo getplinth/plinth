@@ -375,7 +375,7 @@ func (d *Driver) DeleteRepository(ctx context.Context, spec provider.RegistrySpe
 // CheckRepository reports whether the repository's scope map or token is taken.
 func (d *Driver) CheckRepository(ctx context.Context, spec provider.RegistrySpec) error {
 	if err := checkRepo(spec.Repo); err != nil {
-		return err
+		return provider.Refuse("%v", err)
 	}
 	var sm scopeMap
 	haveMap := true
@@ -385,7 +385,7 @@ func (d *Driver) CheckRepository(ctx context.Context, spec provider.RegistrySpec
 	case err != nil:
 		return fmt.Errorf("acr: scope map for %q: %w", spec.Repo, err)
 	case sm.Properties.Description != managedBy && !d.adopt:
-		return provider.Taken("acr: scope map for %q exists but was not created by Plinth", spec.Repo)
+		return provider.Refuse("acr: scope map for %q exists but was not created by Plinth", spec.Repo)
 	}
 	var t token
 	switch err := d.get(ctx, tokenPath(spec.Repo), &t); {
@@ -395,7 +395,7 @@ func (d *Driver) CheckRepository(ctx context.Context, spec provider.RegistrySpec
 		return fmt.Errorf("acr: token for %q: %w", spec.Repo, err)
 	}
 	if (!haveMap || !strings.EqualFold(t.Properties.ScopeMapID, sm.ID)) && !d.adopt {
-		return provider.Taken("acr: token %q exists with other permissions", azureName(spec.Repo, naming.RegistryToken))
+		return provider.Refuse("acr: token %q exists with other permissions", azureName(spec.Repo, naming.RegistryToken))
 	}
 	return nil
 }

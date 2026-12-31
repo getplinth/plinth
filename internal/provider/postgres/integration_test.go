@@ -242,7 +242,7 @@ func runSuite(t *testing.T, host string, port int) {
 		if err := d.DeleteDatabase(ctx, provider.DatabaseSpec{Name: legacy}); err == nil {
 			t.Fatal("must not drop an unmanaged database")
 		}
-		var taken provider.TakenError
+		var taken provider.RefusedError
 		if err := d.CheckDatabase(ctx, provider.DatabaseSpec{Name: legacy}); !errors.As(err, &taken) {
 			t.Fatalf("check of an unmanaged database: %v", err)
 		}

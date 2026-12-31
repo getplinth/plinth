@@ -351,7 +351,7 @@ func comment(c *string) string {
 func (d *Driver) CheckDatabase(ctx context.Context, spec provider.DatabaseSpec) error {
 	name := spec.Name
 	if err := CheckName(name, d.adminUser); err != nil {
-		return provider.Taken("%v", err)
+		return provider.Refuse("%v", err)
 	}
 	conn, err := d.connect(ctx)
 	if err != nil {
@@ -369,9 +369,9 @@ func (d *Driver) CheckDatabase(ctx context.Context, spec provider.DatabaseSpec) 
 		return fmt.Errorf("postgres: look up role %q: %w", name, err)
 	case comment(roleComment) == markerManaged || comment(roleComment) == markerPending:
 	case !d.adopt:
-		return provider.Taken("postgres: role %q exists but is not managed by Plinth", name)
+		return provider.Refuse("postgres: role %q exists but is not managed by Plinth", name)
 	case super || createDB || createRole:
-		return provider.Taken("postgres: refusing to adopt privileged role %q", name)
+		return provider.Refuse("postgres: refusing to adopt privileged role %q", name)
 	}
 
 	var dbComment *string
@@ -381,7 +381,7 @@ func (d *Driver) CheckDatabase(ctx context.Context, spec provider.DatabaseSpec) 
 	case err != nil:
 		return fmt.Errorf("postgres: look up database %q: %w", name, err)
 	case comment(dbComment) != markerManaged && !d.adopt:
-		return provider.Taken("postgres: database %q exists but is not managed by Plinth", name)
+		return provider.Refuse("postgres: database %q exists but is not managed by Plinth", name)
 	}
 	return nil
 }
