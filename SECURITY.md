@@ -44,8 +44,7 @@ In scope, for example:
 Out of scope:
 
 - anything that needs an administrator's access to Plinth, who is trusted with the systems it manages by design;
-- `make demo` and `make stack`: they are for local testing, use generated throwaway passwords, plain http, and stand-in or
-  unauthenticated services, and say so;
+- `make demo`: it is for local testing, uses generated throwaway passwords, plain http and stand-in services, and says so;
 - findings in a dependency without a way to reach it through Plinth (report those upstream, or tell us if Plinth is affected);
 - denial of service by sheer volume, missing hardening headers on pages that carry no secrets, and social engineering.
 

@@ -9,7 +9,6 @@ and `helm` are needed for the Kubernetes and chart tests.
 git clone https://github.com/getplinth/plinth && cd plinth
 make test          # Go and web unit tests: fast, no Docker
 make demo          # the interface with simulated systems, to look around
-make stack         # a complete local stack on real systems (see docs/stack.md)
 ```
 
 The web interface lives in `web/` (`cd web && npm ci && npm run dev` proxies to `make demo`).
@@ -23,8 +22,6 @@ The web interface lives in `web/` (`cd web && npm ci && npm run dev` proxies to 
 | `make helm-test` | the Helm chart (needs `helm`) |
 | `make itest-app` | the whole application on a disposable PostgreSQL (needs Docker) |
 | `make itest` | all tests against real systems; run it if you change a driver (needs Docker) |
-
-`make e2e` and `make helm-e2e` are slow end-to-end tests; run them if you change a driver or the chart.
 
 ## Writing a driver
 

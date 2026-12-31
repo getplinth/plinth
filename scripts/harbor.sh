@@ -94,8 +94,8 @@ EOF
   echo "$name" > "$dir/.project"
   if ! ( cd "$dir" && docker compose -p "$name" up -d >&2 ); then
     # Harbor's compose file gives its containers fixed names, so a second Harbor cannot start
-    # while another exists (for example one from `make stack HARBOR=1`, even stopped).
-    echo "Harbor could not start. If another Harbor exists on this machine (harbor-core, harbor-db, ...), remove it first: scripts/stack.sh down" >&2
+    # while another exists (for example one left behind, even stopped).
+    echo "Harbor could not start. If another Harbor exists on this machine (harbor-core, harbor-db, ...), remove it first." >&2
     down "$dir"
     return 1
   fi

@@ -80,6 +80,4 @@ Running the same request again, as a retry does, changes nothing: every provider
 | Level | Command | Covers |
 |---|---|---|
 | Unit, fake providers | `make test` | step order, delivery to every destination, no secrets in state, rotation after a failed delivery, resume, validation against the service bundle |
-| End to end, real drivers | `make e2e` | the same request through two Kubernetes clusters, PostgreSQL, Gitea and Harbor; see below |
-
-`make e2e` (`scripts/e2e.sh`) starts a disposable stack, then runs `TestEndToEnd`, which onboards a tenant with two projects (one with a database), injects a delivery failure into one cluster, and verifies in the real systems: populated private repositories with extra branches and the template placeholder replaced, variables and secrets, namespaces with the right quota tier in both clusters, a registry credential limited to its own project, the same credential in every environment after the retry, a working and isolated database login, no secret in the persisted state, and that submitting the request again is a no-op. Everything is deleted afterwards.
+| One driver, real system | `make itest` | each driver on a disposable system (GitLab and Azure need your own accounts) |

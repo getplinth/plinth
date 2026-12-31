@@ -5,7 +5,7 @@ package api_test
 // The whole application on a real PostgreSQL (disposable Docker container):
 // store + API + OIDC authentication + background worker, with fake drivers
 // standing in for the external systems. The drivers themselves are covered by
-// their own integration tests and by `make e2e`.
+// their own integration tests.
 
 import (
 	"bytes"

@@ -10,9 +10,8 @@ network isolation) and the database, hands over the credentials once, and shows 
 [![licence: Apache-2.0](https://img.shields.io/badge/licence-Apache--2.0-blue.svg)](LICENSE)
 ![status: pre-1.0](https://img.shields.io/badge/status-pre--1.0-orange.svg)
 
-> **Status: pre-1.0.** It works and is tested end to end against real systems (Gitea, Harbor, Kubernetes, PostgreSQL);
-> GitLab and Azure Container Registry have been tried by hand. The API, configuration and schema can still change before
-> 1.0; breaking changes are listed in the [changelog](CHANGELOG.md).
+> **Status: pre-1.0.** It works and has been tried by hand with GitLab, Gitea, Azure Container Registry, Kubernetes and
+> PostgreSQL; Harbor is tested automatically only. The API, configuration and schema can still change before 1.0; breaking changes are listed in the [changelog](CHANGELOG.md).
 > It holds administrative credentials, so read [SECURITY.md](SECURITY.md) before you run it for real.
 
 ```mermaid
@@ -55,16 +54,11 @@ Adding a driver is the most useful contribution you can make: see [Contributing]
 
 ## Try it
 
-You need Docker (and, for the second, [k3d](https://k3d.io), `kubectl`, Go and Node).
+You need Docker, Go and Node.
 
 ```bash
 make demo      # the real interface with simulated systems, in seconds
-make stack     # a complete local stack on real systems, kept running: Gitea, Kubernetes, PostgreSQL, Mailpit, Plinth
-               #   HARBOR=1 and KEYCLOAK=1 add a real registry and a real identity provider
 ```
-
-[docs/stack.md](docs/stack.md) says what runs where and what to try: request a project and watch a repository, a namespace and a
-database appear, read the e-mail Plinth sends, approve a request.
 
 ## Install on Kubernetes
 
@@ -97,8 +91,7 @@ will be published to `ghcr.io` with each release ([docs/releasing.md](docs/relea
 ## Documentation
 
 [Architecture](docs/architecture.md) · [Deploying on Kubernetes](docs/deploy.md) · [Web interface](docs/ui.md) ·
-[API, configuration and operation](docs/api.md) · [Onboarding flow](docs/onboarding.md) · [Local stack](docs/stack.md) ·
-[Drivers](docs/drivers) · [Roadmap](docs/roadmap.md) · [Where Plinth came from](docs/legacy-mapping.md)
+[API, configuration and operation](docs/api.md) · [Onboarding flow](docs/onboarding.md) · [Drivers](docs/drivers) · [Roadmap](docs/roadmap.md) · [Where Plinth came from](docs/legacy-mapping.md)
 
 ## Develop
 
@@ -106,7 +99,6 @@ will be published to `ghcr.io` with each release ([docs/releasing.md](docs/relea
 make test          # Go and web unit tests
 make itest-app     # the whole application on a disposable PostgreSQL (needs Docker)
 make itest         # all integration tests: application, Kubernetes, PostgreSQL, Gitea, Harbor
-make e2e           # one request through every real driver (slow)
 make lint          # go vet and gofmt
 ./bin/plinth genkey    # create a PLINTH_MASTER_KEY
 ```
@@ -115,7 +107,7 @@ Configuration is by `PLINTH_*` environment variables, listed in [docs/api.md](do
 
 ```
 cmd/plinth/             the server
-cmd/plinth-demo/        the demo (simulated systems), cmd/devidp: a development identity provider for tests
+cmd/plinth-demo/        the demo (simulated systems)
 internal/api/           REST API
 internal/auth/          passwords, sessions, OpenID Connect verification across providers
 internal/provider/      the driver interfaces and their implementations (gitea, gitlab, harbor, acr, kubernetes, postgres)

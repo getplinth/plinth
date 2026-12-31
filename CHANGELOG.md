@@ -48,8 +48,7 @@ namespace (with RBAC, quota and network isolation) and database, delivers the cr
   administrator is created at install.
 - **Master key rotation** without downtime (`plinth keys`, `plinth rekey`).
 - **Helm chart**: hardened, rolling upgrades without failed requests, tested on a real cluster.
-- **`make demo`** (simulated systems) and **`make stack`** (a complete local stack on real Gitea, Kubernetes, PostgreSQL, Mailpit,
-  and optionally Harbor and Keycloak).
+- **`make demo`**: the interface with simulated systems.
 - Open-source project files: Apache-2.0 licence, contributing guide, security policy, pull-request template and release
   automation.
 

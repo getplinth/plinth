@@ -144,7 +144,6 @@ The full list, with comments, is in [`values.yaml`](../deploy/helm/plinth/values
 | Command | What it proves |
 |---|---|
 | `make helm-test` | `helm lint`, then the chart is rendered with many value sets and checked as typed Kubernetes objects: what is created, hardening, how values flow through, and that every misconfiguration is refused with a clear message |
-| `make helm-e2e` | installs the chart on a throwaway k3d cluster with a real database and an identity provider, then checks: both replicas ready and migrated safely, `helm test`, sign-in and roles, settings encrypted in the database, hardening inside the running pods, an upgrade with zero failed requests while a client calls the Service ten times a second (scaling to 3 and changing configuration), rollback, losing a replica, and uninstall keeping your Secrets and data |
 
 ## Not included
 
