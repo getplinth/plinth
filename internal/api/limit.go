@@ -22,6 +22,13 @@ const (
 	defaultPerMinute = 10
 )
 
+// The form asks whether names are free while they are typed, far more often
+// than anyone submits, so those checks are counted on their own.
+const (
+	checkBurst     = 30
+	checkPerMinute = 30
+)
+
 func newLimiters(burst, perMinute int) limiters {
 	if burst <= 0 {
 		burst = defaultBurst

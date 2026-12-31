@@ -566,3 +566,21 @@ func freeNames(ctx context.Context, tx pgx.Tx, requestID, tenantID string) error
 		  AND (r.id = $3 OR r.status IN ('rejected','cancelled','abandoned'))`, tenantID, names, requestID)
 	return err
 }
+
+// NamesHeld reports whether a request that was not given up already holds this
+// project (ErrProjectExists) or its derived name (ErrNamespaceTaken). Submitting
+// enforces the same; this answers before anyone submits.
+func (s *Store) NamesHeld(ctx context.Context, tenant, project string) error {
+	ns := naming.Namespace(tenant, project)
+	var owner, name string
+	err := s.pool.QueryRow(ctx, `SELECT t.name, p.name FROM projects p JOIN tenants t ON t.id = p.tenant_id WHERE p.namespace = $1`, ns).Scan(&owner, &name)
+	switch {
+	case errors.Is(err, pgx.ErrNoRows):
+		return nil
+	case err != nil:
+		return err
+	case owner == tenant && name == project:
+		return ErrProjectExists{Tenant: tenant, Project: project}
+	}
+	return ErrNamespaceTaken{Namespace: ns}
+}

@@ -106,6 +106,7 @@ Any OpenID Connect provider works (Keycloak, Microsoft Entra ID, Okta, Auth0, Go
 | `PUT /api/v1/quota-tiers/{name}` | admin | create (`201`) or replace (`200`) a tier; every problem is listed at once (`422`) |
 | `DELETE /api/v1/quota-tiers/{name}` | admin | delete a tier (`204`); refused (`409`) for `bronze`, the default, and while unfinished requests name the tier |
 | `POST /api/v1/requests` | user | submit `{blueprint, tenant, projects[]}`; returns `202` and the request. An engineer may add `developer_email`: that person can see, retry and withdraw the request. The request then carries `developer_email`, and its approved, rejected, succeeded and failed notifications go to that address too. A project with `skip_template: true` gets an empty repository: no template files, no extra branches. A project the team already has is refused (`409`), see *A project is requested once* |
+| `POST /api/v1/requests/check` | user | the same body as submit, with exactly one project; creates nothing. Returns `200` with `status` `available`, `taken` or `unknown` and, unless available, a `message`. Limited separately from submitting (30 a minute) |
 | `GET /api/v1/requests`, `GET /{id}` | user | your requests and those made for you (`?all=true` for admins and engineers; `?status=awaiting_approval` filters); status, per-step state, outputs, and the decision |
 | `GET /api/v1/tenants`, `GET /{name}` | user | teams you have a request in (`?all=true` for admins), and one team with its projects |
 | `POST /api/v1/requests/{id}/retry` | requester, developer, admin or engineer | re-queue a failed request; finished steps are not repeated |
@@ -209,6 +210,7 @@ On submit, Plinth asks each system of the service bundle whether the names it wo
 
 - A name used by something Plinth **did not make** is refused (`409`), naming what it is. Things Plinth made are used again, and `adopt_existing` is honoured (it never applies to groups). ACR images pushed without a scope map are not detected.
 - If a system **cannot be asked**, the request is refused (`503`) and says which; the reason goes to the server log only.
+- The request form asks the same about each project as it is typed (`POST /api/v1/requests/check`), and also reports a project or namespace that a request in Plinth already holds.
 - A name can still be taken between the check and the job, for example while a request waits for approval. The job then stops at that step, as before.
 
 ## Notifications

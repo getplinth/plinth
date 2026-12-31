@@ -214,3 +214,8 @@ export interface Team {
   projects: string[]
   created_at: string
 }
+
+export interface NameStatus {
+  status: 'available' | 'taken' | 'unknown'
+  message?: string
+}

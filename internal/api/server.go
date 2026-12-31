@@ -58,6 +58,7 @@ type Deps struct {
 type Server struct {
 	d        Deps
 	limiters limiters
+	checks   limiters
 	logins   *loginLimiter
 }
 
@@ -66,7 +67,7 @@ func New(d Deps) http.Handler {
 	if d.Log == nil {
 		d.Log = slog.Default()
 	}
-	s := &Server{d: d, limiters: newLimiters(d.RateBurst, d.RatePerMinute), logins: newLoginLimiter(d.LoginBurst)}
+	s := &Server{d: d, limiters: newLimiters(d.RateBurst, d.RatePerMinute), checks: newLimiters(checkBurst, checkPerMinute), logins: newLoginLimiter(d.LoginBurst)}
 	mux := http.NewServeMux()
 
 	// public
@@ -89,6 +90,7 @@ func New(d Deps) http.Handler {
 	mux.Handle("GET /api/v1/tenants", s.user(s.listTenants))
 	mux.Handle("GET /api/v1/tenants/{name}", s.user(s.getTenant))
 	mux.Handle("POST /api/v1/requests", s.user(s.submitRequest))
+	mux.Handle("POST /api/v1/requests/check", s.user(s.checkRequest))
 	mux.Handle("GET /api/v1/requests", s.user(s.listRequests))
 	mux.Handle("GET /api/v1/requests/{id}", s.user(s.getRequest))
 	mux.Handle("POST /api/v1/requests/{id}/retry", s.user(s.retryRequest))
