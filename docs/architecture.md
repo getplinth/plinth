@@ -2,7 +2,7 @@
 
 Diagrams are [Mermaid](https://mermaid.js.org/) so they render on GitHub and live in version control.
 
-Plinth never assumes a particular product. "Git source", "registry", "cluster" and "database" are categories; GitHub, GitLab, Harbor, a cloud registry, any Kubernetes distribution, Postgres or MySQL are interchangeable **drivers** behind them.
+Plinth never assumes a particular product. "Git source", "registry", "cluster" and "database" are categories; GitHub, GitLab, a cloud registry, any Kubernetes distribution, Postgres or MySQL are interchangeable **drivers** behind them.
 
 ## Components
 
@@ -112,7 +112,7 @@ flowchart LR
 | `internal/provider` | driver contracts and registry (`GitSource`, `Registry`, `Cluster`, `Database`, `SecretStore`) |
 | `internal/provider/kubernetes` | Cluster driver for any Kubernetes distribution (see [drivers/kubernetes.md](drivers/kubernetes.md)) |
 | `internal/provider/gitea` | GitSource driver for Gitea / Forgejo (see [drivers/gitea.md](drivers/gitea.md)) |
-| `internal/provider/harbor` | Registry driver for Harbor (see [drivers/harbor.md](drivers/harbor.md)) |
+| `internal/provider/acr` | Registry driver for Azure Container Registry (see [drivers/acr.md](drivers/acr.md)) |
 | `internal/provider/postgres` | Database driver for PostgreSQL (see [drivers/postgres.md](drivers/postgres.md)) |
 | `internal/onboarding` | turns a request + service bundle into steps and delivers credentials (see [onboarding.md](onboarding.md)) |
 | `internal/orchestrator` | step runner with retry and resume |

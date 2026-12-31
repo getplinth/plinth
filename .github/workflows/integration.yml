@@ -1,5 +1,5 @@
-# Tests against PostgreSQL and Gitea containers, and the whole application. Kubernetes and Harbor need a system
-# you provide, so they are skipped here. Runs only when started by hand (Actions > integration > Run workflow).
+# Tests against PostgreSQL and Gitea containers, and the whole application. Kubernetes needs a cluster you
+# provide, so it is skipped here. Runs only when started by hand (Actions > integration > Run workflow).
 # Run it before merging a change to a driver.
 name: integration
 on: [workflow_dispatch]

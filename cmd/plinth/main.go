@@ -35,7 +35,6 @@ import (
 	_ "github.com/getplinth/plinth/internal/provider/acr"
 	_ "github.com/getplinth/plinth/internal/provider/gitea"
 	_ "github.com/getplinth/plinth/internal/provider/gitlab"
-	_ "github.com/getplinth/plinth/internal/provider/harbor"
 	_ "github.com/getplinth/plinth/internal/provider/kubernetes"
 	_ "github.com/getplinth/plinth/internal/provider/postgres"
 )
