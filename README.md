@@ -11,7 +11,7 @@ network isolation) and the database, hands over the credentials once, and shows 
 ![status: pre-1.0](https://img.shields.io/badge/status-pre--1.0-orange.svg)
 
 > **Status: pre-1.0.** It works and has been tried by hand with GitLab, Gitea, Azure Container Registry, Kubernetes and
-> PostgreSQL; Harbor is tested automatically only. The API, configuration and schema can still change before 1.0; breaking changes are listed in the [changelog](CHANGELOG.md).
+> PostgreSQL. The Harbor driver has not been tried against a real Harbor. The API, configuration and schema can still change before 1.0; breaking changes are listed in the [changelog](CHANGELOG.md).
 > It holds administrative credentials, so read [SECURITY.md](SECURITY.md) before you run it for real.
 
 ```mermaid
@@ -98,7 +98,7 @@ will be published to `ghcr.io` with each release ([docs/releasing.md](docs/relea
 ```bash
 make test          # Go and web unit tests
 make itest-app     # the whole application on a disposable PostgreSQL (needs Docker)
-make itest         # all integration tests: application, Kubernetes, PostgreSQL, Gitea, Harbor
+make itest         # all integration tests; Kubernetes and Harbor are skipped unless you provide them (CONTRIBUTING.md)
 make lint          # go vet and gofmt
 ./bin/plinth genkey    # create a PLINTH_MASTER_KEY
 ```
@@ -119,7 +119,6 @@ internal/crypto/        envelope encryption and master key rotation
 web/                    the React interface (embedded in the binary)
 deploy/helm/plinth/     the Helm chart
 docs/                   documentation (diagrams are Mermaid)
-scripts/                integration and end-to-end tests, the local stack
 ```
 
 ## Contributing and security

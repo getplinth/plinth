@@ -14,7 +14,8 @@ tag when the release is built; the values in `Chart.yaml` in the repository are 
 ## Making a release
 
 1. Make sure `main` is green in CI. Then, on a real cluster, upgrade with the Helm chart and put a request through each
-   supported system that changed: Git host, registry, database and Kubernetes. If a driver changed, also run `make itest`.
+   supported system that changed: Git host, registry, database and Kubernetes. If a driver changed, also run `make itest`,
+   with the [Kubernetes test](drivers/kubernetes.md#tests) on a throwaway cluster.
 2. In [CHANGELOG.md](../CHANGELOG.md) rename **Unreleased** to the new version and date, add a fresh **Unreleased**, and fix the
    comparison links at the bottom. Merge that by pull request.
 3. Tag the commit and push the tag:

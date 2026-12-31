@@ -73,11 +73,19 @@ the same lifetime, stores it encrypted and records `integration.token_renewed` i
 | Level | Command | What it proves |
 |---|---|---|
 | Unit | `make test` | manifest content, guards, apply and convergence against a fake API server |
-| Integration | `make itest` | everything below, on a real cluster (kind if installed, else k3d), authenticating as the least-privilege ServiceAccount |
+| Integration | `make itest-k8s` | everything below, on a throwaway cluster you create, authenticating as the least-privilege ServiceAccount |
 
 The integration test checks: the RBAC manifest is sufficient (no escalation errors), first run creates and second run converges, quota values land correctly, tenant permissions via SubjectAccessReview (can deploy, PVC and Secrets; cannot change NetworkPolicy, quota or RoleBindings; cannot reach `kube-system`), the LimitRange really rejects an oversized container, secrets are written but not readable by Plinth, reserved and unmanaged namespaces are refused, and delete works.
 
-It only runs when `PLINTH_TEST_CONTEXT` names a context containing `plinth-test`, so it cannot touch a real environment by accident.
+It only runs when `PLINTH_TEST_CONTEXT` names a context containing `plinth-test`, so it cannot touch a real environment by
+accident; otherwise it is skipped. With [k3d](https://k3d.io), keeping the cluster's credentials out of your usual kubeconfig:
+
+```bash
+k3d cluster create plinth-test --kubeconfig-update-default=false --kubeconfig-switch-context=false
+k3d kubeconfig get plinth-test > "$HOME/.kube/plinth-test"
+KUBECONFIG="$HOME/.kube/plinth-test" PLINTH_TEST_CONTEXT=k3d-plinth-test make itest-k8s
+k3d cluster delete plinth-test
+```
 
 ## Not covered yet
 

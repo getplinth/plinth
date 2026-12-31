@@ -61,7 +61,8 @@ This is the design you can expect, so a deviation from it is a bug worth reporti
   stored only as digests with idle and absolute limits, identity provider tokens are verified against the issuer named in
   the token, and a provider cannot produce the identity of a password account.
 - **Least privilege:** integrations should use dedicated identities with limited rights. The Kubernetes driver's role
-  (`deploy/kubernetes/plinth-rbac.yaml`) is tested to be unable to read Secrets or weaken tenant isolation.
+  (`deploy/kubernetes/plinth-rbac.yaml`) is tested to be unable to read Secrets or weaken tenant isolation
+  (`make itest-k8s`, run by hand on a throwaway cluster).
 - **Every administrative action is audit-logged**, without secret values.
 - **The container and chart run hardened:** non-root, read-only root filesystem, no added capabilities, secrets only from
   Kubernetes Secrets.

@@ -80,4 +80,4 @@ Running the same request again, as a retry does, changes nothing: every provider
 | Level | Command | Covers |
 |---|---|---|
 | Unit, fake providers | `make test` | step order, delivery to every destination, no secrets in state, rotation after a failed delivery, resume, validation against the service bundle |
-| One driver, real system | `make itest` | each driver on a disposable system (GitLab and Azure need your own accounts) |
+| One driver, real system | `make itest` | each driver on a real system; Kubernetes, Harbor, GitLab and Azure need one you provide |
