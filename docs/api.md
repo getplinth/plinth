@@ -26,7 +26,7 @@ Plinth is a single binary: REST API plus background workers, backed by PostgreSQ
 | `PLINTH_WEBHOOK_URL` | no | receives every notification as JSON; must be `https` |
 | `PLINTH_WEBHOOK_SECRET` | no | signs webhook requests, see [Notifications](#notifications) |
 | `PLINTH_NOTIFY_ALLOW_INSECURE` | no | `true` allows an `http` webhook or public address and unencrypted mail, for local testing only |
-| `PLINTH_TRUST_UNVERIFIED_EMAIL` | no | `true` accepts e-mail addresses the provider did not mark `email_verified`, when matching a developer to the requests made for them. Off by default; see Teams |
+| `PLINTH_TRUST_UNVERIFIED_EMAIL` | no | `true` accepts e-mail addresses the provider did not mark `email_verified`, when matching a developer to the requests made for them. Off by default; see Applications |
 
 All configuration problems are reported together at startup, and secrets are never printed.
 
@@ -52,7 +52,7 @@ Every call except health, version, `GET /config` and `POST /auth/login` needs `A
 | Role | Who | Can |
 |---|---|---|
 | `admin` (Platform Admin) | a password account with the role, or a member of the provider's administrator group | manage integrations and service bundles, users and sign-in, read the audit log, see and retry anyone's requests |
-| `engineer` (Platform Engineer) | a password account with the role, or a member of the provider's engineer group (if one is set) | submit requests for any team, on behalf of a developer with `developer_email`; see and retry anyone's requests; approve, reject and give up requests. No administration |
+| `engineer` (Platform Engineer) | a password account with the role, or a member of the provider's engineer group (if one is set) | submit requests for any application, on behalf of a developer with `developer_email`; see and retry anyone's requests; approve, reject and give up requests. No administration |
 | `user` (Developer) | everyone else | list service bundles (as a summary), submit requests, see and retry **their own** requests and those made for them |
 
 For identity providers the role is refreshed from the token on every call, so removing someone from the administrator or engineer group takes effect at once. For password accounts an administrator sets it.
@@ -67,7 +67,7 @@ For identity providers the role is refreshed from the token on every call, so re
 
 ### Users (password accounts)
 
-Administrators manage them under *Users*: `GET`, `POST /local-users`, `PUT`, `DELETE /local-users/{id}` and `POST /local-users/{id}/reset-password`. Without a password in the request Plinth generates one (20 characters) and returns it **once** as `temporary_password`. An e-mail address given by the administrator is trusted, so team invitations waiting for it are accepted at once. You cannot disable, demote, delete or reset yourself. An account with requests or team memberships on record cannot be deleted, only disabled. Nobody can remove the last password administrator unless an identity provider is configured, and two administrators removing each other at the same moment still leave one.
+Administrators manage them under *Users*: `GET`, `POST /local-users`, `PUT`, `DELETE /local-users/{id}` and `POST /local-users/{id}/reset-password`. Without a password in the request Plinth generates one (20 characters) and returns it **once** as `temporary_password`. An e-mail address given by the administrator is trusted, so requests made for that address are visible to it at once. You cannot disable, demote, delete or reset yourself. An account with requests on record cannot be deleted, only disabled. Nobody can remove the last password administrator unless an identity provider is configured, and two administrators removing each other at the same moment still leave one.
 
 ### Identity providers
 
@@ -108,7 +108,7 @@ Any OpenID Connect provider works (Keycloak, Microsoft Entra ID, Okta, Auth0, Go
 | `POST /api/v1/requests` | user | submit `{blueprint, tenant, projects[]}`; returns `202` and the request. An engineer may add `developer_email`: that person can see, retry and withdraw the request. The request then carries `developer_email`, and its approved, rejected, succeeded and failed notifications go to that address too. A project with `skip_template: true` gets an empty repository: no template files, no extra branches. A project the team already has is refused (`409`), see *A project is requested once* |
 | `POST /api/v1/requests/check` | user | the same body as submit, with exactly one project; creates nothing. Returns `200` with `status` `available`, `taken` or `unknown` and, unless available, a `message`. Limited separately from submitting (30 a minute) |
 | `GET /api/v1/requests`, `GET /{id}` | user | your requests and those made for you (`?all=true` for admins and engineers; `?status=awaiting_approval` filters); status, per-step state, outputs, and the decision |
-| `GET /api/v1/tenants`, `GET /{name}` | user | teams you have a request in (`?all=true` for admins), and one team with its projects. `git` lists the kinds of Git host (driver names) its projects are on |
+| `GET /api/v1/tenants`, `GET /{name}` | user | applications you have a request in (`?all=true` for admins), and one application with its projects. `git` lists the kinds of Git host (driver names) its projects are on |
 | `POST /api/v1/requests/{id}/retry` | requester, developer, admin or engineer | re-queue a failed request; finished steps are not repeated |
 | `POST /api/v1/requests/{id}/approve` | admin or engineer, never the requester | release a request that is awaiting approval (optional `note`) |
 | `POST /api/v1/requests/{id}/reject` | admin or engineer | refuse it; a `note` of at least 3 characters is required |
@@ -124,8 +124,8 @@ Plinth's screens call these **service bundles**; the API and the audit action co
 
 ```mermaid
 stateDiagram-v2
-  [*] --> awaiting_approval: submitted to a blueprint that needs approval
-  [*] --> pending: submitted to any other blueprint
+  [*] --> awaiting_approval: submitted to a service bundle that needs approval
+  [*] --> pending: submitted to any other service bundle
   awaiting_approval --> pending: approved by another administrator or engineer
   awaiting_approval --> rejected: rejected, with a reason
   awaiting_approval --> cancelled: withdrawn by the requester or an administrator
@@ -145,19 +145,19 @@ A worker claims a request with a lease (`FOR UPDATE SKIP LOCKED`) and renews it 
 
 ### Names and releasing them
 
-A request reserves the names it will create (team and project, which together give a namespace, registry project and Git path that are unique across all teams) the moment it is submitted. Rejecting or withdrawing a request frees them. A request that **fails** keeps them, because it can be retried and nobody else should take what it half-built.
+A request reserves the names it will create (application and project, which together give a namespace, registry project and Git path that are unique across all applications) the moment it is submitted. Rejecting or withdrawing a request frees them. A request that **fails** keeps them, because it can be retried and nobody else should take what it half-built.
 
 If a failed request will never be fixed, an administrator or platform engineer can **release** it (the *Give up…* button on the request, or `POST /requests/{id}/release`). The request ends as `abandoned` and the names are free for anyone.
 
-- **Nothing is deleted.** Plinth does not remove the repository, registry project, namespace or database the request had already created, because it cannot tell what is safe to delete. The steps run or tried are shown before confirming and written to the audit entry (`left_in_place`). Clean them up first: the setup steps are idempotent, so a team that later uses the same names adopts whatever is still there, including another team's leftover data.
+- **Nothing is deleted.** Plinth does not remove the repository, registry project, namespace or database the request had already created, because it cannot tell what is safe to delete. The steps run or tried are shown before confirming and written to the audit entry (`left_in_place`). Clean them up first: the setup steps are idempotent, so an application that later uses the same names adopts whatever is still there, including leftover data.
 - **Why only administrators, and why a reason.** Because of the above. The reason (3 to 500 characters) goes in the audit log, with who did it.
-- **Only what this request added.** A project that existed before it stays. A name is also kept while another live request of the same team still asks for it (older versions let a team submit a name twice), and is freed when the last one is given up.
+- **Only what this request added.** A project that existed before it stays. A name is also kept while another live request of the same application still asks for it (older versions let a name be submitted twice), and is freed when the last one is given up.
 - **Final.** An abandoned request cannot be retried or released again; submit a new one.
 - Audited as `request.release`.
 
-## Teams
+## Applications
 
-A team (tenant) is a **name that projects are grouped under**. It has no members. The first request for a new name creates it, and **anyone signed in may request under any name**.
+An application (`tenant` in the API) is a **name that projects are grouped under**. It has no members. The first request for a new name creates it, and **anyone signed in may request under any name**.
 
 What a person may do follows from the request. The *developer* is the person a platform engineer named on it.
 
@@ -168,13 +168,13 @@ What a person may do follows from the request. The *developer* is the person a p
 | Withdraw it while it waits | yes | yes | no | yes | no |
 | Approve it | no | no | yes (not their own) | yes (not their own) | no |
 
-A team and its project names are shown to those with a request in it, and to administrators; to others it does not exist (404).
+An application and its project names are shown to those with a request in it, and to administrators; to others it does not exist (404).
 
 - **Anyone can add a project under an existing name.** A project that already exists is refused (see *A project is requested once*), but nothing stops a new one. Use a service bundle that requires approval where that matters.
 - **E-mail must be verified.** A developer is matched by e-mail address, without regard to case, only when the identity provider says it verified it (`email_verified`), or an administrator set it on a password account. Otherwise anyone able to register someone else's address at a permissive provider could see their requests. If your provider only allows addresses it controls but omits the claim, set `PLINTH_TRUST_UNVERIFIED_EMAIL=true` (Helm: `config.oidc.trustUnverifiedEmail`); Plinth logs a warning at startup when it is on.
 - **Upgrading** removes the member and invitation lists of earlier versions for good (migration `0011`). People keep seeing the requests they made themselves or that were made for them.
 
-In GitLab a team is a group, and in Gitea an organization. Plinth marks the ones it creates with `managed-by-plinth` in their description, and **uses only marked ones**: if one with the team's name already exists without the mark, the request fails at its first step, so that nobody can add projects to someone else's group by typing its name. To let Plinth use a group you made yourself, add `managed-by-plinth` to its description and retry the request. This includes groups made by earlier versions of Plinth. The `adopt_existing` setting does not apply to groups.
+In GitLab an application is a group, and in Gitea an organization. Plinth marks the ones it creates with `managed-by-plinth` in their description, and **uses only marked ones**: if one with the application's name already exists without the mark, the request fails at its first step, so that nobody can add projects to someone else's group by typing its name. To let Plinth use a group you made yourself, add `managed-by-plinth` to its description and retry the request. This includes groups made by earlier versions of Plinth. The `adopt_existing` setting does not apply to groups.
 
 ## Quota tiers
 
@@ -198,7 +198,7 @@ A service bundle can be marked **needs approval** (`requires_approval`). Request
 
 ## A project is requested once
 
-A team has each project name **once**, whichever service bundle it is requested from. Submitting a name the team already has is refused with `409`, and nothing else in that request is accepted either.
+An application has each project name **once**, whichever service bundle it is requested from. Submitting a name the application already has is refused with `409`, and nothing else in that request is accepted either.
 
 - A request that is waiting, running, failed or finished holds its names. For a failed one, use **Retry**.
 - A name becomes free when its request is rejected, withdrawn or given up.
@@ -206,7 +206,7 @@ A team has each project name **once**, whichever service bundle it is requested 
 
 ## Names are checked before a request is accepted
 
-On submit, Plinth asks each system of the service bundle whether the names it would create are taken: the team's group and the project's repository, the registry project (or ACR scope map and token), the namespace on each cluster and, when a database is asked for, its database and role. Nothing is changed.
+On submit, Plinth asks each system of the service bundle whether the names it would create are taken: the application's group or organization and the project's repository, the registry project (or ACR scope map and token), the namespace on each cluster and, when a database is asked for, its database and role. Nothing is changed.
 
 - A name used by something Plinth **did not make** is refused (`409`), naming what it is. Things Plinth made are used again, and `adopt_existing` is honoured (it never applies to groups). ACR images pushed without a scope map are not detected.
 - If a system **cannot be asked**, the request is refused (`503`) and says which; the reason goes to the server log only.
@@ -240,7 +240,7 @@ flowchart LR
 
 - **Nothing is lost, nothing is invented.** A notification is written in the same transaction as the change it reports, so a crash cannot drop it and a rolled-back change sends nothing. Dispatchers on any replica pick queued items up with a lease, so each is delivered by one at a time, and one whose dispatcher died is taken over. Delivery is *at least once*: a crash between sending and recording repeats it, so webhook receivers should deduplicate on `X-Plinth-Delivery`.
 - **Retries.** A temporary failure (network error, mail server 4xx, webhook 5xx, 408 or 429) is retried after 30 s, doubling up to an hour, at most 8 times. A refusal for good (mail server 5xx such as an unknown mailbox, webhook 4xx or a redirect) is not retried. Items that gave up stay visible, with the reason, in the *Notifications* page (`GET /notifications`) for 30 days; sent ones are removed after 7.
-- **What messages contain.** Who did what, the team, the projects and a link, plus a rejection reason. Never credentials, error text or anything a step produced: credentials are shown once on the request page. Text that came from people is stripped of line breaks, so a name cannot add mail headers.
+- **What messages contain.** Who did what, the application, the projects and a link, plus a rejection reason. Never credentials, error text or anything a step produced: credentials are shown once on the request page. Text that came from people is stripped of line breaks, so a name cannot add mail headers.
 - **E-mail.** Plain UTF-8 text. `starttls` (default) refuses to send, and never sends the password, unless the server offers STARTTLS and its certificate is valid for the host; `tls` connects encrypted from the start; `none` needs `PLINTH_NOTIFY_ALLOW_INSECURE=true`. Messages are marked `Auto-Submitted: auto-generated`.
 - **Webhook.** `POST` of `{"id", "type", "time", "text", "data"}`; `text` is one line, so Slack-style incoming webhooks show something readable. With `PLINTH_WEBHOOK_SECRET`, each request has `X-Plinth-Timestamp` (unix seconds) and `X-Plinth-Signature: sha256=<hex>`, the HMAC-SHA256 of `<timestamp>.<body>`: verify it and reject old timestamps. Redirects are not followed, since that would send the signed body somewhere else. The address is administrator configuration, never user input, and is treated as a secret (it is not printed or logged).
 - **Trying it.** The *Notifications* page and `POST /notifications/test` send a test message to every channel. `make demo` starts a local Mailpit, so the demo's e-mails can be read at <http://127.0.0.1:8025>.
@@ -252,7 +252,7 @@ Sign-in is audited too: `auth.login`, `auth.lockout`, `auth.password_change`, `a
 
 - **Credentials of external systems** are envelope-encrypted (a per-record key, wrapped by the master key, bound to the row). They are decrypted only by workers, the validate endpoint and the name check when a request is submitted, and never returned: the API shows key *names* only. A ciphertext copied to another row does not decrypt.
 - **Credentials created for projects** (registry, database) are never stored. They go straight to their destinations; the request state, API responses and audit log contain none. Tests scan the database for them.
-- **Teams.** A team is a grouping name, not a permission: anyone signed in can request under it. Approval is the check on who adds what. See *Teams* above.
+- **Applications.** An application is a grouping name, not a permission: anyone signed in can request under it. Approval is the check on who adds what. See *Applications* above.
 - **Name collisions.** Derived names (namespace, registry project) are globally unique; tenant `a-b` + project `c` and tenant `a` + project `b-c` would collide, so the second is refused (409) before anything is provisioned.
 - **Other people's requests** return 404, not 403, so their existence is not revealed.
 - Strict JSON (unknown fields rejected), 1 MiB body limit, per-user rate limit on submit and retry (burst 5, 10 per minute), `no-store` and restrictive headers on all responses, and request logs that never contain tokens, bodies or query strings.

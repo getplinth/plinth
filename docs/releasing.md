@@ -31,6 +31,13 @@ tag when the release is built; the values in `Chart.yaml` in the repository are 
    - creates the GitHub release with the changelog section for the version and the binaries attached.
 5. Check the release page, pull the image, and try `make stack` against it if it was a larger change.
 
+### What the release notes should say
+
+- Plinth cannot yet remove a project or what it created.
+- Someone who may approve can approve a request an engineer made on their behalf.
+- GitLab and Azure Container Registry are tested automatically against stand-ins only; tests against the real services need
+  accounts and are not run in CI.
+
 ### Verifying a release
 
 ```bash

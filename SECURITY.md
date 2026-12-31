@@ -31,7 +31,7 @@ report. Once 1.0 is released this page will name the supported release lines.
 
 In scope, for example:
 
-- authentication or authorisation bypass, including reaching another team's requests, projects, members or credentials, or
+- authentication or authorisation bypass, including reaching another person's requests, projects or credentials, or
   acting as an administrator without being one;
 - exposure of a secret: integration credentials, master keys, session tokens, passwords, or the credentials created for a
   project, through the API, logs, the audit log, notifications, errors or storage;

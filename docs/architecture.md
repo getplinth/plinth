@@ -14,7 +14,7 @@ flowchart LR
   end
   UI[Web UI]
   API[API server<br/>sign-in + RBAC]
-  DB[(Postgres<br/>integrations, blueprints,<br/>requests, audit)]
+  DB[(Postgres<br/>integrations, service bundles,<br/>requests, audit)]
   Q[Job queue]
   O[Orchestrator<br/>retry + resume]
   subgraph Providers
@@ -40,7 +40,7 @@ flowchart LR
 
 ## Domain model
 
-An admin configures **integrations**, then combines them into a **service bundle** with one or more environments. A developer's **request** names a tenant (team) and its projects; the service bundle decides where everything goes.
+An admin configures **integrations**, then combines them into a **service bundle** with one or more environments. A developer's **request** names an application (`tenant` in the API) and its projects; the service bundle decides where everything goes.
 
 ```mermaid
 erDiagram

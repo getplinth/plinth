@@ -59,9 +59,9 @@ scripts/stack.sh logs [plinth|gitea|postgres|mailpit|keycloak]
 | | Where | Sign in |
 |---|---|---|
 | **Plinth** | <http://127.0.0.1:8090> | `admin`, and the developers `alice` and `bob` (password accounts) |
-| **Gitea** | <http://127.0.0.1:53000> | `plinth-admin`; each team gets an organisation, each project a repository made from the template `platform/app-template` |
+| **Gitea** | <http://127.0.0.1:53000> | `plinth-admin`; each application gets an organisation, each project a repository made from the template `platform/app-template` |
 | **Mailpit** | <http://127.0.0.1:58025> | no sign-in; every e-mail Plinth sends lands here |
-| **PostgreSQL** | `127.0.0.1:55432` | `postgres`; database `plinth` is Plinth's state, projects get `<team>_<project>_dev` |
+| **PostgreSQL** | `127.0.0.1:55432` | `postgres`; database `plinth` is Plinth's state, projects get `<application>_<project>_dev` |
 | **Kubernetes** | `.stack/kubeconfig` | `kubectl --kubeconfig .stack/kubeconfig get ns`; each project gets a namespace with quota, RBAC and network isolation |
 | **Keycloak** (`KEYCLOAK=1`) | <http://127.0.0.1:58080> | realm `plinth`; `alice` (user) and `ada` (administrator, in the group `plinth-admins`). It is registered in Plinth as a provider, so the sign-in page offers *Continue with Keycloak* |
 | **Harbor** (`HARBOR=1`) | printed by `stack-status` | `admin`; each project gets a registry project and a pull secret in its namespace |
@@ -75,7 +75,7 @@ Plinth is set up with a cluster (`stack-cluster`), a Git host (`stack-git`), a d
 
 ## Things to try
 
-- **A project.** Sign in as `alice`, *New request*, service bundle `standard`, a new team name, a project name, tick the database. Watch the steps; then look at the repository in Gitea, `kubectl get ns`, the database in PostgreSQL and the *Ready* message in Mailpit.
+- **A project.** Sign in as `alice`, *New request*, service bundle `standard`, a new application name, a project name, tick the database. Watch the steps; then look at the repository in Gitea, `kubectl get ns`, the database in PostgreSQL and the *Ready* message in Mailpit.
 - **Approval.** Request with the service bundle `regulated` as `alice`; as `admin` open *Approvals*. Administrators and platform engineers get an *Approval needed* e-mail, the requester gets *Approved* and then *Ready*.
 - **Single sign-on** (`KEYCLOAK=1`). Sign out, *Continue with Keycloak*, sign in as `ada`: you are an administrator because Keycloak puts her in `plinth-admins`. *Sign-in* in the control panel shows the provider; you can turn password sign-in off there and see the recovery switch work (`PLINTH_FORCE_LOCAL_LOGIN`).
 - **A failure.** Stop Gitea (`docker stop plinth-stack-gitea`), make a request, see it fail on the Git step, start Gitea, press *Retry*: finished steps are not repeated.
