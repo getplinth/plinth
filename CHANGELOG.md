@@ -51,7 +51,7 @@ namespace (with RBAC, quota and network isolation) and database, delivers the cr
 
 - Plinth cannot yet remove a project or what it created.
 - Someone who may approve can approve a request an engineer made on their behalf.
-- The automatic tests of GitLab and Azure Container Registry use stand-ins; tests against the real services need accounts.
+- The automatic tests use stand-ins for Git hosts, the registry, database servers and Kubernetes.
 
 [Unreleased]: https://github.com/getplinth/plinth/compare/v0.1.0...HEAD
 [0.1.0]: https://github.com/getplinth/plinth/releases/tag/v0.1.0
